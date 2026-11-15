@@ -212,6 +212,7 @@ function renderEarsPane(){
   $('earsPane').querySelectorAll('.pmix').forEach(b=>b.onclick=()=>earsStart(b.dataset.lv));
   $('earsPane').querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{ const id=b.dataset.step; if(id.startsWith('lv:')) earsStart(id.slice(3)); else if(id.startsWith('arc:')) arcStart(id.split(':')[1]); });
   $('earsPane').querySelectorAll('[data-arc]').forEach(b=>b.onclick=()=>arcStart(b.dataset.arc));
+  $('earsPane').querySelectorAll('.arcpick [data-pdeg],.arcpick [data-pint],.arcpick [data-pminor],.arcpick [data-pdir],.arcpick [data-pbpm]').forEach(b=>b.onclick=()=>{ if(arcPickClick(b)){ const y=$('startOv').scrollTop; renderEarsPane(); $('startOv').scrollTop=y; } });
   $('earsPane').querySelectorAll('[data-arcd]').forEach(b=>b.onclick=()=>arcStart(b.dataset.arcd));
 }
 

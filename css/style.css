@@ -1036,3 +1036,11 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .trcchip:hover{background:var(--brass);color:var(--lane)}
 .trstriphint{flex-basis:100%;margin:0} .trsendopts{display:flex;align-items:center;gap:10px}
 .trcstrip i{position:relative} .trcstrip i[data-n]::after{content:attr(data-n);position:absolute;left:3px;bottom:1px;font-size:10px;color:var(--muted);pointer-events:none}
+
+/* Ears: Pick your own */
+.arcpick{margin:10px 0 4px}
+.arcpickrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0}
+.arcpickrow .lt{font-family:var(--cond);font-weight:700;font-size:16px;min-width:108px}
+.arcpickrow .chipsrow{margin:0;display:flex;flex-wrap:wrap;gap:4px}
+.arcpickrow .chip{min-width:38px}
+.arcpickrow .go{margin-left:auto}
