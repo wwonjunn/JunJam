@@ -9,7 +9,7 @@ const shuffled=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.flo
 const DEG_LABEL={0:'1',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♯4',7:'5',8:'♭6',9:'6',10:'♭7',11:'7'};
 const INT_LABEL={1:'m2',2:'M2',3:'m3',4:'M3',5:'P4',6:'Tritone',7:'P5',8:'m6',9:'M6',10:'m7',11:'M7',12:'Octave'};
 const INT_LONG={1:'minor 2nd',2:'major 2nd',3:'minor 3rd',4:'major 3rd',5:'perfect 4th',6:'tritone',7:'perfect 5th',8:'minor 6th',9:'major 6th',10:'minor 7th',11:'major 7th',12:'octave'};
-const QNAME=(id,suf)=>({maj:'major',min:'minor',dim:'diminished',aug:'augmented'})[id]||suf||Q[id].suf;
+const QNAME=(id,suf)=>({maj:'major',min:'minor',dim:'diminished',aug:'augmented'})[id]||(Q[id]&&Q[id].row)||suf||Q[id].suf;   // a slash chord by its row: major / 3rd
 const MAJOR=[0,2,4,5,7,9,11], MINOR=[0,2,3,5,7,8,10];
 const pcName=(m,minor)=>rootName(defaultRoot(mod12(m),minor));
 
@@ -165,6 +165,79 @@ const GEN={
       reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},
         text:`${P.name} in ${key}: ${chords.map(c=>symText(c)).join('  ')}. As degrees: ${chords.map(c=>c.rn).join('  ')}.`}};
   },
+};
+
+/* ---------------- Over the chord: a note's job over the chord under it ---------------- */
+// What a note is called over a chord: its chord tone or tension, the way Lines and lead sheets name it
+function overRole(iv,qid){ const q=Q[qid];
+  return {0:'R',1:'♭9',2:'9',3:q.minor?'♭3':'♯9',4:'3',5:'11',6:qid==='hdim'?'♭5':'♯11',7:'5',8:'♭13',9:'13',10:'♭7',11:'7'}[mod12(iv)]; }
+GEN.over=function(p,ctx,force){
+  const want=force&&force.answer!=null?String(force.answer):null;
+  let qids=Object.keys(p.chords); if(want){ const ok=qids.filter(id=>p.chords[id].map(String).includes(want)); if(ok.length) qids=ok; }
+  const qid=pickOne(qids), set=p.chords[qid], tb=timbreFor(p,true);
+  const ans=+answerFrom(set,`over:${qid}:`,want!=null&&set.map(String).includes(want)?{answer:want}:null,ctx);
+  const pc=pickKeyPc(), style=p.style==='mixed'?pickOne(['close','open','rootless']):(p.style||'close'), q=Q[qid];
+  const chord=voiceChord(q,pc,style), top=Math.max(...chord);
+  const above=iv=>{ let m=pc+iv; while(m<=top) m+=12; while(m>top+12) m-=12; return m; };   // on top of the chord, within an octave of it
+  const m=above(ans), name=symText({root:defaultRoot(pc,q.minor),q});
+  const play=(bus,t,note)=>{ playChord(chord,t,2.3,tb,bus,58); tone(note,t+0.75,1.5,100,tb,bus); return t+2.3; };
+  return {prompt:'What does the note on top do?',sub:`Over ${name}`,chordName:name,
+    options:[...set].sort((a,b)=>a-b).map(iv=>({id:String(iv),label:overRole(iv,qid)})),answer:String(ans),item:`over:${qid}:${ans}`,keyPc:pc,
+    play:(bus,t)=>play(bus,t,m),
+    compare:(pk,bus,t)=>{ let e=t; if(pk!=null&&pk!=='timeout'&&!isNaN(+pk)) e=play(bus,t,above(+pk))+0.2; return play(bus,e,m); },
+    fromMidi:notes=>String(mod12(notes[notes.length-1]-pc)),
+    reveal:{notes:[m],text:`${(()=>{ try{ const n=spellNote(m,defaultRoot(pc,q.minor),q).name; return /𝄪|𝄫/.test(n)?pcName(m,false):n; }catch(e){ return pcName(m,q.minor); } })()} is the ${overRole(ans,qid)} of ${name}.`}};
+};
+
+/* ---------------- Bass lines: progressions made fresh from the chord functions a level knows ---------------- */
+// Each function: semitones above the key, the chord qualities it's played with, and where it tends to go next
+// (the moves J-pop, city pop and jazz make; the pop ones too, like IV to iii in the Royal Road)
+const BASS_FN={
+  I:{l:0,s:0,q:['maj7','maj','add9','six9'],to:['IV','V','vi','ii','iii','bVI','bVII']},
+  ii:{l:1,s:2,q:['min7','min9'],to:['V','V','V','IV','iii']},
+  iii:{l:2,s:4,q:['min7'],to:['vi','vi','IV','ii']},
+  IV:{l:3,s:5,q:['maj7','maj','add9'],to:['V','I','ii','iii','bVII']},
+  V:{l:4,s:7,q:['dom7','sus7','dom9'],to:['I','I','vi','IV']},
+  vi:{l:5,s:9,q:['min7','min'],to:['IV','ii','V','iii']},
+  bVI:{l:5,s:8,q:['maj7','maj'],to:['bVII','V','I']},
+  bVII:{l:6,s:10,q:['dom7','maj'],to:['I','I','IV']},
+  '#Io':{l:0,s:1,q:['dim7'],to:['ii']},
+  '#IVo':{l:3,s:6,q:['dim7'],to:['I']},   // as I/5 in the passing-diminished line: IV ♯IV° I/5
+};
+const BASS_RN={I:'I',ii:'IIm',iii:'IIIm',IV:'IV',V:'V',vi:'VIm',bVI:'♭VI',bVII:'♭VII','#Io':'♯I°','#IVo':'♯IV°'};
+// A progression of len chords from the level's functions: starts at home (or on IV or vi, the pop openings), follows
+// the moves above, and ends somewhere that sounds like an ending or a turnaround (I, V or IV)
+function bassMake(p,len,focus){
+  const fns=p.fns, ok=f=>fns.includes(f);
+  for(let tries=0;tries<60;tries++){
+    const seq=[pickOne(['I','I','I',...['IV','vi'].filter(ok)])];
+    while(seq.length<len){ const cur=seq[seq.length-1], nx=BASS_FN[cur].to.filter(f=>ok(f)&&f!==cur); if(!nx.length) break; let f=pickOne(nx);
+      if(p.chrom&&seq.length<len-1){ if(cur==='I'&&f==='ii'&&Math.random()<0.6) f='#Io'; else if(cur==='IV'&&f==='I'&&Math.random()<0.7) f='#IVo'; }
+      seq.push(f); }
+    if(seq.length<len||!['I','V','IV'].includes(seq[seq.length-1])) continue;
+    if(focus&&focus.length&&!seq.some(f=>focus.includes(f))&&tries<50) continue;   // the level's new chord, in nearly every one
+    return seq; }
+  return ['I','IV','V','I'].slice(0,len);
+}
+// The chords of a bass line in a key
+function bassChords(seq,kpc){
+  const k=defaultRoot(kpc,false), at=(l,s)=>{ const lt=(k.l+l)%7; let a=mod12(kpc+s-LETTER_PC[lt]); if(a>6) a-=12; return Math.abs(a)>1?defaultRoot(mod12(kpc+s),false):mkRoot(lt,a); };   // spelled by letter from the key, like progChords
+  const chords=seq.map(f=>{ const F=BASS_FN[f], q=Q[pickOne(F.q)]; return {root:at(F.l,F.s),q,rn:BASS_RN[f]}; });
+  seq.forEach((f,i)=>{ if(f==='#IVo'&&seq[i+1]==='I') chords[i+1]={...chords[i+1],q:Q.maj_5,rn:'I/5'}; });   // ♯IV° goes to I over its 5th
+  return chords; }
+GEN.bass=function(p,ctx,force){
+  const lens=p.len||[3,4], tb=timbreFor(p,true);
+  const seq=force&&force.answer?String(force.answer).split('-'):bassMake(p,rint(lens[0],lens[lens.length-1]),Math.random()<0.8?p.focus:null);
+  const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc);
+  const voiced=voiceProg(chords), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
+  // Classic: the progression and three others like it to choose from
+  const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
+  const last=chords[chords.length-1];
+  return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'Hear where the bass goes, chord by chord.',
+    options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
+    play:(bus,t)=>playProg(voiced,tb,bus,t),
+    compare:(pk,bus,t)=>{ let e=t; if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc)),tb,bus,t)+0.3; return playProg(voiced,tb,bus,e); },
+    reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
 };
 
 // Voice a progression the way a band keyboardist would: root (or slash note) in the bass,

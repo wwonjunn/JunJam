@@ -1045,3 +1045,5 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .arcpickrow .chip{min-width:38px}
 .arcpickrow .go{margin-left:auto}
 .arcfresh{margin-right:10px;font-family:var(--cond);color:var(--muted)} .arcfresh b{color:var(--brass);font-weight:700;margin-left:4px;letter-spacing:.5px} .arcfresh b.in{color:var(--right,#4fd18b)}
+.pnode .ppre{display:block;font-style:normal;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-family:var(--cond)}
+.arcworldrow{margin-top:10px}

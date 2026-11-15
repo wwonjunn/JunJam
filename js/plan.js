@@ -39,7 +39,7 @@ const PLAN_EXPLORE=[
   {group:'Focus days',items:[
     {id:'x_comp',name:'Comping day 45',why:'Learn a voicing, recall it under pressure, see what Reharm can do with it, then comp a whole song.',blocks:[B('hands',5,'next','Warm-up'),B('voicings',12,'next','New chord'),B('voicings',6,'rush','Recall: Rush'),B('reharm',10,'','A move that uses it'),B('voicings',12,'comp','Apply: Comp Hero, a whole song')]},
     {id:'x_solo',name:'Soloing day 45',why:'The progression first so the changes are in your hands, then the weekly line in new keys, reviews, melodic ear work, and a solo.',blocks:[B('hands',5,'p:iiVI','Warm-up on the ii–V–I'),B('lines',10,'week','New keys of the weekly line'),B('lines',8,'daily','Reviews'),B('ears',7,'melody','Hear lines: melodies'),B('gig',15,'','Apply: solo over a tune with the line in it')]},
-    {id:'x_ears',name:'Ear day 30',why:'From single notes up to whole progressions: each world builds on the one before.',blocks:[B('ears',6,'degrees','Notes in the key'),B('ears',6,'intervals','Two notes'),B('ears',6,'melody','Whole melodies'),B('ears',6,'chords','Chord qualities'),B('ears',6,'progs','Progressions')]},
+    {id:'x_ears',name:'Ear day 30',why:'From single notes up to whole progressions: each world builds on the one before.',blocks:[B('ears',6,'degrees','Notes in the key'),B('ears',6,'melody','Melodies'),B('ears',6,'over','Notes over the chord'),B('ears',6,'chords','Chord qualities'),B('ears',6,'progs','Bass lines and progressions')]},
     {id:'x_harm',name:'Harmony day 40',why:'Chords in the hands, a reharm move in the head, the same move by ear, then on a tune.',blocks:[B('hands',8,'next','Warm-up'),B('reharm',12,'','A new move'),B('ears',8,'progs','Hear progressions'),B('gig',12,'','Apply: reharm the tune')]},
   ]},
   {group:'Special',items:[
@@ -55,7 +55,7 @@ function planTargets(mode){
   if(mode==='hands') return [['next','Next step on your path'],['','Where you left off'],...STAGES.map(s=>[String(s.n),s.boss?s.t:s.chapter?s.t:`Stage ${s.n}: ${s.t}`]),...PROGS.map(p=>['p:'+p.id,p.short])];
   if(mode==='voicings') return [['next','Next chord on the path'],['rush','Rush (chords you’ve learned)'],['comp','Comp Hero'],['','The page'],...VCHAPTERS.map((c,i)=>[c.id,`Chapter ${i+1}: ${c.name}`])];
   if(mode==='lines') return [['daily',"Today's practice"],['week','Line of the week'],['rand1','Random Easy lick'],['rand2','Random Medium lick'],['rand3','Random Hard lick'],['','The page']];
-  if(mode==='ears') return [['daily','Daily wave'],['next','Next world on the path'],...ARC_PATH.map(w=>[w,arcWorld(w).name]),['','The page']];
+  if(mode==='ears') return [['daily','Daily wave'],['next','Next step on the path'],...ARC_PATH.map(w=>[w,arcWorld(w).name]),['','The page']];
   return [['','']];
 }
 const PLAN_MODE_BLURB={hands:'Chords against the clock',voicings:'Two-hand voicings, Rush, Comp Hero',lines:'Licks in all 12 keys',ears:'The ear game',reharm:'Substitutions and why they work',gig:'Lead sheets to play from',free:'Anything outside the app: scales, a tune, sight-reading'};
@@ -79,7 +79,7 @@ function planOpenBlock(){
   if(b.mode==='hands'&&t){ const id=t==='next'?nextUp():t; if(id){ stageN=/^\d+$/.test(id)?+id:id; store.set('stage',stageN); } }
   if(b.mode==='voicings'&&t){ if(t==='next'){ vcTypeOpen(vcNextType()); return; } if(t==='rush'){ VCDATA.pool='learned'; vcRushStart(); return; } if(t==='comp'){ side='voicings'; renderMenu(); const c=document.querySelector('#voicingsPane .chcard'); if(c) c.scrollIntoView({block:'center'}); return; } const ch=VCHAPTERS.find(c=>c.id===t); if(ch){ vcShowType(ch.types.find(q=>!vtStars(q))||ch.types[0]); return; } side='voicings'; renderMenu(); return; }
   if(b.mode==='lines'){ LINES.over=null; if(t==='daily'||t==='week'){ lpStart(t); return; } if(t.startsWith('rand')){ linesRandom(+t.slice(4)); return; } }
-  if(b.mode==='ears'&&t){ arcStart(t==='next'?earsNextWorld():t); return; }
+  if(b.mode==='ears'&&t){ if(t==='next'){ const n=earsPathNext(); arcStart(n.w,Math.min(n.i,arcFrontier(n.w))); } else arcStart(t); return; }
   side=b.mode; renderMenu(); $('startOv').scrollTop=0;
 }
 function planNext(){

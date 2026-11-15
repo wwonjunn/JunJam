@@ -53,53 +53,108 @@ function arcPickClick(b){ const C=ARCDATA.pick, d=b.dataset, tog=(a,v)=>a.includ
 const arcFinalOpen=()=>ARC_WORLDS.every(w=>arcStars(w)>=2);
 const saveArc=()=>store.set('earsArcade',ARCDATA);
 const ARC={active:false};
-const ARC_WORLDS=['degrees','melody','intervals','chords','progs'];   // the worlds you answer by playing (Pitch is Classic only)
-/* Melodies: melodic dictation, the game's own world (Classic has no buttons for it). The key-setting cadence, then a
-   short melody, and you play every note back in order, any octave. It starts at two notes and grows to five; the
-   first note is always named and lit. Shapes follow how melodies move: mostly steps, some 3rds, leaps later, and
-   from level 6 a chromatic approach note into a scale note (the jazz and city pop sound). */
+const ARC_WORLDS=['degrees','melody','over','chords','progs'];   // the worlds you answer by playing (Pitch and Intervals are Classic only)
+const arcIsBass=g=>g==='prog'||g==='bass';   // answered by playing the bass line, root by root
+/* Melodies: melodic dictation, the game's own world (Classic has no buttons for it). The key, then a short melody, and
+   you play every note back in order, any octave; the first note is always named and lit. It follows the degrees world:
+   pentatonic phrases first (the notes you learn first there), then phrases where 7 and 4 pull home, then the whole
+   scale, then real phrases cut from the Lines licks (famous solos, the originals, your own transcriptions), played
+   in their own rhythm, leaning on licks you've already starred. Dictating a phrase is the first step to playing it. */
 const ARC_MEL={id:'melody',name:'Melodies',blurb:'Hear a short melody, play it back note for note',levels:[
-  {id:'m1',name:'Two notes, by step',gen:'melody',p:{len:2,leap:0}},
-  {id:'m2',name:'Two notes, any',gen:'melody',p:{len:2,leap:1}},
-  {id:'m3',name:'Three notes, by step',gen:'melody',p:{len:3,leap:0}},
-  {id:'m4',name:'Three notes, with leaps',gen:'melody',p:{len:3,leap:1}},
-  {id:'m5',name:'Four notes',gen:'melody',p:{len:4,leap:1}},
-  {id:'m6',name:'Four, with a chromatic note',gen:'melody',p:{len:4,leap:1,chrom:1}},
-  {id:'m7',name:'Five notes',gen:'melody',p:{len:5,leap:1,chrom:1}},
+  {id:'ml1',name:'Two notes, pentatonic',gen:'melody',p:{len:2,pool:'penta'},why:'Two notes from 1 2 3 5 6.'},
+  {id:'ml2',name:'Three notes, pentatonic',gen:'melody',p:{len:3,pool:'penta'},why:'A pentatonic phrase, mostly by step.'},
+  {id:'ml3',name:'Four notes, with leaps',gen:'melody',p:{len:4,pool:'penta',leap:1},why:'Pentatonic phrases that jump.'},
+  {id:'ml4',name:'7 and 4 pull home',gen:'melody',p:{len:[3,4],pool:'pull'},why:'Phrases ending 7 to 1 or 4 to 3.'},
+  {id:'ml5',name:'The whole scale',gen:'melody',p:{len:4,pool:'major',leap:1},why:'Any note of the key, steps and leaps.'},
+  {id:'ml6',name:'Real licks: three notes',gen:'melody',p:{len:3,pool:'lick'},why:'Pieces of real lines, in their own rhythm.'},
+  {id:'ml7',name:'Real licks: four and five',gen:'melody',p:{len:[4,5],pool:'lick'},why:'Longer pieces, chromatic notes and all.'},
+  {id:'ml8',name:'Real licks: six notes',gen:'melody',p:{len:6,pool:'lick'},why:'A whole idea from a solo.'},
 ]};
 ARC_MEL.levels.forEach((l,i)=>Object.assign(l,{world:ARC_MEL,index:i}));
 const arcWorld=id=>id==='melody'?ARC_MEL:WORLDS.find(w=>w.id===id);
 const arcLv=id=>LEVELS[id]||ARC_MEL.levels.find(l=>l.id===id)||(String(id).startsWith('pick:')?arcPickLevel(id.slice(5)):undefined);
+// A piece of a real lick: len notes in a row, no wider than an octave and a bit; licks you've starred come up half the time
+function melLickPiece(len){
+  if(typeof allLicks!=='function') return null;
+  const pool=allLicks().filter(l=>l.notes&&l.notes.length>=len&&(l.diff||1)<=(len>=5?3:2)), known=pool.filter(l=>LDATA.stars[l.id]);
+  for(let n=0;n<30;n++){ const src=known.length>=3&&Math.random()<0.5?known:pool, l=pickOne(src); if(!l) return null;
+    const i=rint(0,l.notes.length-len), seg=l.notes.slice(i,i+len), semis=seg.map(x=>x[0]);
+    if(Math.max(...semis)-Math.min(...semis)>14||semis.some((x,k)=>k&&x===semis[k-1])) continue;
+    return {lick:l,semis,durs:seg.map(x=>x[1])}; }
+  return null;
+}
 GEN.melody=function(p,ctx,force){
   // a new key each time; Devil (p.hold) keeps one key for that many calls, with the cadence only when it changes
   if(!(p.hold&&ctx.key!=null&&(ctx.held=(ctx.held||0)+1)%p.hold)){ let pc,n=0; do{ pc=pickKeyPc(); n++; } while(ctx.key&&pc===mod12(ctx.key)&&n<20); ctx.key=55+mod12(pc-55); }
   const cadNow=!p.hold||ctx.cadKey!==ctx.key; ctx.cadKey=ctx.key;
-  const T=ctx.key, sc=MAJOR, cad=pickCadence(false,ctx), at=i=>T+sc[((i%7)+7)%7]+12*Math.floor(i/7);
-  let mel;
-  if(force&&force.answer){ const [t0,ns]=force.answer.split(':'); mel=ns.split(',').map(n=>+n-(+t0)+T); }   // a missed melody, back again in the new key
-  else { let idx=[0,2,4,0,4][Math.floor(Math.random()*5)]+(Math.random()<0.3?7:0); const ix=[idx];
-    for(let k=1;k<p.len;k++){ const r=Math.random(), size=r<0.6?1:r<0.9||!p.leap?2:3+Math.floor(Math.random()*2);
-      let dir=Math.random()<0.5?-1:1; if(idx+dir*size<-2||idx+dir*size>11) dir=-dir; idx+=dir*size; ix.push(idx); }
+  const T=ctx.key, len=Array.isArray(p.len)?rint(p.len[0],p.len[1]):p.len, cad=pickCadence(false,ctx);
+  let mel, gaps=null, from=null;
+  if(force&&force.answer){ const [t0,ns,gs]=force.answer.split(':'); mel=ns.split(',').map(n=>+n-(+t0)+T); if(gs) gaps=gs.split(',').map(Number); }   // a missed melody, back again in the new key
+  else if(p.pool==='lick'&&(from=melLickPiece(len))){ let base=T+from.semis[0]; while(base+Math.min(...from.semis)-from.semis[0]<55) base+=12; while(base+Math.max(...from.semis)-from.semis[0]>81) base-=12;
+    mel=from.semis.map(x=>base+x-from.semis[0]); gaps=from.durs.map(d=>Math.max(0.2,Math.min(0.9,d*0.55))); }   // its own rhythm, at about 110 bpm
+  else { const sc=p.pool==='penta'||p.pool==='pull'?[0,2,4,7,9]:MAJOR, N=sc.length, at=i=>T+sc[((i%N)+N)%N]+12*Math.floor(i/N);
+    const body=p.pool==='pull'?len-1:len;
+    let idx=pickOne(p.pool==='major'?[0,2,4]:[0,1,2,3,4])+(Math.random()<0.25?N:0); const ix=[idx];
+    for(let k=1;k<body;k++){ const r=Math.random(), size=r<0.65?1:r<0.9||!p.leap?2:3; let dir=Math.random()<0.5?-1:1;
+      if(idx+dir*size<-2||idx+dir*size>N*2-1) dir=-dir; idx+=dir*size; ix.push(idx); }
     mel=ix.map(at);
-    if(p.chrom&&mel.length>=3&&Math.random()<0.75){ const k=1+Math.floor(Math.random()*(mel.length-1)), a=mel[k]+(Math.random()<0.5?-1:1);
-      if(k>=1&&a!==mel[k-1]&&!sc.includes(mod12(a-T))) mel.splice(k,0,a), mel.length=p.len; } }
-  const ans=`${T}:${mel.join(',')}`, key=pcName(T,false)+' major', names=mel.map(m=>pcName(m,false)).join(' '), degs=mel.map(m=>DEG_LABEL[mod12(m-T)]).join(' ');
-  const run=(bus,t,gap=0.45)=>{ mel.forEach((m,i)=>tone(m,t+i*gap,gap*0.93,96,'epiano',bus)); return t+(mel.length-1)*gap+0.6; };
-  return {prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.len}`,keyPc:mod12(T),mel,
-    play:(bus,t)=>run(bus,cadNow?cadence(bus,t,T,false,'epiano',cad):t),compare:(pk,bus,t)=>run(bus,t,0.55),
-    reveal:{notes:mel,text:`${names}: ${degs} in ${key}.`}};
+    if(p.pool==='pull'){ // the last note pulls: 7 up to 1, or 4 down to 3, from wherever the phrase got to
+      const last=mel[mel.length-1], up=Math.random()<0.5, tgt=up?12:4, src=up?11:5;
+      let t=T+tgt; while(t<last-6) t+=12; while(t>last+6) t-=12; mel[mel.length-1]=t-tgt+src; mel.push(t-tgt+tgt); } }
+  const ans=`${T}:${mel.join(',')}${gaps?':'+gaps.map(g=>+g.toFixed(2)).join(','):''}`, key=pcName(T,false)+' major', names=mel.map(m=>pcName(m,false)).join(' '), degs=mel.map(m=>DEG_LABEL[mod12(m-T)]).join(' ');
+  const run=(bus,t,slow=1)=>{ let at=t; mel.forEach((m,i)=>{ const g=(gaps?gaps[i]:0.45)*slow; tone(m,at,Math.max(0.18,g*0.93),96,'epiano',bus); at+=g; }); return at+0.2; };
+  return {prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.pool||'major'}:${len}`,keyPc:mod12(T),mel,
+    play:(bus,t)=>run(bus,cadNow?cadence(bus,t,T,false,'epiano',cad):t),compare:(pk,bus,t)=>run(bus,t,1.2),
+    reveal:{notes:mel,text:`${names}: ${degs} in ${key}.${from?` From ${from.lick.name}${from.lick.artist?` (${from.lick.artist})`:''}, in Lines.`:''}`}};
 };
+/* ---------------- moving your progress onto the new Ears curriculum (once) ----------------
+   The levels were rebuilt around the music (2026-11): new orders, new ids, Intervals out of the game and Over the chord
+   in. What you'd climbed past carries over by content: a new level counts as done when everything in it was in a level
+   you'd already climbed past, so you start at the first level with something new for you. Classic stars go to the new
+   levels whose answers all sat in a level you'd starred; confusions follow the answers they were about. */
+function earsMigrate(){
+  if(ARCDATA.v>=2&&EARDATA.v>=2) return;
+  const MAJ=[0,2,4,5,7,9,11], MIN=[0,2,3,5,7,8,10], A12=[0,1,2,3,4,5,6,7,8,9,10,11];
+  const OLD={
+    degrees:[[0,4,7],[0,2,4,7],[0,2,4,5,7],[0,2,4,5,7,9],MAJ,[...MAJ,3,10],A12,MIN.map(x=>'m'+x),[...MAJ,3,10]],
+    chords:[['maj','min'],['maj','min','dim','aug'],['maj','min','sus2','sus4'],['inv'],['maj7','dom7','min7'],['maj7','dom7','min7','hdim','dim7','mmaj7'],['maj9','dom9','min9','dom13','six'],['d7b9','d7s9','d7s11','d7b13','alt'],['maj7','dom7','min7','hdim','dim7'],['maj7','dom7','min7','hdim','maj9','min9','dom13','d7b9']],
+    melody:[2,2,3,3,4,4,5]};
+  const OLDID={degrees:['d1','d2','d3','d4','d5','d6','d7','d8','dB'],chords:['c1','c2','c3','c4','c5','c6','c7','c8','c9','cB'],intervals:['i1','i2','i3','i4','i5','i6','iB']};
+  const OLDINT=[[[7,12],'up'],[[3,4,7,12],'up'],[[1,2,3,4,5,7,12],'up'],[ALL12,'up'],[ALL12,'down'],[ALL12,'together'],[ALL12,'mix']];
+  const tok=l=>l.gen==='inversion'?['inv']:l.gen==='degree'?l.p.set.map(x=>l.p.minor?'m'+x:x):l.p.set||[];
+  const sub=(a,b)=>a.every(x=>b.includes(x));
+  if(!(ARCDATA.v>=2)){
+    ['degrees','chords','melody'].forEach(w=>{ const r=ARCDATA.reach[w]||0, old=OLD[w], past=r>old.length?old.length:Math.max(0,r-1);   // the old levels climbed past
+      if(!past) return;
+      const rs=arcRungs(w); let k=0;
+      if(w==='melody'){ const maxLen=Math.max(...old.slice(0,past)); while(k<rs.length&&rs[k].p.pool!=='lick'&&Math.max(...[].concat(rs[k].p.len))<=maxLen) k++; }
+      else { const known=old.slice(0,past).flat(); while(k<rs.length&&!rs[k].boss&&sub(tok(rs[k]),known)) k++; }
+      ARCDATA.reach[w]=Math.max(1,Math.min(rs.length,k+1)); });
+    ARCDATA.reach.progs=0;   // the bass-line ladder is new; your best score stays
+    ARCDATA.v=2; saveArc(); }
+  if(!(EARDATA.v>=2)){
+    const st=EARDATA.stars;
+    ['degrees','chords'].forEach(w=>arcRungs(w).forEach(l=>{ if(st[l.id]) return; let best=0;
+      OLDID[w].forEach((id,i)=>{ if(st[id]&&sub(tok(l),OLD[w][i])&&!!l.boss===id.endsWith('B')) best=Math.max(best,st[id]); }); if(best) st[l.id]=best; }));
+    WORLDS.find(w=>w.id==='intervals').levels.forEach(l=>{ if(st[l.id]) return; let best=0;
+      OLDID.intervals.forEach((id,i)=>{ const [set,dir]=OLDINT[i]; if(st[id]&&sub(l.p.set,set)&&(dir===l.p.dir||dir==='mix')&&!!l.boss===id.endsWith('B')) best=Math.max(best,st[id]); }); if(best) st[l.id]=best; });
+    // a mix-up between two answers moves to the first new level that has them both
+    const conf={}; Object.entries(EARDATA.conf).forEach(([k,n])=>{ const [lv,a,b]=k.split('|'); if(LEVELS[lv]){ conf[k]=(conf[k]||0)+n; return; }
+      const wid={d:'degrees',i:'intervals',c:'chords',g:'progs'}[lv[0]], w=WORLDS.find(x=>x.id===wid); if(!w) return;
+      const to=w.levels.find(l=>l.p.set&&!l.boss&&l.p.set.map(String).includes(a)&&l.p.set.map(String).includes(b)); if(to){ const nk=`${to.id}|${a}|${b}`; conf[nk]=(conf[nk]||0)+n; } });
+    EARDATA.conf=conf; EARDATA.v=2; saveEars(); }
+}
 // The enemy says how many notes it takes. One note: the little one. Then one kind per length, each a bit bigger and
 // slower than the last, so a longer answer gets more time. A chord is the spider; a bass line is the big one.
 const ARC_SPECIES={1:{face:'👾',size:38,beats:4},chord:{face:'🕷️',size:44,beats:6},2:{face:'🐍',size:40,beats:5},3:{face:'🦎',size:44,beats:6},
   4:{face:'🐊',size:50,beats:7},5:{face:'🐉',size:56,beats:8},bass:{face:'🦖',size:60,beats:0}};
-function arcNeed(q){ if(q.gen==='melody') return q.mel.length; if(q.gen==='prog') return q.roots.length; return 1; }
-function arcKind(q){ return q.gen==='prog'?'bass':q.gen==='chord'?'chord':q.gen==='melody'?Math.min(5,q.mel.length):1; }
+function arcNeed(q){ if(q.gen==='melody') return q.mel.length; if(arcIsBass(q.gen)) return q.roots.length; return 1; }
+function arcKind(q){ return arcIsBass(q.gen)?'bass':q.gen==='chord'?'chord':q.gen==='melody'?Math.min(5,q.mel.length):1; }
 const ARC_LIVES=3, ARC_STEP=6, ARC_SPELL=5, ARC_SLOW=1.25;   // the walk takes 25% longer than the answer bar it replaced (a fifth slower)
 const ARC_DAILY=20, ARC_WEEKLY=12;
 const arcRungs=w=>arcWorld(w).levels;
 // What you play to answer, per generator (an interval's first note is named and lit, see arcRef)
-const ARC_ASK={degree:'Play the note you hear',interval:'Play the second note',melody:'Play the melody back, note for note',chord:'Play the chord you hear, on this root',inversion:'Play the note in the bass',prog:'Play the bass line, one root at a time'};
+const ARC_ASK={degree:'Play the note you hear',over:'Play the note on top',bass:'Play the bass line, one note at a time',interval:'Play the second note',melody:'Play the melody back, note for note',chord:'Play the chord you hear, on this root',inversion:'Play the note in the bass',prog:'Play the bass line, one root at a time'};
 
 /* ---------------- days, weeks and a seeded shuffle, so a daily or weekly wave is the same wave every try ---------------- */
 const arcDay=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -138,11 +193,16 @@ function arcPaneHTML(){
     <div class="sec arcclassic">Classic levels <span class="fine">the original quiz, level by level</span></div>`;
 }
 
-// the path: a column per world, each ladder level a step, done once you've climbed past it; tap any to play that world
-function arcPathHTML(){ const nw=earsNextWorld(), nr=Math.max(0,(ARCDATA.reach[nw]||0)-1);
-  return pathChapsHTML(ARC_PATH.map(id=>{ const w=arcWorld(id), r=ARCDATA.reach[id]||0, b=ARCDATA.best[id];
-    return [w.name,arcRungs(id).map((l,i)=>({id:`arc:${id}:${i}`,t:l.boss?'Boss':l.name,sub:l.boss?l.name.replace(/^Boss:?\s*/,''):'',st:r>i+1?1:0,ns:1,tip:w.blurb})),{sub:`${starStr(arcStars(id))}${b?` · best ${b.toLocaleString()}`:''}`,tip:w.blurb}]; }),
-    arcStars(nw)>=3?null:`arc:${nw}:${nr}`); }
+// The path: the Ears path's chapters (EARS_SPINE), each step a level of one world, done once you've climbed past it; tap
+// one to play from there (or from the top level you've reached in that world, if it's further up). Below it, every world
+// on its own, starting where you've reached.
+const ARC_SHORT={degrees:'Degrees',melody:'Melodies',over:'Over the chord',chords:'Chords',progs:'Bass'};
+function arcPathHTML(){ const n=earsPathNext();
+  return pathChapsHTML(EARS_SPINE.map(([name,steps])=>[name,steps.map(([w,i,why])=>{ const l=arcRungs(w)[i];
+      return {id:`arc:${w}:${i}`,t:l.boss?'Boss':l.name,sub:l.boss?ARC_SHORT[w]:'',pre:l.boss?'':ARC_SHORT[w],st:earsStepDone([w,i])?1:0,ns:1,tip:`${ARC_SHORT[w]}: ${why}`}; })]),
+    `arc:${n.w}:${n.i}`)
+    +`<div class="arcworlds arcworldrow">${ARC_PATH.map(w=>{ const f=arcFrontier(w), l=arcRungs(w)[f], b=ARCDATA.best[w];
+      return `<button class="arcw" data-arc="${w}"><span class="lt">${arcWorld(w).name}</span><span class="lst">${starStr(arcStars(w))}${b?` · best ${b.toLocaleString()}`:''}</span><span class="fine">${(ARCDATA.reach[w]||0)>arcRungs(w).length?'Cleared. ':''}From ${gigAccHTML(l.name)}</span></button>`; }).join('')}</div>`; }
 function arcFinalHTML(){ const F=ARCDATA.final, open=arcFinalOpen();
   return `<button class="arcw arcfinal" data-arc="final"${open?'':' disabled'}><span class="lt">😈 Final boss ${F.beaten?'🏆':''}</span><span class="lst">${open?(F.best?`Best ${F.best.toLocaleString()}`:'20 hits, questions from every world'):'Earn ★★ on every world to face it'}</span><span class="fine">Three lives. A boss every three levels and a chapter boss at the top of each ladder come before it.</span></button>`; }
 function arcDevilHTML(){
@@ -160,7 +220,7 @@ function arcNewIn(w,r){ const rs=arcRungs(w), l=rs[r], b=rs[r-1]; if(!l||!l.p||!
   if(!b||!b.p||!b.p.set||b.gen!==l.gen) return l.p.set.map(String);
   const n=l.p.set.filter(x=>!b.p.set.includes(x)).map(String); return n.length?n:null; }
 const ARC_NEW_OK=3;
-const arcAnsLabel=(l,id)=>l.gen==='degree'?DEG_LABEL[+id]:l.gen==='interval'?INT_LABEL[+id]:l.gen==='chord'&&Q[id]?(Q[id].row||(Q[id].suf===''?'major':Q[id].suf==='m'?'minor':Q[id].suf)):l.gen==='prog'&&typeof PROG!=='undefined'&&PROG[id]?PROG[id].short:id;   // right answers each new one needs before the next level can join
+const arcAnsLabel=(l,id)=>l.gen==='degree'?DEG_LABEL[+id]:l.gen==='over'?overRole(+id,Object.keys(l.p.chords).find(k=>l.p.chords[k].includes(+id))||'maj7'):l.gen==='interval'?INT_LABEL[+id]:l.gen==='chord'&&Q[id]?(Q[id].row||(Q[id].suf===''?'major':Q[id].suf==='m'?'minor':Q[id].suf)):l.gen==='prog'&&typeof PROG!=='undefined'&&PROG[id]?PROG[id].short:id;   // right answers each new one needs before the next level can join
 function arcRungReset(){ const R=ARC; R.rungOk=0; R.recent=[]; R.fresh=R.kind==='world'?arcNewIn(R.world,R.rung):null; R.freshOk={}; }
 const arcFreshLeft=()=>{ const R=ARC; return R.fresh?R.fresh.filter(id=>(R.freshOk[id]||0)<ARC_NEW_OK):[]; };
 function arcStart(world,fromRung=null){
@@ -185,12 +245,13 @@ function arcStart(world,fromRung=null){
 }
 function arcStop(){ killBus(ARC.bus); ARC.bus=null; clearTimeout(ARC.timer); clearInterval(ARC.tick); }
 // The moment the last sound of each call starts (seconds before the call's end): the note, the second note, the chord, the last chord
-const arcTail=q=>q.gen==='melody'?0.6:q.gen==='degree'?1.1:q.gen==='interval'?(q.prompt.includes('together')?1.4:1.0):q.gen==='chord'?1.8:q.gen==='inversion'?1.6:1.35;
+const arcTail=q=>q.gen==='melody'?0.6:q.gen==='degree'?1.1:q.gen==='over'?1.55:q.gen==='interval'?(q.prompt.includes('together')?1.4:1.0):q.gen==='chord'?1.8:q.gen==='inversion'?1.6:1.35;
 // The note you measure from, so nothing needs perfect pitch: the key's home note, the chord's root, or an interval's first note
 function arcRef(q){
   if(q.gen==='interval'){ const n=q.reveal.notes, first=q.prompt.includes('going down')?Math.max(...n):Math.min(...n);   // played together: the lower one
     return {pc:mod12(first),label:`First note ${pcName(first,false)}`,midi:first}; }
   if(q.gen==='chord'||q.gen==='inversion') return {pc:q.keyPc,label:`Root ${pcName(q.keyPc,false)}`};
+  if(q.gen==='over') return {pc:q.keyPc,label:`Over ${q.chordName}`};
   if(q.gen==='melody') return {pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0]};
   return null;
 }
@@ -216,7 +277,7 @@ function arcCall(){
   const q=R.q=arcSeeded(arcGen); R.n++; R.got=[]; R.done=false; R.tried=false;
   const bus=R.bus=newBus(); if(!bus) return;
   const t0=now()+0.1, end=arcSeeded(()=>q.play(bus,t0)), spb=60/R.bpm;
-  const sp=ARC_SPECIES[arcKind(q)], beats=(q.gen==='prog'?6+1.3*q.roots.length:sp.beats)*(R.kind==='devil'?0.65:1);   // bigger enemies walk slower
+  const sp=ARC_SPECIES[arcKind(q)], beats=(arcIsBass(q.gen)?6+1.3*q.roots.length:sp.beats)*(R.kind==='devil'?0.65:1);   // bigger enemies walk slower
   // The monster steps out the moment the call's last sound starts (the note, the second note, the chord, the last chord
   // of a progression), and that's when your answer starts to count: nothing before it, and no gap after it.
   const spawn=Math.max(t0,end-arcTail(q));
@@ -239,22 +300,22 @@ function arcCall(){
 }
 function arcRender(){
   const R=ARC, q=R.q, lv=q.lv, rungs=R.kind==='world'?arcRungs(R.world):[];
-  const key=q.gen==='degree'?q.sub.match(/Key of ([^.]+)/)?.[1]:q.gen==='prog'?q.reveal.text.match(/ in ([A-G][♭♯]? (?:major|minor))/)?.[1]:null;
+  const key=q.gen==='degree'?q.sub.match(/Key of ([^.]+)/)?.[1]:arcIsBass(q.gen)?q.reveal.text.match(/ in ([A-G][♭♯]? (?:major|minor))/)?.[1]:null;
   const ref=arcRef(q);
   const head=$('arcHead'), info=$('arcInfo'); if(!head) return;
   head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
     <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}${R.kind==='world'&&R.rung>0&&R.fresh&&arcRungs(R.world)[R.rung].gen!=='melody'?`<span class="arcfresh">New: ${R.fresh.map(id=>`<b class="${(R.freshOk[id]||0)>=ARC_NEW_OK?'in':''}">${gigAccHTML(arcAnsLabel(arcRungs(R.world)[R.rung],id))} ${'●'.repeat(Math.min(ARC_NEW_OK,R.freshOk[id]||0))}${'○'.repeat(Math.max(0,ARC_NEW_OK-(R.freshOk[id]||0)))}</b>`).join(' ')}</span>`:''}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${R.kind==='world'&&lv.id!==rungs[R.rung].id?`${gigAccHTML(rungs[R.rung].name)} · this one from ${gigAccHTML(lv.name)}`:gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
-    <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${q.gen==='prog'?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
+    <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${arcIsBass(q.gen)?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
 `;
   info.innerHTML=`<div class="arcspell${R.spell>=ARC_SPELL?' ready':''}"><span>${R.spell>=ARC_SPELL?'🔥 Spell ready: your next right answer is a fireball':'Spell'}</span>${[...Array(ARC_SPELL)].map((_,k)=>`<i${k<R.spell?' class="on"':''}></i>`).join('')}</div>
-    <div class="arcprog" id="arcProg">${q.gen==='prog'?q.roots.map(()=>'<i></i>').join(''):q.gen==='melody'?q.mel.map(()=>'<i></i>').join(''):''}</div>
+    <div class="arcprog" id="arcProg">${arcIsBass(q.gen)?q.roots.map(()=>'<i></i>').join(''):q.gen==='melody'?q.mel.map(()=>'<i></i>').join(''):''}</div>
     <div class="lmsg" id="arcMsg"></div>
     <p class="fine">Esc ends the run.</p>`;
 }
 // Read your answer for this call. Returns the option id you played, or null while a bass line is still coming in.
 function arcRead(q,notes){
   const lo=Math.min(...notes);
-  if(q.gen==='degree'||q.gen==='interval') return q.fromMidi(notes);
+  if(q.gen==='degree'||q.gen==='interval'||q.gen==='over') return q.fromMidi(notes);
   if(q.gen==='inversion'){ const iv=mod12(lo-q.keyPc); return {0:'0',3:'1',4:'1',7:'2'}[iv]??'x'; }
   if(q.gen==='chord'){ if(notes.length<3) return undefined; const root=defaultRoot(q.keyPc,Q[q.answer].minor);
     if(evaluate(notes,{root,q:Q[q.answer]},opts).ok) return q.answer;
@@ -268,14 +329,14 @@ function arcClick(m){
   synth.on(m,80); setTimeout(()=>synth.off(m,0.5),400); if(arcSeq()) arcSeqNote(m); else arcNotes([m]); return true;
 }
 // A melody or a bass line is read note by note as you play (not as chords), any octave, each one against the next in line
-const arcSeq=()=>ARC.active&&ARC.mode==='run'&&ARC.q&&(ARC.q.gen==='melody'||ARC.q.gen==='prog');
+const arcSeq=()=>ARC.active&&ARC.mode==='run'&&ARC.q&&(ARC.q.gen==='melody'||arcIsBass(ARC.q.gen));
 function arcSeqNote(m){
   const R=ARC, q=R.q; if(R.done||!q||!R.mon||now()<R.open) return;
-  const i=R.got.length, want=q.gen==='prog'?q.roots[i]:mod12(q.mel[i]);
+  const i=R.got.length, want=arcIsBass(q.gen)?q.roots[i]:mod12(q.mel[i]);
   if(mod12(m)!==want) return arcMiss('x');
   R.got.push(m); const dots=$('arcProg'); if(dots&&dots.children[i]) dots.children[i].className='ok';
-  if(R.mon) R.mon.left=q.gen==='prog'?q.roots.length-R.got.length:q.mel.length-R.got.length;
-  if(R.got.length===(q.gen==='prog'?q.roots.length:q.mel.length)) arcHit(R.got); else arcFxSeg(m);
+  if(R.mon) R.mon.left=arcIsBass(q.gen)?q.roots.length-R.got.length:q.mel.length-R.got.length;
+  if(R.got.length===(arcIsBass(q.gen)?q.roots.length:q.mel.length)) arcHit(R.got); else arcFxSeg(m);
 }
 function arcNotes(notes){
   const R=ARC; if(!R.active) return;
@@ -422,3 +483,4 @@ function arcKey(e){
   if(e.key==='Escape'){ ARC.mode==='run'?arcOver(true):arcToMenu(); return true; }
   return false;
 }
+earsMigrate();   // after everything it reads is defined
