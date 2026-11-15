@@ -104,7 +104,7 @@ A jazz piano trainer with two sides:
   chapters, a chapter boss at the end of each, a final boss. Rush and Comp Hero are the games; the old one-card-per-voicing
   dictionary stays at the bottom as Classic. Graded on the exact layout, in any octave.
 - **A recommended order everywhere, nothing locked**: Chords shows its path as one strip (stages and progressions
-  woven together), Ears numbers its worlds (scale degrees, intervals, melodies, chords, progressions), Voicings has its
+  woven together), Ears weaves its five game worlds into one path of six chapters, each step saying why it comes now, Voicings has its
   chapters, Lines suggests Medium after five Easy licks and Hard after five Medium, Reharm its three tiers. Cards ahead of
   the path are dimmed, picking one says what's recommended first, and the home cards say what's next in each mode.
 - **Transcribe** (button on the home screen): drop in an mp3 (or record a browser tab), choose a solo transcription or a
@@ -135,8 +135,11 @@ A jazz piano trainer with two sides:
 - **Themes** (Profile & settings, from the button on the home card): Classic (dark, light or follow the system),
   Manuscript, Studio, Neon Grid and Pixel Autumn. Pixel Autumn paints its background in code (js/scenes.js), once, so it
   costs nothing while you play. Your name lives there too.
-- **Ears**: functional ear training in four worlds (pitch, scale degrees, intervals, chord qualities),
-  with stars, bosses, and a weakness drill built from your mix-ups.
+- **Ears**: ear training ordered by the music, not the textbook: scale degrees from the home chord through the
+  pentatonic to 7 and 4 as pull notes and the borrowed colours; notes over the chord (chord tones, then tensions, then
+  altered, the skill Lines is built on); melodies from pentatonic phrases up to real pieces of the Lines licks; chord
+  qualities in jazz and J-pop order; bass lines made fresh from chord functions, then the famous progressions by name.
+  Stars, bosses, Pick your own, and a weakness drill built from your mix-ups. Intervals and Pitch are in Classic.
 
 Both sides share the sound engine, MIDI input, the chord rules, and XP.
 
