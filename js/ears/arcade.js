@@ -3,8 +3,11 @@
    interval, a chord, a progression) and you answer on the keyboard before the monster arrives: play the scale degree, the second note, the chord itself on
    the root shown, the note in the bass, or the progression's bass line. No buttons: a right answer rolls straight
    into the next call, a wrong or late one plays you what it was and costs one of three lives, and the run goes on.
-   Every right answer nudges the tempo up (less time to answer); every six, the next level of that world's ladder
-   joins in (Add 2, Add 4…), so one run climbs the whole world. Missed answers come back a few calls later.
+   A run starts at the top level you've reached in that world (tap an earlier step on the path to go back), not at the
+   bottom every time. Each level's new answers (the 4 in Add 4) come up far more often until you've got each one right
+   three times, and the next level joins only once they're in and you're getting most answers right, so the new notes
+   are what you practise, not the old ones. The tempo climbs with right answers, drops back after a miss, and starts
+   over when new answers join. Missed answers come back a few calls later.
    Right answers charge a spell; once it's full, the next right answer is a fireball: triple points and a life back.
    From the third level on, armoured brutes turn up that take two answers in a row, and each hit only knocks them back.
    Daily wave: one fixed wave of 20 a day from every world, at the levels you've reached plus one above (today's
@@ -131,7 +134,7 @@ function arcPaneHTML(){
     <button class="arcw arcweek" data-arcd="weekly"><span class="lt">Weekly boss ${wk&&wk.beaten?'🏆':'👹'}</span><span class="lst">${wk?`${wk.beaten?'Beaten':'Best'}: ${wk.best.toLocaleString()} (${wk.kills} of ${ARC_WEEKLY})`:`${ARC_WEEKLY} armoured brutes, faster, from your top levels and one above each. Same wave all week.`}</span><span class="fine">Resets Monday</span></button></div>`;
   return `<div class="arcwrap">${todayRow}<div class="sec">Call &amp; Response <span class="fine">the game: monsters march at your wall, and the right answer on your keyboard blasts them</span></div><div class="pathstrip" id="arcPath">${arcPathHTML()}</div>
     ${arcPickHTML()}${arcDevilHTML()}${arcFinalHTML()}
-    <p class="fine">★ reach level 2 of the ladder in one run. ★★ reach the last level. ★★★ clear it. Answer on your keyboard: there's nothing to click once it starts.</p></div>
+    <p class="fine">A run starts at the top level you've reached; tap an earlier step to go back. Each level's new answers come up most until you've got each one three times, then the next level joins. ★ reach level 2 of the ladder. ★★ reach the last level. ★★★ clear it. Answer on your keyboard: there's nothing to click once it starts.</p></div>
     <div class="sec arcclassic">Classic levels <span class="fine">the original quiz, level by level</span></div>`;
 }
 
@@ -149,7 +152,18 @@ function arcDevilHTML(){
 }
 
 /* ---------------- the run ---------------- */
-function arcStart(world,fromRung=0){
+// The level a world's run starts at: the top one you've reached (the last one, once the ladder's cleared)
+const arcFrontier=w=>Math.max(0,Math.min((ARCDATA.reach[w]||0)-1,arcRungs(w).length-1));
+// What's new in a level: its answers that the level below doesn't have (the 4 in Add 4); every answer on the first level.
+// Only for levels that list their answers (degrees, intervals, chord types); null for the rest.
+function arcNewIn(w,r){ const rs=arcRungs(w), l=rs[r], b=rs[r-1]; if(!l||!l.p||!l.p.set) return null;
+  if(!b||!b.p||!b.p.set||b.gen!==l.gen) return l.p.set.map(String);
+  const n=l.p.set.filter(x=>!b.p.set.includes(x)).map(String); return n.length?n:null; }
+const ARC_NEW_OK=3;
+const arcAnsLabel=(l,id)=>l.gen==='degree'?DEG_LABEL[+id]:l.gen==='interval'?INT_LABEL[+id]:l.gen==='chord'&&Q[id]?(Q[id].row||(Q[id].suf===''?'major':Q[id].suf==='m'?'minor':Q[id].suf)):l.gen==='prog'&&typeof PROG!=='undefined'&&PROG[id]?PROG[id].short:id;   // right answers each new one needs before the next level can join
+function arcRungReset(){ const R=ARC; R.rungOk=0; R.recent=[]; R.fresh=R.kind==='world'?arcNewIn(R.world,R.rung):null; R.freshOk={}; }
+const arcFreshLeft=()=>{ const R=ARC; return R.fresh?R.fresh.filter(id=>(R.freshOk[id]||0)<ARC_NEW_OK):[]; };
+function arcStart(world,fromRung=null){
   arcStop(); synth.init();
   let devil=false; if(world.startsWith('devil:')){ devil=true; world=world.slice(6); }
   const pick=world.startsWith('pick:')?world.slice(5):null;
@@ -164,7 +178,8 @@ function arcStart(world,fromRung=0){
   hideOv(); document.body.classList.add('nohud','earsmode'); document.body.classList.remove('menu'); $('arcStage').hidden=false;
   $('arcBody').innerHTML='<div id="arcHead"></div><canvas class="arccv" id="arcCv"></canvas><div id="arcInfo"></div>';
   arcFxStart($('arcCv')); arcFxTheme(0);
-  if(kind==='world'&&fromRung) ARC.rung=Math.min(fromRung,arcRungs(world).length-1);   // started from a Chords briefing: begin at that level
+  if(kind==='world') ARC.rung=Math.min(fromRung??arcFrontier(world),arcRungs(world).length-1);   // where you've reached, or the level asked for (the path, a briefing)
+  arcRungReset();
   $('staff').innerHTML=staffSVG([],[]); $('verdict').className='verdict'; $('verdict').textContent='Listen, then play it back.'; $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent='';
   ARC.timer=setTimeout(arcCall,600);
 }
@@ -188,10 +203,11 @@ function arcGen(){
   else if(R.mon&&R.mon.boss||R.bossNext){ const b=R.mon&&R.mon.boss?R.mon.bossOf:R.bossNext; lv=arcLv(b.pool[Math.floor(Math.random()*b.pool.length)].id); }
   else if(due>=0){ const a=R.again.splice(due,1)[0]; lv=arcLv(a.lv); force={answer:a.answer}; }
   else if(R.kind!=='world'){ const s=R.stretch.length&&Math.random()<(R.kind==='weekly'?0.35:0.2); lv=s?R.stretch[Math.floor(Math.random()*R.stretch.length)]:R.pool[Math.floor(Math.random()*R.pool.length)]; lv=arcLv(lv.id); }
-  else if(R.rung&&Math.random()<0.3) lv=arcRungs(R.world)[Math.floor(Math.random()*R.rung)];   // older levels keep coming back
+  else if(arcFreshLeft().length&&Math.random()<0.45){ const left=arcFreshLeft(); force={answer:left[Math.floor(Math.random()*left.length)],fresh:true}; }   // the level's new answers, far more often until they're in
+  else if(R.rung&&Math.random()<0.15) lv=arcRungs(R.world)[Math.floor(Math.random()*R.rung)];   // older levels still come back now and then
   // each level keeps its own key and decks, except in Devil, where every level shares the one held key
   const c=R.kind==='devil'?(R.ctx.shared||(R.ctx.shared={})):R.ctx[lv.id]||(R.ctx[lv.id]={}), q=GEN[lv.gen](R.kind==='devil'?{...lv.p,hold:6}:lv.p,c,force);
-  q.lv=lv; q.gen=lv.gen; q.review=!!force; q.stretch=R.kind!=='world'&&R.stretch.some(x=>x.id===lv.id); return q;
+  q.lv=lv; q.gen=lv.gen; q.review=!!force&&!force.fresh; q.stretch=R.kind!=='world'&&R.stretch.some(x=>x.id===lv.id); return q;
 }
 function arcCall(){
   const R=ARC; if(!R.active||R.mode!=='run') return; arcStop(); clearDraft();
@@ -227,7 +243,7 @@ function arcRender(){
   const ref=arcRef(q);
   const head=$('arcHead'), info=$('arcInfo'); if(!head) return;
   head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
-    <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
+    <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}${R.kind==='world'&&R.rung>0&&R.fresh&&arcRungs(R.world)[R.rung].gen!=='melody'?`<span class="arcfresh">New: ${R.fresh.map(id=>`<b class="${(R.freshOk[id]||0)>=ARC_NEW_OK?'in':''}">${gigAccHTML(arcAnsLabel(arcRungs(R.world)[R.rung],id))} ${'●'.repeat(Math.min(ARC_NEW_OK,R.freshOk[id]||0))}${'○'.repeat(Math.max(0,ARC_NEW_OK-(R.freshOk[id]||0)))}</b>`).join(' ')}</span>`:''}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${R.kind==='world'&&lv.id!==rungs[R.rung].id?`${gigAccHTML(rungs[R.rung].name)} · this one from ${gigAccHTML(lv.name)}`:gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
     <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${q.gen==='prog'?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
 `;
   info.innerHTML=`<div class="arcspell${R.spell>=ARC_SPELL?' ready':''}"><span>${R.spell>=ARC_SPELL?'🔥 Spell ready: your next right answer is a fireball':'Spell'}</span>${[...Array(ARC_SPELL)].map((_,k)=>`<i${k<R.spell?' class="on"':''}></i>`).join('')}</div>
@@ -284,13 +300,15 @@ function arcHit(notes){
   if(boss&&kill){ const b=R.mon.bossOf, bonus=400*b.hp; R.score+=bonus; R.lives=Math.min(R.maxLives,R.lives+1); bossDown=` ${b.name} down! +${bonus}`; setTimeout(()=>arcFxBanner(`${b.name} down!`,'#ffd23f'),300); if(b.kind==='final') R.won=true; }
   arcFxHit({notes,kill:!!kill,fire,brute:R.mon.brute,pts,quick:left>0.6,combo:R.combo});
   if(kill){ R.mon=null; R.kills++; } else R.mon.x=Math.min(1,R.mon.x+(boss?0.18:0.3));   // a brute (or a boss) only staggers back
-  R.right++; if(!boss) R.rungOk++; R.xp+=3; if(R.kind!=='pick') R.bpm=Math.min(150,R.bpm+2);   // Pick your own keeps the speed you chose
+  R.right++; if(!boss) R.rungOk++; R.xp+=3; if(R.kind!=='pick') R.bpm=Math.min(R.kind==='world'?132:150,R.bpm+2);   // Pick your own keeps the speed you chose
+  if(R.kind==='world'&&!boss){ R.recent.push(1); if(R.fresh&&R.fresh.includes(R.q.answer)&&R.q.lv.id===arcRungs(R.world)[R.rung].id) R.freshOk[R.q.answer]=(R.freshOk[R.q.answer]||0)+1; }
   arcPickStat(true);
   earRecord(R.q.item,true,null); if(R.q.keyPc!=null) keyRecord(R.q.keyPc,true,null);
   let up='';
-  if(R.kind==='world'&&R.rungOk>=ARC_STEP){ R.rungOk=0;
+  // the next level joins once this one's new answers are each in (ARC_NEW_OK right) and you're getting most right lately
+  if(R.kind==='world'&&R.rungOk>=ARC_STEP&&!arcFreshLeft().length&&R.recent.slice(-8).filter(Boolean).length>=Math.min(6,R.recent.slice(-8).length)){ R.rungOk=0;
     const rs=arcRungs(R.world);
-    if(R.rung<rs.length-1){ R.rung++; up=` Level up: ${arcLevel().name}.`; setTimeout(()=>arcFxBanner(`Level up: ${arcLevel().name}`),350); R.bpm=Math.max(72,R.bpm-8);   // a breath when new answers join
+    if(R.rung<rs.length-1){ R.rung++; arcRungReset(); up=` Level up: ${arcLevel().name}.`; setTimeout(()=>arcFxBanner(`Level up: ${arcLevel().name}`),350); R.bpm=72;   // new answers join at the starting tempo
       if(R.rung%3===0) R.bossNext={...ARC_BOSS.boss,kind:'boss',pool:rs.slice(R.rung-3,R.rung)}; }   // three levels done: their boss first
     else { R.top++; if(R.top===1) R.bossNext={...ARC_BOSS.chapter,kind:'chapter',pool:rs}; } }
   $('arcMsg').textContent=`${fire?'Fireball! ':boss&&!kill?`Hit! ${R.mon.hp} to go. `:!kill?'Hit! It\'s still coming. ':''}+${pts}${R.combo>2?` ×${mult.toFixed(1)}`:''}${left>0.6?' Quick!':''}${bossDown}${up}`; $('arcMsg').className='lmsg ok';
@@ -301,7 +319,8 @@ function arcMiss(pick){
   const R=ARC, q=R.q; R.done=true; clearInterval(R.tick);
   if(R.mon&&R.mon.life){ arcFxMiss(); R.mon=null; arcRender(); $('arcMsg').textContent=`💚 It got away: no harm done. It was ${(q.options.find(o=>o.id===q.answer)||{}).label}.`; $('arcMsg').className='lmsg';   // a missed fairy costs nothing
     killBus(R.bus); const b2=R.bus=newBus(); const e2=b2?q.compare(null,b2,now()+0.15):now()+1; R.timer=setTimeout(arcCall,Math.max(1200,(e2-now())*1000+400)); return; }
-  arcPickStat(false); R.lives--; if(R.lives===1&&R.maxLives>1) eggEarsLast(); R.combo=0; R.spell=0; R.misses++; R.missed[q.lv.id]=(R.missed[q.lv.id]||0)+1;
+  arcPickStat(false); if(R.kind==='world'){ R.recent.push(0); R.bpm=Math.max(72,R.bpm-6); }   // a miss: a little more time on the next ones
+  R.lives--; if(R.lives===1&&R.maxLives>1) eggEarsLast(); R.combo=0; R.spell=0; R.misses++; R.missed[q.lv.id]=(R.missed[q.lv.id]||0)+1;
   if(R.mon&&R.mon.boss){ arcFxWallHit(); R.mon.x=Math.max(R.mon.x,0.55); }   // a boss hits the wall, backs off, and stays
   else { if(R.mon) R.kills++; arcFxMiss(); R.mon=null; }   // it got through (one fewer in a wave), winding up and charging the wall
   earRecord(q.item,false,null); if(q.keyPc!=null) keyRecord(q.keyPc,false,null);
