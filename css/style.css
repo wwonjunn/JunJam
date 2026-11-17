@@ -642,6 +642,11 @@ body.gigmode header .modetag{display:none}
 .gigmix .gmrow .seg button{border:0;border-radius:0}
 .gigmix .gmrow button[aria-pressed="true"]{background:color-mix(in srgb, var(--brass) 22%, transparent);border-color:var(--brass)}
 .gigmix .gmrow .seg button[aria-pressed="true"]{background:var(--brass);color:var(--lane)}
+.gigbassm{min-width:320px;max-width:360px}
+.gbstyles{display:flex;flex-wrap:wrap;gap:5px;padding:4px 2px 6px}
+.gigmix .gbstyles button{display:inline-block;width:auto;text-align:center;padding:5px 10px;font-size:15px;border:1.5px solid var(--line-strong);border-radius:6px}
+.gigmix .gbstyles button[aria-pressed="true"]{background:color-mix(in srgb, var(--brass) 22%, transparent);border-color:var(--brass)}
+.gbstyles .fine{display:inline;color:var(--muted);font-weight:400}
 
 .gslot{overflow:hidden} .gch.gstack .gname{display:inline-flex;flex-direction:column;align-items:flex-start} .gch.gstack .gsl{display:block;line-height:1}
 .rchord.rtight{font-size:12px}

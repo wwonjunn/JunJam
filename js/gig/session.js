@@ -5,7 +5,8 @@
 let GDATA=store.get('gig',{});
 GDATA.mine=GDATA.mine||[]; GDATA.fav=GDATA.fav||{}; GDATA.tr=GDATA.tr||{}; GDATA.tempo=GDATA.tempo||{};
 if(!GDATA.genre) GDATA.genre='all'; if(!GDATA.view) GDATA.view='chords'; if(!GDATA.size) GDATA.size=1; if(GDATA.tones==null) GDATA.tones=true; if(GDATA.click==null) GDATA.click=true;
-if(GDATA.pad==null) GDATA.pad=true; if(GDATA.bass==null) GDATA.bass=true; 
+if(GDATA.pad==null) GDATA.pad=true; if(GDATA.bass==null) GDATA.bass=true; GDATA.bstyle=GDATA.bstyle||{}; if(GDATA.busy==null) GDATA.busy=1; if(GDATA.fills==null) GDATA.fills=1;   // the bass player: each song's style (none: Auto), how busy, how many fills
+
 if((GDATA.drumsV||0)<2){ GDATA.drums='on'; GDATA.drumsV=2; }   // drums: 'on' (the one simple beat) or 'off'
 if(typeof GDATA.click!=='string'||GDATA.click==='all') GDATA.click=GDATA.click===false?'off':'24';   // hi-hat on 2 and 4: '24' or 'off'
 if(GDATA.an==null) GDATA.an=false;   // Why it works: the analysis under the chords
@@ -93,7 +94,7 @@ function gigTimeline(song){
   song.form.forEach((name,fi)=>{ const sec=song.sections.find(s=>s.name===name); if(!sec) return;
     sec.bars.forEach((b,bi)=>{ const bt=gigBeats(b,song.beats); let at=0;
       const chords=b.chords.map((c,k)=>{ const d=bt[k], o={...c,at:beat+at,dur:d}; at+=d; return o; });
-      out.push({fi,sec:name,bi,beat,chords}); beat+=song.beats; }); });
+      out.push({fi,sec:name,bi,beat,chords,end:bi===sec.bars.length-1}); beat+=song.beats; }); });
   return out;
 }
 
@@ -156,7 +157,20 @@ function gigList(){
 }
 const gigSeg=(attr,items,cur)=>`<div class="seg" role="group">${items.map(([v,t,tip])=>`<button data-${attr}="${v}" aria-pressed="${String(cur)===String(v)}"${tip?` title="${tip}"`:''}>${t}</button>`).join('')}</div>`;
 // a click anywhere outside the Mix menu closes it (one listener for the page; the menu is redrawn with the chart)
-document.addEventListener('pointerdown',e=>{ if(e.target.closest('.trmenu')) return; ['gigMix','gigBeat'].forEach(id=>{ const m=$(id); if(m&&!m.hidden) m.hidden=true; }); });
+document.addEventListener('pointerdown',e=>{ if(e.target.closest('.trmenu')) return; ['gigMix','gigBeat','gigBassM'].forEach(id=>{ const m=$(id); if(m&&!m.hidden) m.hidden=true; }); });
+/* The bass player for this song: a style (Auto reads the chart's feel), and for every song, how busy and how many fills.
+   A change while it plays comes in at the next bar. */
+const gigBassStyle=s=>{ const v=GDATA.bstyle[s.id]; return v&&v!=='auto'?v:bassAuto(s); };
+function gigBassMenu(){ const el=$('gigBassM'), s=GIG.song; if(!el||!s) return; const cur=GDATA.bstyle[s.id]||'auto';
+  el.innerHTML=`<p class="fine gbhead">How the bass plays ${trEsc(s.title)}.${GDATA.bass?'':' The bass is off for now: turn it on in Mix.'}</p>
+    <div class="gbstyles">${BASS_STYLES.map(([v,t,tip])=>`<button class="ghost tgl" data-bst="${v}" aria-pressed="${cur===v}" title="${tip}">${t}${v==='auto'?` <span class="fine">${BASS_NAME[bassAuto(s)]}</span>`:''}</button>`).join('')}</div>
+    <div class="gmrow"><span class="fine">Busy</span>${gigSeg('bbusy',BASS_BUSY,GDATA.busy)}</div>
+    <div class="gmrow"><span class="fine">Fills</span>${gigSeg('bfills',BASS_FILLS,GDATA.fills)}</div>
+    <p class="fine" style="margin:6px 2px 0">${trEsc(BASS_STYLES.find(x=>x[0]===(cur==='auto'?bassAuto(s):cur))[2])}. Busy adds skips, pushes and ghost notes; fills come at the ends of phrases. The bass sound: Profile &amp; settings → Sound.</p>`;
+  el.querySelectorAll('[data-bst]').forEach(b=>b.onclick=()=>{ const v=b.dataset.bst; if(v==='auto') delete GDATA.bstyle[s.id]; else GDATA.bstyle[s.id]=v; saveGig(); gigBassMenu(); });
+  el.querySelectorAll('[data-bbusy]').forEach(b=>b.onclick=()=>{ GDATA.busy=+b.dataset.bbusy; saveGig(); gigBassMenu(); });
+  el.querySelectorAll('[data-bfills]').forEach(b=>b.onclick=()=>{ GDATA.fills=+b.dataset.bfills; saveGig(); gigBassMenu(); }); }
+
 // This song's beat (GDATA.beats[song id]; none: the default from Profile). While it plays, a change comes in at the next bar.
 function gigBeatEditor(){ const el=$('gigBeat'), s=GIG.song; if(!el||!s) return; GDATA.beats=GDATA.beats||{};
   el.innerHTML=`<p class="fine gbhead">${GDATA.drums==='on'?'The drum beat for this song.':'Drums are off for now: turn them on in Mix to hear this.'}${GDATA.click==='off'?' The hi-hat row plays when Mix → Hi-hat is on.':''}</p><div></div>`;
@@ -182,6 +196,7 @@ function gigShow(id){
         <span class="trgrp"><span class="fine">♩</span><button class="ghost ic" id="gigSlower">−</button><b id="gigTempo">${tempo}</b><button class="ghost ic" id="gigFaster">+</button></span><button class="ghost tgl" id="gigMetro" aria-pressed="${!!GDATA.metro}" title="Metronome: a click on every beat, 1 2 3 4, beat 1 higher">Click</button>
         <span class="trspace"></span>
         <div class="trmenu"><button class="ghost" id="gigBeatBtn" aria-haspopup="true" title="This song's drum beat: the default from Profile, another pattern, or your own">Beat ▾</button><div class="trmenulist gigbeat" id="gigBeat" hidden></div></div>
+        <div class="trmenu"><button class="ghost" id="gigBassBtn" aria-haspopup="true" title="The bass player: how it plays this song">Bass ▾</button><div class="trmenulist gigmix gigbassm" id="gigBassM" hidden></div></div>
         <div class="trmenu"><button class="ghost" id="gigMixBtn" aria-haspopup="true" title="What plays under you">Mix ▾</button>
           <div class="trmenulist gigmix" id="gigMix" hidden>
             <div class="gmrow"><span class="fine">Play</span><button class="ghost tgl" id="gigPad" aria-pressed="${GDATA.pad}">Chords</button><button class="ghost tgl" id="gigBass" aria-pressed="${GDATA.bass}">Bass</button><button class="ghost tgl" id="gigDrumsT" aria-pressed="${GDATA.drums==='on'}" title="The beat you picked in Profile &amp; settings → Sound">Drums</button></div>
@@ -211,9 +226,10 @@ function gigShow(id){
   $('gigUp').onclick=()=>gigTranspose(1); $('gigDown').onclick=()=>gigTranspose(-1); if($('gigOrig')) $('gigOrig').onclick=()=>{ delete GDATA.tr[id]; saveGig(); re(); };
   $('gigSlower').onclick=()=>setT((GDATA.tempo[id]||s.tempo)-4); $('gigFaster').onclick=()=>setT((GDATA.tempo[id]||s.tempo)+4);
   $('gigTones').onclick=()=>{ GDATA.tones=!GDATA.tones; saveGig(); $('gigTones').setAttribute('aria-pressed',GDATA.tones); gigLight(); };
-  const mix=$('gigMix'); $('gigMixBtn').onclick=e=>{ mix.hidden=!mix.hidden; e.stopPropagation(); };
+  const mix=$('gigMix'); $('gigMixBtn').onclick=e=>{ mix.hidden=!mix.hidden; $('gigBeat').hidden=true; $('gigBassM').hidden=true; e.stopPropagation(); };
   mixSliders($('gigMixBox'),['band','drums','click','keys'],{live:()=>GIG.playing&&GIG.mixG});
-  const beat=$('gigBeat'); $('gigBeatBtn').onclick=e=>{ beat.hidden=!beat.hidden; mix.hidden=true; if(!beat.hidden) gigBeatEditor(); e.stopPropagation(); };
+  const beat=$('gigBeat'), bm=$('gigBassM'); $('gigBeatBtn').onclick=e=>{ beat.hidden=!beat.hidden; mix.hidden=true; bm.hidden=true; if(!beat.hidden) gigBeatEditor(); e.stopPropagation(); };
+  $('gigBassBtn').onclick=e=>{ bm.hidden=!bm.hidden; mix.hidden=true; beat.hidden=true; if(!bm.hidden) gigBassMenu(); e.stopPropagation(); };
   $('gigMetro').onclick=()=>{ GDATA.metro=!GDATA.metro; saveGig(); $('gigMetro').setAttribute('aria-pressed',GDATA.metro); if(GIG.playing) gigPlay(GIG.pos); };
   $('gigDrumsT').onclick=()=>{ GDATA.drums=GDATA.drums==='on'?'off':'on'; saveGig(); $('gigDrumsT').setAttribute('aria-pressed',GDATA.drums==='on'); if(GIG.playing) gigPlay(GIG.pos); };
   $('gigAn').onclick=()=>{ GDATA.an=!GDATA.an; saveGig(); re(); };
@@ -258,18 +274,21 @@ function gigPlay(from=0){
   const mx=GIG.mixG={band:mixBus(bus,'band'),drums:mixBus(bus,'drums'),click:mixBus(bus,'click')};   // each part's level (Mix)
   const spb=60/(GDATA.tempo[s.id]||s.tempo), sh=gigShift(s), total=tl.length;
   let i=from%total, t=now()+.12, prev=null; const drums=GDATA.drums==='on', hats=GDATA.click==='24'; drumsInit();
-  const cue=[], snd=backSound(), vel=backVel(62);
+  const cue=[], snd=backSound(), vel=backVel(62), bst={chorus:0}, swing=bassSwung(s);
+  const bc=ch=>ch&&ch.c?{root:mod12(ch.c.root.pc+sh),bass:mod12((ch.c.bass||ch.c.root).pc+sh),q:Q[ch.c.qid]}:null;
   const sched=()=>{ if(!GIG.playing) return;
     while(t<now()+.25){ const bar=tl[i];
       bar.chords.forEach(ch=>{ const at=t+(ch.at-bar.beat)*spb, d=ch.dur*spb*.96; if(!ch.c) return;
-        const r=mod12(ch.c.root.pc+sh), bpc=mod12((ch.c.bass||ch.c.root).pc+sh);
+        const r=mod12(ch.c.root.pc+sh);
         if(GDATA.pad){ prev=spreadVoice(Q[ch.c.qid],r,prev); playChord(prev,at,d,snd,mx.band,vel); }
-        if(GDATA.bass) tone(36+mod12(bpc-36),at,Math.min(d,2.4),84,'bass',mx.band);
         cue.push({at,bar:i,ch}); });
+      if(GDATA.bass){ const nb=tl[(i+1)%total];   // the bass player: this bar, with the next bar's first chord in view
+        bassPlay(bassBar({chords:bar.chords.map(ch=>({at:ch.at-bar.beat,dur:ch.dur,c:bc(ch)})),next:bc(nb.chords[0]),beats:s.beats,spb,
+          style:gigBassStyle(s),busy:GDATA.busy,fills:GDATA.fills,swing,info:{bi:bar.bi,end:bar.end},st:bst}),t,spb,mx.band); }
       if(GDATA.metro) for(let k=0;k<s.beats;k++) clickAt(t+k*spb,k===0,mx.click);   // the metronome
       if(drums) beatBar(t,spb,s.beats,{bar:i},mx.drums,{hat:hats,pat:drumPatOf(GDATA.beats&&GDATA.beats[s.id])});   // this song's beat, read each bar so a change comes straight in
       else if(hats) for(let k=1;k<s.beats;k+=2) drumHit('hat',t+k*spb,0.9,mx.drums);
-      t+=s.beats*spb; i=(i+1)%total; }
+      t+=s.beats*spb; i=(i+1)%total; if(i===0) bst.chorus++; }
     if(cue.length>256) cue.splice(0,cue.length-256); };   // in a background tab nothing draws, so don't let the queue grow
   const draw=()=>{ if(!GIG.playing) return; while(cue.length&&cue[0].at<=now()+.02){ const c=cue.shift(); if(GIG.pos!==c.bar||GIG.markAt!==c.at){ GIG.pos=c.bar; GIG.markAt=c.at; gigMark(c.bar); gigLight(c.ch); } } GIG.raf=requestAnimationFrame(draw); };
   sched(); GIG.timer=setInterval(sched,40); GIG.raf=requestAnimationFrame(draw);
