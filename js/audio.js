@@ -95,9 +95,9 @@ function tone(m,when,dur=0.9,vel=90,timbre='epiano',bus=null){
     o.type='sine'; o.frequency.value=f; o2.type='sine'; o2.frequency.value=f*2; g2.gain.value=0.18;
     lp.type='lowpass'; lp.Q.value=0.4; lp.frequency.value=Math.max(320,Math.min(900,f*5));
     o.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g);
-    const pk=0.25+0.16*v, hold=dur<0.12?0.03:Math.max(0.25,dur-0.05);   // under 0.12 s: a ghost note, a short thump
-    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(pk,t+0.014); g.gain.exponentialRampToValueAtTime(pk*0.78,t+0.35);
-    g.gain.setValueAtTime(pk*0.78,t+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+hold+0.2);
+    const pk=0.25+0.16*v, hold=dur<0.12?0.03:Math.max(Math.min(0.25,dur*0.9),dur-0.05), rel=Math.min(0.2,Math.max(0.05,dur*0.4));   // short notes (a ghost note, fast walking) stay short: no smear
+    g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(pk,t+0.014); g.gain.exponentialRampToValueAtTime(pk*0.78,t+Math.min(0.35,Math.max(0.02,hold)));   // a short note: its fade starts at its end, not after the usual settle
+    g.gain.setValueAtTime(pk*0.78,t+Math.max(hold,Math.min(0.35,Math.max(0.02,hold)))); g.gain.exponentialRampToValueAtTime(0.0001,t+hold+rel);
     nodes.push(o,o2);
   } else if(timbre==='pluck'){
     const o=c.createOscillator(), lp=c.createBiquadFilter();

@@ -80,10 +80,13 @@ function bassTarget(pc,S,n){ let best=null, bv=-1e9;
     let v=-Math.abs(m-41)*0.12+bR()*1.4; if(n<=2) v-=Math.max(0,d-7)*0.6; else { if(d<2) v-=1.5; if(d>12) v-=(d-12)*0.5; }
     if(v>bv){ bv=v; best=m; } }
   return best; }
-// the note before the landing note: a half step below or above (more often from the side the line is coming from), a scale step, or the 5th
+/* The note before the landing note, in the proportions real bassists use (FiloBass, 48 jazz bassists' lines, 16,141
+   approaches): a half step above 27%, a half step below 21%, a whole step below 12%, the 5th below 10%, the landing
+   note itself 7%, the 5th above 4%, a whole step above 4%. A little more often from the side the line is coming from. */
 function bassApproach(T,nx,S){ const sc=nx?bassSc(nx):[], up=T>S;
-  const step=dir=>{ for(let d=1;d<=2;d++) if(sc.includes(mod12(T+dir*d))) return T+dir*d; return T+dir*2; };
-  const opts=[T-1,T+1,step(1),step(-1),T+7<=52?T+7:T-5], w=[up?.34:.18,up?.16:.32,.14,.12,.2];
+  const step=dir=>sc.includes(mod12(T+dir*2))?T+dir*2:T+dir;
+  const opts=[T+1,T-1,step(-1),T-5,T,T+7,step(1)], w=[.27,.18,.12,.10,.07,.04,.04], below=[0,1,1,1,0,0,0];
+  for(let i=0;i<opts.length;i++) if(i!==4) w[i]*=(below[i]===(up?1:0))?1.25:.85;
   for(let i=0;i<opts.length;i++) if(opts[i]===S||opts[i]<BASS_LO||opts[i]>BASS_HI||Math.abs(opts[i]-S)>9) w[i]=0;   // no leaping off to lead in
   return w.some(x=>x>0)?bPick(opts,w):T-1; }
 /* One chord's beats: S on its first beat, the approach on its last when there's a T to land on, the beats between
@@ -96,12 +99,12 @@ function bassWalkSpan(S,c,n,T,nx,b0){ if(n<=1) return [S];
   const open=bR(), seq=new Array(k); let best=null, bv=-1e9;
   const score=()=>{ const line=[S,...seq]; if(A!=null) line.push(A); let v=0, dirs=[];
     for(let i=1;i<line.length;i++){ const d=line[i]-line[i-1], a=Math.abs(d);
-      v+=a===0?-6:a<=2?2:a<=4?1.4:a===5?.6:a===7?.2:a===6?-1.5:a<=9?-2:a===12?-1:-5; if(d) dirs.push(Math.sign(d)); }
+      v+=a===0?-6:a<=2?1.2:a<=4?1.3:a===5?1:a===7?.5:a===6?-1.2:a<=9?-1.5:a===12?-.3:-5; if(d) dirs.push(Math.sign(d)); }   // steps a little ahead of leaps: real lines are about half steps
     for(let j=0;j<k;j++){ const m=seq[j], pc=mod12(m), strong=(b0+j+1)%2===0;
-      if(ct.includes(pc)) v+=strong?2:.8; else if(sc.includes(pc)) v+=strong?-.6:.4;
+      if(ct.includes(pc)) v+=strong?1.4:.8; else if(sc.includes(pc)) v+=strong?-.2:.4;
       else { const p=line[j], q=line[j+2]; v+=(q!=null&&Math.abs(q-p)===2&&Math.min(p,q)<m&&m<Math.max(p,q))?.3:-5; }
       if(T!=null&&pc===mod12(T)) v-=2.5;   // don't play the landing note before landing on it
-      if(pc===mod12(S)) v-=.8;
+      if(pc===mod12(S)) v-=.3;
       if(m<31||m>50) v-=1.2; }
     let turns=0; for(let i=1;i<dirs.length;i++) if(dirs[i]!==dirs[i-1]) turns++;
     return v-turns*(1.4-open)+bR()*1.5; };
@@ -121,30 +124,41 @@ function bassStart(st,c){ const p=st.plan; st.plan=null; if(p!=null&&bassCt(c).i
 // a chord held over the bar line: aim for its 5th, 3rd or root, not the note it started on
 function bassHeldTarget(c,S,n){ const t=[[mod12(c.root+(c.q.ct.includes(7)?7:c.q.ct[2]??7)),.42],[mod12(c.root+c.q.ct[1]),.33],[c.root,.25]].filter(([p])=>p!==mod12(S));
   return bassTarget(bPick(t.map(x=>x[0]),t.map(x=>x[1])),S,n); }
-function bassAim(c,nx,S,n,endsBar){ if(!nx) return null; return bassSame(c,nx)?(endsBar?bassHeldTarget(c,S,n):null):bassTarget(nx.bass,S,n); }
+/* Where to land on the next chord: its root most of the time (real bassists: 68% at a chord change), else its 3rd,
+   5th or 7th. A slash chord always gets its bass note. rootP: how often the root (higher in a two-feel). */
+// a dominant resolving (G7 to C, A7 to Dm) or a new section: the root, as bassists play it; elsewhere the 3rd or 5th now and then
+function bassLand(c,nx,rootP,strong){ if(nx.bass!==nx.root) return nx.bass; const ct=nx.q.ct;
+  const resolves=c&&c.q.ct.includes(4)&&c.q.ct.includes(10)&&mod12(nx.root-c.root)===5;
+  if(strong||resolves||bR()<rootP) return nx.root;
+  return mod12(nx.root+(bR()<.53?ct[1]:ct.includes(7)?7:ct[2]??7)); }
+function bassAim(c,nx,S,n,endsBar,rootP=.74,strong=false){ if(!nx) return null; return bassSame(c,nx)?(endsBar?bassHeldTarget(c,S,n):null):bassTarget(bassLand(c,nx,rootP,strong&&endsBar),S,n); }
 // count notes leading up (or down) the scale into T, one every unit beats, ending just before the bar line
-function bassRun(ev,T,nx,beats,count,unit){ const from=beats-count*unit, sc=nx?bassSc(nx):[];
+/* The notes come from the scale both chords share (so nothing clashes with the chord still sounding), from below or
+   above, whichever side has them; with none in common, a chromatic run straight into T. */
+function bassRun(ev,T,nx,beats,count,unit,c){ const from=beats-count*unit, sc=nx?bassSc(nx):[], now=c?bassSc(c):sc;
   for(let i=ev.length-1;i>=0;i--){ const e=ev[i]; if(e.b>=from-1e-6) ev.splice(i,1); else if(e.b+e.d>from) e.d=Math.max(.3,from-e.b-.05); }
-  const dir=bR()<.7?-1:1, notes=[]; for(let d=1;notes.length<count&&d<12;d++) if(sc.includes(mod12(T+dir*d))) notes.push(T+dir*d);
-  while(notes.length<count) notes.push(T+dir*(notes.length+1));
-  notes.reverse(); if(bR()<.3) notes[notes.length-1]=T-dir;   // sometimes the last one a half step away
+  const side=dir=>{ const a=[]; for(let d=1;a.length<count&&d<=7;d++){ const pc=mod12(T+dir*d); if(sc.includes(pc)&&now.includes(pc)) a.push(T+dir*d); } return a.length===count?a:null; };
+  let dir=bR()<.7?-1:1, notes=side(dir); if(!notes){ dir=-dir; notes=side(dir); }
+  if(!notes){ dir=T-3>=BASS_LO&&bR()<.6?-1:1; notes=[]; for(let d=1;d<=count;d++) notes.push(T+dir*d); }   // chromatic
+  notes.reverse(); if(bR()<.3) notes[notes.length-1]=T+dir;   // sometimes the last one a half step from T, on the same side
   notes.forEach((m,i)=>ev.push({b:from+i*unit,m:Math.max(BASS_LO,Math.min(BASS_HI,m)),d:unit*.9,v:76+i*2})); }
 
 function bWalk(o,ev,fill){ const st=o.st, sp=bassSpans(o), fast=o.spb<0.27;
   sp.forEach((s,k)=>{ const c=s.c; if(!c){ st.plan=null; return; }
-    const nx=bassAfter(o,sp,k), endsBar=s.b0+s.n===o.beats, S=bassStart(st,c), T=bassAim(c,nx,S,s.n,endsBar);
+    const nx=bassAfter(o,sp,k), endsBar=s.b0+s.n===o.beats, S=bassStart(st,c), T=bassAim(c,nx,S,s.n,endsBar,.62,o.info&&o.info.end);
     const line=bassWalkSpan(S,c,s.n,T,bassSame(c,nx)?c:nx,s.b0);
     line.forEach((m,j)=>ev.push({b:s.b0+j,m,d:.92,v:s.b0+j===0?88:82}));
     st.plan=T; st.last=line[line.length-1];
     if(fill&&endsBar&&T!=null&&s.n>=2&&!fast){   // the last beat becomes a triplet into the landing note
       ev.pop(); bPick([[T+2,T+1,T-1],[T-3,T-2,T-1],[T+3,T+2,T+1]],[.4,.35,.25]).forEach((m,j)=>ev.push({b:o.beats-1+j/3,m,d:.3,v:74+j*3})); }
   });
-  if(o.busy&&!fast) bassSkips(ev,o.busy,[0,.13,.26][o.busy]);
+  if(o.busy&&!fast) bassSkips(ev,o.busy,[0,.2,.34][o.busy]);
 }
 // skips: a ghosted note on the swung 8th before a beat, raking into it (and on Busy, now and then the note before, repeated)
 function bassSkips(ev,busy,p){ ev.sort((a,b)=>a.b-b.b); const add=[];
   for(let i=1;i<ev.length;i++){ const e=ev[i], pr=ev[i-1]; if(e.b%1||e.b-pr.b<.99||e.dead) continue;
-    if(bR()<p){ pr.d=Math.min(pr.d,.6); add.push(busy===2&&bR()<.25?{b:e.b-1/3,m:pr.m,d:.28,v:66}:{b:e.b-1/3,m:e.m,d:.12,v:42,dead:1}); } }
+    if(bR()<p){ pr.d=Math.min(pr.d,.6); const r=bR();   // a ghosted rake, or a played skip: the next note early, or the last one again
+      add.push(r<.5?{b:e.b-1/3,m:e.m,d:.12,v:42,dead:1}:r<.78?{b:e.b-1/3,m:e.m,d:.26,v:62}:{b:e.b-1/3,m:pr.m,d:.26,v:64}); } }
   ev.push(...add); }
 
 // the half note between: the 5th or 3rd, in the octave that leads to where the line goes next (T), not a leap away from it
@@ -156,7 +170,7 @@ function bassTwoMid(c,prev,T){ if(T==null) return bR()<.7?bassFifth(c,prev):bass
 function bTwo(o,ev,fill){ if(fill) return bWalk(o,ev,false);   // into a new phrase: walk the bar, as bassists do
   const st=o.st, sp=bassSpans(o), fast=o.spb<0.27;
   sp.forEach((s,k)=>{ const c=s.c; if(!c){ st.plan=null; return; }
-    const nx=bassAfter(o,sp,k), endsBar=s.b0+s.n===o.beats, S=bassStart(st,c), T=bassAim(c,nx,S,s.n,endsBar);
+    const nx=bassAfter(o,sp,k), endsBar=s.b0+s.n===o.beats, S=bassStart(st,c), T=bassAim(c,nx,S,s.n,endsBar,.88,o.info&&o.info.end);
     const pos=[s.b0]; for(let b=s.b0+1;b<s.b0+s.n;b++) if(b%2===0) pos.push(b);
     let prev=S;
     pos.forEach((b,j)=>{ let m=S;
@@ -174,13 +188,13 @@ function bHalf(o,ev,fill){ const st=o.st, sp=bassSpans(o);
     if(o.busy===2&&s.n>=2&&bR()<.35) ev.push({b:s.b0+1.5,m:R,d:.4,v:70});
     st.last=R;
     if(endsBar&&nx&&!bassSame(c,nx)){ const T=bassNear(nx.bass,R,31,48);
-      if(fill&&o.beats>=3) bassRun(ev,T,nx,o.beats,2,1);
-      else if(o.busy&&bR()<[0,.3,.45][o.busy]){ const e=ev[ev.length-1]; e.d=Math.min(e.d,o.beats-.5-e.b-.05); ev.push({b:o.beats-.5,m:bassApproach(T,nx,R),d:.45,v:74}); } } });
+      if(fill&&o.beats>=3) bassRun(ev,T,nx,o.beats,2,1,c);
+      else if(o.busy&&bR()<[0,.3,.45][o.busy]){ for(let i=ev.length-1;i>=0;i--) if(Math.abs(ev[i].b-(o.beats-.5))<1e-6) ev.splice(i,1); const e=ev[ev.length-1]; e.d=Math.min(e.d,o.beats-.5-e.b-.05); ev.push({b:o.beats-.5,m:bassApproach(T,nx,R),d:.45,v:74}); } } });
 }
 
 function bOne(o,ev,fill){ const st=o.st, sp=bassSpans(o);
   sp.forEach((s,k)=>{ const c=s.c; if(!c) return; const R=bassNear(c.bass,st.last??38,31,48); ev.push({b:s.b0,m:R,d:s.n*.97,v:84}); st.last=R;
-    const nx=bassAfter(o,sp,k); if(fill&&s.n>=3&&s.b0+s.n===o.beats&&nx&&!bassSame(c,nx)) bassRun(ev,bassNear(nx.bass,R,31,48),nx,o.beats,2,1); });
+    const nx=bassAfter(o,sp,k); if(fill&&s.n>=3&&s.b0+s.n===o.beats&&nx&&!bassSame(c,nx)) bassRun(ev,bassNear(nx.bass,R,31,48),nx,o.beats,2,1,c); });
 }
 
 const B8={0:['R.R.R.R.'],1:['RRRRRRRR','RRRRRRRO','RRRORRRO','R.RRR.RR','RRRRRORR'],2:['RRORRROR','R.RORRFO','RRFORRFO','ROROROFO','RRRORRFR']};
@@ -194,12 +208,12 @@ function bEighths(o,ev,fill){ const st=o.st, sp=bassSpans(o), busy=o.busy, pat=B
   const lastS=sp[sp.length-1], nx=o.next;
   if(lastS&&lastS.c) st.last=rootOf(lastS);
   if(lastS&&lastS.c&&nx&&!bassSame(lastS.c,nx)){ const T=bassNear(nx.bass,st.last,31,47);
-    if(fill){ if(busy) bassRun(ev,T,nx,o.beats,4,.25); else bassRun(ev,T,nx,o.beats,2,1); }
+    if(fill){ if(busy) bassRun(ev,T,nx,o.beats,4,.25,lastS.c); else bassRun(ev,T,nx,o.beats,2,1,lastS.c); }
     else if(busy&&bR()<[0,.22,.32][busy]){   // a push: the next chord's root on the last 8th, held over the bar line
       for(let i=ev.length-1;i>=0;i--) if(ev[i].b>=o.beats-.5-1e-6) ev.splice(i,1);
-      ev.push({b:o.beats-.5,m:T,d:1.5,v:88}); st.pushed=T; }
+      ev.push({b:o.beats-.5,m:T,d:1,v:88,tie:1}); st.pushed=T; }   // held to the next 8th
     else if(busy&&bR()<.2){ const e=ev.find(x=>Math.abs(x.b-(o.beats-.5))<1e-6); if(e){ e.m=bassApproach(T,nx,e.m); e.v=74; } } }
-  if(busy===2) for(let b=0;b<o.beats-1;b++) if(bR()<.15&&!ev.some(x=>Math.abs(x.b-(b+.75))<.1)) ev.push({b:b+.75,m:st.last,d:.1,v:38,dead:1});
+  if(busy===2&&st.last!=null) for(let b=0;b<o.beats-1;b++) if(bR()<.15&&!ev.some(x=>Math.abs(x.b-(b+.75))<.1)) ev.push({b:b+.75,m:st.last,d:.1,v:38,dead:1});
 }
 
 function bBossa(o,ev,fill){ const st=o.st;
@@ -207,7 +221,7 @@ function bBossa(o,ev,fill){ const st=o.st;
     ev.push({b:h,m:R,d:1.35,v:h===0?86:80});
     let m5=bassFifth(c,R); if(last&&nx&&!bassSame(c,nx)&&o.busy&&bR()<[0,.2,.35][o.busy]) m5=bassApproach(bassNear(nx.bass,R,31,47),nx,R);
     ev.push({b:h+1.5,m:m5,d:.45,v:72}); st.last=R; }
-  const cl=bassAt(o,o.beats-1); if(fill&&cl&&o.next&&!bassSame(cl,o.next)&&o.beats>=4) bassRun(ev,bassNear(o.next.bass,st.last,31,47),o.next,o.beats,2,1);
+  const cl=bassAt(o,o.beats-1); if(fill&&cl&&o.next&&!bassSame(cl,o.next)&&o.beats>=4) bassRun(ev,bassNear(o.next.bass,st.last,31,47),o.next,o.beats,2,1,cl);
 }
 
 /* Tumbao: off the 1. The and of 2 plays the chord of beat 3 (its 5th when that chord is already sounding, its root
@@ -217,13 +231,12 @@ function bTumbao(o,ev,fill){ const st=o.st, c0=bassAt(o,0), c2=bassAt(o,2), nx=o
   if(c2){ const R=bassNear(c2.bass,last,31,47); let m=R;
     if(bassSame(st.antC,c2)){ const r=bR(); m=o.busy&&r<.25?(R+12<=BASS_HI?R+12:R):r<.4&&o.busy===2?bassThird(c2,R):bassFifth(c2,R); }
     ev.push({b:1.5,m,d:1.45,v:84}); last=m; }
-  if(nx){ const T=bassNear(nx.bass,last,31,47); ev.push({b:3,m:T,d:2.5,v:88}); st.antC=nx;
+  if(nx){ const T=bassNear(nx.bass,last,31,47); ev.push({b:3,m:T,d:2.5,v:88,tie:1}); st.antC=nx;
     if(fill&&c2){ const e=ev[ev.length-2]; if(e&&e.b===1.5) e.d=.45; const sc=bassSc(nx), a=[], dir=T-3>=BASS_LO?-1:1; for(let d=1;a.length<2&&d<12;d++) if(sc.includes(mod12(T+dir*d))) a.push(T+dir*d);
       a.reverse().forEach((m,i)=>ev.push({b:2+i*.5,m,d:.42,v:76})); }
     else if(o.busy&&bR()<[0,.2,.35][o.busy]) ev.push({b:2.5,m:T,d:.1,v:40,dead:1});
     last=T; }
   else st.antC=null;
-  if(o.busy===2&&bR()<.2) ev.push({b:1,m:last,d:.1,v:36,dead:1});
   st.last=last;
 }
 
@@ -243,7 +256,9 @@ function bassBar(o){ const st=o.st, ev=[]; let style=o.style;
   if(o.swing&&style!=='bossa'&&style!=='tumbao') ev.forEach(e=>{ if(Math.abs(e.b%1-.5)<1e-6&&e.d>=.3) e.b+=1/6; });   // swung 8ths land on the triplet
   if(o.busy) ev.forEach(e=>{ if(e.b===0&&!e.dead&&st.prevM!=null&&Math.abs(e.m-st.prevM)>=3&&bR()<[0,.05,.1][o.busy]) e.slide=2; });   // now and then, slide into the 1
   ev.forEach(e=>{ while(e.m<BASS_LO) e.m+=12; while(e.m>BASS_HI) e.m-=12; });   // a fill near either end of the range: folded back in
-  ev.sort((a,b)=>a.b-b.b); const lastN=ev.filter(e=>!e.dead).pop(); if(lastN) st.prevM=lastN.m;
+  ev.sort((a,b)=>a.b-b.b);
+  for(let i=0;i<ev.length;i++){ const e=ev[i]; if(e.dead) continue; const end=i+1<ev.length?ev[i+1].b:e.tie?Infinity:o.beats; e.d=Math.max(.08,Math.min(e.d,end-e.b-.02)); }   // one string at a time: a note stops when the next one (or a muted ghost) starts
+  const lastN=ev.filter(e=>!e.dead).pop(); if(lastN) st.prevM=lastN.m;
   return ev; }
 
 /* ---------------- playing it ---------------- */
