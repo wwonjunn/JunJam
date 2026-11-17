@@ -15,10 +15,12 @@ const BASS_STYLES=[
   ['one','On 1','The root as each chord starts, held'],
   ['half','1 and 3','Root on 1, the 5th on 3'],
   ['eighths','8ths','Pop and rock: roots in 8ths, octaves, pushes into the next chord'],
+  ['sixteen','16ths','Funk, soul and city pop: syncopated 16ths, octaves, the ♭7, ghost notes'],
   ['two','Two-feel','Jazz in 2: half notes that lead into each chord'],
   ['walk','Walking','Jazz: four to the bar, leading into every chord'],
   ['twowalk','Two, then walk','In 2 the first time through the form, walking after, as bands play a standard'],
-  ['bossa','Bossa','Root and 5th: long, short, long, short'],
+  ['bossa','Bossa','On 1, the and of 2, 3 and the and of 4: root, 5th, 5th, then the next root early'],
+  ['samba','Samba','The bossa figure twice as fast: root and 5th with 16th pickups, the 5th on 2 and 4 strongest'],
   ['tumbao','Tumbao','Latin: off the 1, on the and of 2 and on 4, landing on the next chord early'],
 ];
 const BASS_LO=28, BASS_HI=55;   // low E to the G an octave and a half up: where bass lines live
@@ -27,7 +29,8 @@ const BASS_NAME=Object.fromEntries(BASS_STYLES.map(([v,t])=>[v,t]));
 
 // The style a chart's feel line asks for
 function bassAuto(song){ const f=(song.feel||'').toLowerCase(), g=song.genre||'', jazz=/Jazz|Blues/.test(g);
-  if(/bossa|samba|choro|xote/.test(f)) return 'bossa';
+  if(/samba|choro/.test(f)) return 'samba';
+  if(/bossa|xote/.test(f)) return 'bossa';
   if(/salsa|\bson\b|mambo|cha|songo|afro|latin|guaracha|timba/.test(f)) return 'tumbao';
   if(/bolero|tango|reggae/.test(f)) return 'half';
   if(/swing|bop|shuffle|blues/.test(f)||(jazz&&!f)){
@@ -36,9 +39,10 @@ function bassAuto(song){ const f=(song.feel||'').toLowerCase(), g=song.genre||''
     return 'twowalk'; }
   if(/waltz/.test(f)) return jazz?'walk':'half';
   if(/ballad/.test(f)) return jazz?'two':'one';
-  if(/funk|disco|soul|r&b|rnb|r'n'b|city pop|groove|dance|edm|rock|pop|anthem|punk|8ths|16ths/.test(f)) return 'eighths';
+  if(/funk|soul|r&b|rnb|r'n'b|city pop|groove|16ths/.test(f)) return 'sixteen';
+  if(/disco|dance|edm|rock|pop|anthem|punk|8ths/.test(f)) return 'eighths';
   if(/folk|country/.test(f)) return 'half';
-  if(jazz) return 'twowalk'; if(/Latin/.test(g)) return 'bossa'; if(/Funk|Pop|J-pop/.test(g)) return 'eighths';
+  if(jazz) return 'twowalk'; if(/Latin/.test(g)) return 'bossa'; if(/Funk/.test(g)) return 'sixteen'; if(/Pop|J-pop/.test(g)) return 'eighths';
   return 'one';
 }
 const bassSwung=song=>/swing|shuffle|bop|blues|jazz waltz/i.test(song.feel||'')&&!/even|straight/i.test(song.feel||'');
@@ -176,12 +180,16 @@ function bTwo(o,ev,fill){ if(fill) return bWalk(o,ev,false);   // into a new phr
     pos.forEach((b,j)=>{ let m=S;
       if(j>0){ if(j===pos.length-1&&T!=null&&!bassSame(c,nx)&&bR()<.5) m=bassApproach(T,nx,prev); else m=bassTwoMid(c,prev,j===pos.length-1?T:null); }
       const d=(j+1<pos.length?pos[j+1]:s.b0+s.n)-b; ev.push({b,m,d:d*.94,v:b===0?86:80}); prev=m; });
+    // momentum on the back of the bar: half, quarter, quarter (the 3rd beat's note, then a lead-in on 4)
+    if(o.busy&&endsBar&&T!=null&&!bassSame(c,nx)&&pos.length>1&&pos[pos.length-1]===o.beats-2&&bR()<[0,.25,.4][o.busy]){ const e=ev[ev.length-1]; e.d=.92; ev.push({b:o.beats-1,m:bassApproach(T,nx,e.m),d:.92,v:78}); prev=ev[ev.length-1].m; }
     st.plan=T; st.last=prev; });
   if(o.busy&&!fast){ bassSkips(ev,o.busy,[0,.2,.35][o.busy]);
     if(st.plan!=null&&bR()<[0,.15,.3][o.busy]){ const e=ev.filter(x=>!x.dead).pop(); if(e){ e.d=Math.min(e.d,o.beats-e.b-.45); ev.push({b:o.beats-1/3,m:st.plan+(bR()<.6?-1:1),d:.28,v:70}); } } }
 }
 
 function bHalf(o,ev,fill){ const st=o.st, sp=bassSpans(o);
+  if(o.beats===3){ sp.forEach(s=>{ const c=s.c; if(!c) return; const R=bassNear(c.bass,st.last??38,31,48), alt=bassSame(st.wC,c)&&!st.wAlt;   // oom-pah-pah: the 1, root and 5th in turn
+      ev.push({b:s.b0,m:alt?bassFifth(c,R):R,d:s.n*.9,v:84}); st.wC=c; st.wAlt=alt; st.last=R; }); return; }
   sp.forEach((s,k)=>{ const c=s.c; if(!c) return; const nx=bassAfter(o,sp,k), endsBar=s.b0+s.n===o.beats;
     const R=bassNear(c.bass,st.last??38,31,48), pos=[s.b0]; for(let b=s.b0+1;b<s.b0+s.n;b++) if(b%2===0) pos.push(b);
     pos.forEach((b,j)=>{ const d=(j+1<pos.length?pos[j+1]:s.b0+s.n)-b; ev.push({b,m:j?bassFifth(c,R):R,d:d*.9,v:b===0?86:78}); });
@@ -192,9 +200,16 @@ function bHalf(o,ev,fill){ const st=o.st, sp=bassSpans(o);
       else if(o.busy&&bR()<[0,.3,.45][o.busy]){ for(let i=ev.length-1;i>=0;i--) if(Math.abs(ev[i].b-(o.beats-.5))<1e-6) ev.splice(i,1); const e=ev[ev.length-1]; e.d=Math.min(e.d,o.beats-.5-e.b-.05); ev.push({b:o.beats-.5,m:bassApproach(T,nx,R),d:.45,v:74}); } } });
 }
 
+/* On 1: the root held, the ballad bassist's "football". Medium and Busy add what they add: a note on 4 (or two 8ths)
+   leading into the next chord, now and then. */
 function bOne(o,ev,fill){ const st=o.st, sp=bassSpans(o);
   sp.forEach((s,k)=>{ const c=s.c; if(!c) return; const R=bassNear(c.bass,st.last??38,31,48); ev.push({b:s.b0,m:R,d:s.n*.97,v:84}); st.last=R;
-    const nx=bassAfter(o,sp,k); if(fill&&s.n>=3&&s.b0+s.n===o.beats&&nx&&!bassSame(c,nx)) bassRun(ev,bassNear(nx.bass,R,31,48),nx,o.beats,2,1,c); });
+    const nx=bassAfter(o,sp,k), ends=s.b0+s.n===o.beats, T=nx?bassNear(nx.bass,R,31,48):null;
+    if(!ends||!nx||bassSame(c,nx)||s.n<3) return;
+    if(fill) return bassRun(ev,T,nx,o.beats,2,1,c);
+    if(o.busy&&bR()<[0,.25,.4][o.busy]){ const e=ev[ev.length-1]; e.d=o.beats-1-e.b-.05;
+      if(o.busy===2&&bR()<.4) ev.push({b:o.beats-1,m:bassFifth(c,R),d:.45,v:72},{b:o.beats-.5,m:bassApproach(T,nx,R),d:.45,v:74});
+      else ev.push({b:o.beats-1,m:bR()<.5?bassApproach(T,nx,R):bassFifth(c,R),d:.9,v:74}); } });
 }
 
 const B8={0:['R.R.R.R.'],1:['RRRRRRRR','RRRRRRRO','RRRORRRO','R.RRR.RR','RRRRRORR'],2:['RRORRROR','R.RORRFO','RRFORRFO','ROROROFO','RRRORRFR']};
@@ -216,12 +231,52 @@ function bEighths(o,ev,fill){ const st=o.st, sp=bassSpans(o), busy=o.busy, pat=B
   if(busy===2&&st.last!=null) for(let b=0;b<o.beats-1;b++) if(bR()<.15&&!ev.some(x=>Math.abs(x.b-(b+.75))<.1)) ev.push({b:b+.75,m:st.last,d:.1,v:38,dead:1});
 }
 
-function bBossa(o,ev,fill){ const st=o.st;
-  for(let h=0;h+1<o.beats;h+=2){ const c=bassAt(o,h); if(!c) continue; const R=bassNear(c.bass,st.last??38,31,47), last=h+2>=o.beats, nx=last?o.next:bassAt(o,h+2);
-    ev.push({b:h,m:R,d:1.35,v:h===0?86:80});
-    let m5=bassFifth(c,R); if(last&&nx&&!bassSame(c,nx)&&o.busy&&bR()<[0,.2,.35][o.busy]) m5=bassApproach(bassNear(nx.bass,R,31,47),nx,R);
-    ev.push({b:h+1.5,m:m5,d:.45,v:72}); st.last=R; }
-  const cl=bassAt(o,o.beats-1); if(fill&&cl&&o.next&&!bassSame(cl,o.next)&&o.beats>=4) bassRun(ev,bassNear(o.next.bass,st.last,31,47),o.next,o.beats,2,1,cl);
+/* Bossa and samba: the surdo's figure. Long notes on the group's downbeats (bossa: 1 and 3; samba: every beat) and a
+   short pickup just before each (bossa: the and of 2 and of 4; samba: the 16th before the beat) that plays the note
+   coming next. Within a chord the long notes go root, 5th, root, 5th, the 5th below the root where it fits (a 4th
+   down, the bossa sound). So a bar of bossa on one chord is 1: root, and of 2: 5th, 3: 5th, and of 4: the next bar's
+   root, early. The second long note (bossa's 3, samba's 2 and 4) is the accented one, the Brazilian "2".
+   Medium and Busy vary it now and then: a half step into the next chord on the last pickup, the octave on a long
+   root, a bar of plain root and 5th for air, and (Busy) a ghosted pickup. */
+function bBrazil(o,ev,fill,g){ const st=o.st, n=Math.floor(o.beats/g), pick=g*.75, busy=o.busy;
+  const fifthOf=(c,R)=>c.bass!==c.root?bassNear(c.root,R-3,28,50):R-5>=28?R-5:R+7;   // the 5th a 4th below where it fits
+  // the long notes: within a chord root, 5th, root, 5th; a new chord starts on its root, near the last note
+  let pc=st.bzC||null, R=st.bzR, idx=st.bzI??-1, lastM=st.last??38; const longs=[];
+  for(let k=0;k<n;k++){ const c=bassAt(o,k*g); if(!c){ longs.push(null); pc=null; continue; }
+    if(!bassSame(pc,c)||R==null){ R=bassNear(c.bass,lastM,31,47); idx=0; } else idx++;
+    const five=idx%2===1, m=five?fifthOf(c,R):R; longs.push({c,m,five}); pc=c; lastM=m; }
+  const nx=o.next, lastL=longs[longs.length-1];
+  const after=!lastL||!nx?null:bassSame(lastL.c,nx)?((idx+1)%2?fifthOf(lastL.c,R):R):bassNear(nx.bass,lastM,31,47);   // the next bar's first note
+  const plain=busy&&g===2&&bR()<.08;   // now and then a bar of just root and 5th, for air
+  longs.forEach((L,k)=>{ if(!L) return; const b=k*g, nextM=k+1<n?(longs[k+1]&&longs[k+1].m):after;
+    let m=L.m; if(busy&&!L.five&&k>0&&m+12<=BASS_HI&&bR()<.1) m+=12;   // the octave on a long root, now and then
+    ev.push({b,m,d:plain?g*.95:pick*.95,v:L.five?(g===2?86:88):(g===2?80:78)});
+    if(plain||nextM==null) return;
+    let p=nextM; if(k===n-1&&nx&&!bassSame(L.c,nx)&&busy&&bR()<[0,.15,.25][busy]) p=nextM+(bR()<.6?-1:1);   // a half step into the next chord
+    if(busy===2&&bR()<.12) ev.push({b:b+pick,m:p,d:.1,v:40,dead:1}); else ev.push({b:b+pick,m:p,d:(g-pick)*.9,v:g===2?64:60}); });
+  st.bzC=pc; st.bzR=R; st.bzI=idx; st.last=lastM;
+  const cl=bassAt(o,o.beats-1); if(fill&&g===2&&cl&&nx&&!bassSame(cl,nx)&&o.beats>=4){ bassRun(ev,bassNear(nx.bass,lastM,31,47),nx,o.beats,2,1,cl); st.bzC=null; }
+}
+const bBossa=(o,ev,fill)=>bBrazil(o,ev,fill,2), bSamba=(o,ev,fill)=>bBrazil(o,ev,fill,1);
+
+/* 16ths: the funk, soul and city-pop bassist. Syncopated 16th patterns of root (R), octave (O), 5th (F), ♭7 (7, the 5th
+   over a major 7th chord) and ghosted notes (x), a new pattern each bar; Busy pushes the next chord in on the last 16th. */
+const B16={0:['R..R..R.R..R..R.','R..R..R.R...R...','R.....R.R..R..R.'],
+  1:['R..xR.O.R..xR.F.','R.xR..R.O.xR..7.','R..R..O..R.RO.x.','R...R.O.R..R..OF','R..R.xO.R.xR..7.'],
+  2:['RxxR.xO.RxxR.O7.','R.xRxxR.OxRR..7O','R..RxRO.xR.RO.xF','RxR.xRO.R.xRO7xO','R.ORxRO.R.x7RO.x']};
+function bSixteen(o,ev,fill){ const st=o.st, sp=bassSpans(o), busy=o.busy, pat=B16[busy][Math.floor(bR()*B16[busy].length)], roots=new Map();
+  const rootOf=s=>{ if(!roots.has(s)) roots.set(s,bassNear(s.c.bass,st.last??38,31,45)); return roots.get(s); };
+  const pushed=st.pushed; st.pushed=null;
+  for(let e=0;e<o.beats*4;e++){ const s=sp.find(x=>x.b0<=e/4&&e/4<x.b0+x.n); if(!s||!s.c) continue; const L=pat[e%16]; if(L==='.') continue;
+    if(e===0&&pushed!=null&&mod12(pushed)===s.c.bass) continue;
+    const R=rootOf(s), c=s.c, sev=c.q.ct.includes(10)?10:c.q.ct.includes(9)&&!c.q.ct.includes(11)?9:null;
+    const m=L==='O'?(R+12<=BASS_HI?R+12:R):L==='F'?R+7:L==='7'?(sev!=null?R+sev:R+7):R;
+    if(L==='x'){ ev.push({b:e/4,m:R,d:.08,v:40,dead:1}); continue; }
+    ev.push({b:e/4,m,d:.45,v:e%4===0?90:e%2?74:80}); }
+  const lastS=sp[sp.length-1], nx=o.next; if(lastS&&lastS.c) st.last=rootOf(lastS);
+  if(lastS&&lastS.c&&nx&&!bassSame(lastS.c,nx)){ const T=bassNear(nx.bass,st.last,31,45);
+    if(fill) bassRun(ev,T,nx,o.beats,4,.25,lastS.c);
+    else if(busy&&bR()<[0,.25,.35][busy]){ for(let i=ev.length-1;i>=0;i--) if(ev[i].b>=o.beats-.25-1e-6) ev.splice(i,1); ev.push({b:o.beats-.25,m:T,d:.45,v:88,tie:1}); st.pushed=T; } }   // the push: held just past the bar line, clear of the next 16th
 }
 
 /* Tumbao: off the 1. The and of 2 plays the chord of beat 3 (its 5th when that chord is already sounding, its root
@@ -250,10 +305,10 @@ function bassBar(o){ const st=o.st, ev=[]; let style=o.style;
   if(style==='twowalk') style=(st.chorus||0)>0?'walk':'two';
   if(o.beats<2) style='one';
   if(style==='tumbao'&&o.beats!==4) style='bossa';
-  if(style==='bossa'&&o.beats%2) style=/walk|two/.test(o.style)?'walk':'half';
-  if(style!=='eighths') st.pushed=null; if(style!=='tumbao') st.antC=null; if(style!=='walk'&&style!=='two') st.plan=null;
-  ({one:bOne,half:bHalf,eighths:bEighths,two:bTwo,walk:bWalk,bossa:bBossa,tumbao:bTumbao}[style]||bOne)(o,ev,bassFillHere(o));
-  if(o.swing&&style!=='bossa'&&style!=='tumbao') ev.forEach(e=>{ if(Math.abs(e.b%1-.5)<1e-6&&e.d>=.3) e.b+=1/6; });   // swung 8ths land on the triplet
+  if(style==='bossa'&&o.beats%2) style='half';
+  if(style!=='eighths'&&style!=='sixteen') st.pushed=null; if(style!=='bossa'&&style!=='samba') st.bzC=null; if(style!=='tumbao') st.antC=null; if(style!=='walk'&&style!=='two') st.plan=null;
+  ({one:bOne,half:bHalf,eighths:bEighths,sixteen:bSixteen,two:bTwo,walk:bWalk,bossa:bBossa,samba:bSamba,tumbao:bTumbao}[style]||bOne)(o,ev,bassFillHere(o));
+  if(o.swing&&!['bossa','samba','tumbao','sixteen'].includes(style)) ev.forEach(e=>{ if(Math.abs(e.b%1-.5)<1e-6&&e.d>=.3) e.b+=1/6; });   // swung 8ths land on the triplet
   if(o.busy) ev.forEach(e=>{ if(e.b===0&&!e.dead&&st.prevM!=null&&Math.abs(e.m-st.prevM)>=3&&bR()<[0,.05,.1][o.busy]) e.slide=2; });   // now and then, slide into the 1
   ev.forEach(e=>{ while(e.m<BASS_LO) e.m+=12; while(e.m>BASS_HI) e.m-=12; });   // a fill near either end of the range: folded back in
   ev.sort((a,b)=>a.b-b.b);

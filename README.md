@@ -27,10 +27,13 @@ A jazz piano trainer with two sides:
   kick, clap, hat rolls, an 808 sub bass), pop, rock, funk, swing, bossa, samba and ballads, picked from the song's
   feel or chosen. Paste in any chart you
   find and it's kept under Yours. A band will play from the same charts later.
-  A bass player reads the chart a bar ahead (Bass ▾): held roots, 1 and 3, pop 8ths, a jazz two-feel, walking, two-feel
-  then walking, bossa or tumbao, picked from the song's feel (Auto) or chosen per song, with Busy (skips, pushes, ghost
-  notes) and Fills (at the ends of phrases). Walking lines aim for the next chord's root, lead in by a half step, a scale
-  step or the 5th, and fill the beats between with chord tones on the strong beats.
+  A bass player reads the chart a bar ahead (Bass ▾): held roots, 1 and 3 (one note a bar in a pop waltz), pop 8ths,
+  funk and city-pop 16ths, a jazz two-feel, walking, two-feel then walking, bossa (1, and of 2, 3, and of 4: root, 5th,
+  5th, the next root early), samba (the same figure in 16ths) or tumbao, picked from the song's feel (Auto) or chosen
+  per song, with Busy (skips, pushes, ghost notes) and Fills (at the ends of phrases). Walking is tuned to how real
+  jazz bassists play (FiloBass): the root at about two thirds of chord changes, lead-ins a half step above or below
+  most often, about half the motion step-wise. The chords are off by default (you're the piano player); on, they're a
+  soft guide to the changes: each chord's 3rd and 7th and its colour, voice-led, no root.
 - **Five stars per Chords stage**: ★ clear 16 chords, ★★ 90% right first try. After that 🔥 chords say which chord tone your
   left hand has to put at the bottom, and you work out the note (C with the 3rd at the bottom is C/E): ★★★ the 3rd, ★★★★ the 3rd or 5th, ★★★★★ the 3rd, 5th or 7th at Cherokee tempo.
 - **Chords briefings**: double-click a stage, progression or boss card for a short briefing (the chords coming up, or

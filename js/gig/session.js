@@ -5,7 +5,8 @@
 let GDATA=store.get('gig',{});
 GDATA.mine=GDATA.mine||[]; GDATA.fav=GDATA.fav||{}; GDATA.tr=GDATA.tr||{}; GDATA.tempo=GDATA.tempo||{};
 if(!GDATA.genre) GDATA.genre='all'; if(!GDATA.view) GDATA.view='chords'; if(!GDATA.size) GDATA.size=1; if(GDATA.tones==null) GDATA.tones=true; if(GDATA.click==null) GDATA.click=true;
-if(GDATA.pad==null) GDATA.pad=true; if(GDATA.bass==null) GDATA.bass=true; GDATA.bstyle=GDATA.bstyle||{}; if(GDATA.busy==null) GDATA.busy=1; if(GDATA.fills==null) GDATA.fills=1;   // the bass player: each song's style (none: Auto), how busy, how many fills
+if((GDATA.padV||0)<1){ GDATA.pad=false; GDATA.padV=1; }   // the chords: off, since you're the piano player; on, a soft guide to the changes
+if(GDATA.bass==null) GDATA.bass=true; GDATA.bstyle=GDATA.bstyle||{}; if(GDATA.busy==null) GDATA.busy=1; if(GDATA.fills==null) GDATA.fills=1;   // the bass player: each song's style (none: Auto), how busy, how many fills
 
 if((GDATA.drumsV||0)<2){ GDATA.drums='on'; GDATA.drumsV=2; }   // drums: 'on' (the one simple beat) or 'off'
 if(typeof GDATA.click!=='string'||GDATA.click==='all') GDATA.click=GDATA.click===false?'off':'24';   // hi-hat on 2 and 4: '24' or 'off'
@@ -199,7 +200,7 @@ function gigShow(id){
         <div class="trmenu"><button class="ghost" id="gigBassBtn" aria-haspopup="true" title="The bass player: how it plays this song">Bass ▾</button><div class="trmenulist gigmix gigbassm" id="gigBassM" hidden></div></div>
         <div class="trmenu"><button class="ghost" id="gigMixBtn" aria-haspopup="true" title="What plays under you">Mix ▾</button>
           <div class="trmenulist gigmix" id="gigMix" hidden>
-            <div class="gmrow"><span class="fine">Play</span><button class="ghost tgl" id="gigPad" aria-pressed="${GDATA.pad}">Chords</button><button class="ghost tgl" id="gigBass" aria-pressed="${GDATA.bass}">Bass</button><button class="ghost tgl" id="gigDrumsT" aria-pressed="${GDATA.drums==='on'}" title="The beat you picked in Profile &amp; settings → Sound">Drums</button></div>
+            <div class="gmrow"><span class="fine">Play</span><button class="ghost tgl" id="gigPad" aria-pressed="${GDATA.pad}" title="A soft guide to the changes: each chord's 3rd and 7th and the colour it's written with. Off by default, since you're the piano player">Chords</button><button class="ghost tgl" id="gigBass" aria-pressed="${GDATA.bass}">Bass</button><button class="ghost tgl" id="gigDrumsT" aria-pressed="${GDATA.drums==='on'}" title="The beat you picked in Profile &amp; settings → Sound">Drums</button></div>
             <div class="gmrow"><span class="fine">Hi-hat</span>${gigSeg('gclick',[['off','Off'],['24','2 & 4','Hi-hat on beats 2 and 4, the jazz click']],GDATA.click)}</div>
             <div class="gmrow gmlevels"><span class="fine">Sounds</span><div class="ovbox" id="gigOvBox"></div></div>
             <div class="gmrow gmlevels"><span class="fine">Levels</span><div class="mixbox" id="gigMixBox"></div></div>
@@ -268,19 +269,38 @@ function gigLight(ch){ if(ch) GIG.lit=ch; ch=GIG.lit; kbMarks={};
   paintKeys(); }
 
 /* ---------------- playing the changes (the band's seat, for now a pad and bass) ---------------- */
+/* The chords under you, when you turn them on: a guide to the changes, not a second pianist. Voiced the way a pianist
+   voices guide tones: the 3rd and the 7th (the 6th of a 6 chord, the 5th of a triad) and the one colour the symbol
+   asks for (the 9 of a maj9, the 13 of a 13, ♯11, the ♭9 or ♭13 of an altered chord), no root (the bass has it).
+   Each note moves to the nearest note of the next chord, inside about an octave around middle C, and two notes a half
+   step apart are avoided, so nothing rubs. */
+function gigGuideVoice(q,r,prev){ const ct=q.ct, has=x=>ct.includes(x);
+  const third=[3,4,5,2].find(has), sev=[10,11].find(has)??(['six','min6','six9','dim7'].includes(q.id)?9:null);
+  const ivs=[third,sev??([6,8].find(has)??7)];
+  const col=(q.id==='alt'?[8,1,3]:q.req).find(x=>!ivs.includes(x)&&x!==0&&x!==7); if(col!=null) ivs.push(col);
+  const pcs=ivs.filter(x=>x!=null).map(x=>mod12(r+x)), opts=pcs.map(pc=>{ const o=[]; for(let m=52;m<=72;m++) if(mod12(m)===pc) o.push(m); return o; });
+  let best=null, bv=Infinity;
+  const tryV=(v)=>{ const s=[...v].sort((a,b)=>a-b); if(s[s.length-1]-s[0]>12) return; let sc=0;
+    for(let i=1;i<s.length;i++){ const d=s[i]-s[i-1]; if(d===0) return; if(d===1) sc+=8; else if(d===2&&i===s.length-1) sc+=1; }   // no half-step rub; a whole step only inside
+    const mean=s.reduce((a,b)=>a+b,0)/s.length; sc+=Math.abs(mean-62)*.25;
+    if(prev&&prev.length) sc+=s.reduce((a,m)=>a+Math.min(...prev.map(p=>Math.abs(p-m))),0)*.6;   // the smallest move from the last chord
+    if(sc<bv){ bv=sc; best=s; } };
+  const rec=(i,acc)=>{ if(i===opts.length) return tryV(acc); for(const m of opts[i]) rec(i+1,[...acc,m]); }; rec(0,[]);
+  return best||spreadVoice(q,r,prev); }
+
 function gigPlay(from=0){
   gigStop(); const s=GIG.song, tl=GIG.tl; if(!s||!tl.length) return; synth.init();
   const bus=GIG.bus=newBus(); if(!bus) return; GIG.playing=true; $('gigPlay').textContent='❚❚';
   const mx=GIG.mixG={band:mixBus(bus,'band'),drums:mixBus(bus,'drums'),click:mixBus(bus,'click')};   // each part's level (Mix)
   const spb=60/(GDATA.tempo[s.id]||s.tempo), sh=gigShift(s), total=tl.length;
   let i=from%total, t=now()+.12, prev=null; const drums=GDATA.drums==='on', hats=GDATA.click==='24'; drumsInit();
-  const cue=[], snd=backSound(), vel=backVel(62), bst={chorus:0}, swing=bassSwung(s);
+  const cue=[], snd=backSound(), vel=backVel(50), bst={chorus:0}, swing=bassSwung(s);
   const bc=ch=>ch&&ch.c?{root:mod12(ch.c.root.pc+sh),bass:mod12((ch.c.bass||ch.c.root).pc+sh),q:Q[ch.c.qid]}:null;
   const sched=()=>{ if(!GIG.playing) return;
     while(t<now()+.25){ const bar=tl[i];
       bar.chords.forEach(ch=>{ const at=t+(ch.at-bar.beat)*spb, d=ch.dur*spb*.96; if(!ch.c) return;
         const r=mod12(ch.c.root.pc+sh);
-        if(GDATA.pad){ prev=spreadVoice(Q[ch.c.qid],r,prev); playChord(prev,at,d,snd,mx.band,vel); }
+        if(GDATA.pad){ prev=gigGuideVoice(Q[ch.c.qid],r,prev); playChord(prev,at,d,snd,mx.band,vel); }
         cue.push({at,bar:i,ch}); });
       if(GDATA.bass){ const nb=tl[(i+1)%total];   // the bass player: this bar, with the next bar's first chord in view
         bassPlay(bassBar({chords:bar.chords.map(ch=>({at:ch.at-bar.beat,dur:ch.dur,c:bc(ch)})),next:bc(nb.chords[0]),beats:s.beats,spb,
