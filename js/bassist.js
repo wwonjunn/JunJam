@@ -84,9 +84,10 @@ function bassTarget(pc,S,n){ let best=null, bv=-1e9;
     let v=-Math.abs(m-41)*0.12+bR()*1.4; if(n<=2) v-=Math.max(0,d-7)*0.6; else { if(d<2) v-=1.5; if(d>12) v-=(d-12)*0.5; }
     if(v>bv){ bv=v; best=m; } }
   return best; }
-/* The note before the landing note, in the proportions real bassists use (FiloBass, 48 jazz bassists' lines, 16,141
-   approaches): a half step above 27%, a half step below 21%, a whole step below 12%, the 5th below 10%, the landing
-   note itself 7%, the 5th above 4%, a whole step above 4%. A little more often from the side the line is coming from. */
+/* The note before the landing note, weighted roughly after FiloBass (48 jazz bass transcriptions): mostly a half step
+   above or below, then a whole step below, the 5th below, the landing note itself, the 5th above, a whole step above.
+   Approximate: the paper's table was read from a garbled copy whose accidentals were unclear, so the split between
+   half and whole steps is a best reading. A little more often from the side the line is coming from. */
 function bassApproach(T,nx,S){ const sc=nx?bassSc(nx):[], up=T>S;
   const step=dir=>sc.includes(mod12(T+dir*2))?T+dir*2:T+dir;
   const opts=[T+1,T-1,step(-1),T-5,T,T+7,step(1)], w=[.27,.18,.12,.10,.07,.04,.04], below=[0,1,1,1,0,0,0];
@@ -108,7 +109,7 @@ function bassWalkSpan(S,c,n,T,nx,b0){ if(n<=1) return [S];
       if(ct.includes(pc)) v+=strong?1.4:.8; else if(sc.includes(pc)) v+=strong?-.2:.4;
       else { const p=line[j], q=line[j+2]; v+=(q!=null&&Math.abs(q-p)===2&&Math.min(p,q)<m&&m<Math.max(p,q))?.3:-5; }
       if(T!=null&&pc===mod12(T)) v-=2.5;   // don't play the landing note before landing on it
-      if(pc===mod12(S)) v-=.3;
+      if(pc===mod12(S)) v-=.3; if(pc===c.root) v+=1.5;
       if(m<31||m>50) v-=1.2; }
     let turns=0; for(let i=1;i<dirs.length;i++) if(dirs[i]!==dirs[i-1]) turns++;
     return v-turns*(1.4-open)+bR()*1.5; };
