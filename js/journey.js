@@ -124,21 +124,30 @@ function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=i
   saveJ(); }
 
 /* ---------------- the Journey on the home screen ---------------- */
-let jOpenUnit=null;
-function journeyHTML(){ jCarry(); const nx=jNext(), u=jOpenUnit??(nx?nx.unit:1), U=JUNITS.find(x=>x.n===u), due=jDue();
-  const unitDone=x=>x.steps.filter(s=>jMarks(s.id)>=2).length;
+let jOpenUnit=null, jShowSteps=false;
+/* The home screen's Journey: one Continue card (the next step and its unit's progress), a slim strip of the 13
+   units, and the chosen unit's steps folded away until you open them. */
+function journeyHTML(){ jCarry(); const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
+  const done=x=>x.steps.filter(s=>jMarks(s.id)>=2).length, CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*done(CU)/CU.steps.length);
+  const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Vary'};
   return `<div class="journey">
-    <div class="jtop"><div><div class="sec">Journey</div><p class="fine">One musical idea per unit, in small steps: hear it, play it, voice it, say it, use it in a real tune. Clean in 6 keys and 80% of your last 20 makes a step Reliable; come back another day to Keep it.</p></div>
-      ${nx?`<button class="go jnext" id="jNext"><span>Next: ${nx.id}</span><b>${gigAccHTML(nx.name)}</b><em>${nx.fmt} · Enter</em></button>`:''}</div>
-    ${due.length?`<div class="jdue"><span class="fine">Review (keep what you learned):</span>${due.slice(0,6).map(s=>`<button class="chip" data-jstep="${s.id}">${s.id} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
-    <div class="junits">${JUNITS.map(x=>`<button class="junit${x.n===u?' on':''}${x.steps.some(s=>s.go)?'':' soon'}" data-junit="${x.n}"><b>${x.n}</b><span>${gigAccHTML(x.name)}</span><em>${unitDone(x)}/${x.steps.length}</em></button>`).join('')}</div>
-    <div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming in the next build phase.'}</span></div>
-      ${U.steps.map(s=>`<button class="jstep${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}" data-jstep="${s.id}" ${s.go?'':'disabled'}><span class="jid">${s.id}</span>${s.a?`<span class="ja a${s.a}">${{H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Vary'}[s.a]}</span>`:''}<span class="jn">${gigAccHTML(s.name)}</span><span class="jf">${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`).join('')}</div>
-    <div class="sec" style="margin-top:18px">Arcade <span class="fine">every game on its own, with everything</span></div></div>`; }
+    ${nx?`<button class="jhero" id="jNext" title="Clean in 6 keys and 80% of your last 20 attempts makes a step Reliable; come back another day to Keep it">
+      <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}</span>
+      <span class="jh-t"><b>${nx.id}</b> ${gigAccHTML(nx.name)}</span>
+      <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
+      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps Reliable</span></button>`:''}
+    ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.id} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
+    <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=d/x.steps.length, live=x.steps.some(s=>s.go);
+      return `<button class="jpill${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length}${live?'':' · coming soon'}" style="--f:${f}"><span>${x.n}</span></button>`; }).join('')}
+      <button class="jall" id="jAll">${jShowSteps?'Hide steps':`Unit ${u} steps`}</button></div>
+    ${jShowSteps?`<div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span></div>
+      ${U.steps.map(s=>`<button class="jstep${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}" data-jstep="${s.id}" ${s.go?'':'disabled'}><span class="jid">${s.id}</span><span class="jn">${gigAccHTML(s.name)}</span><span class="jf">${s.a?ang[s.a]+' · ':''}${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`).join('')}</div>`:''}
+    <div class="jarc">Arcade</div></div>`; }
 function journeyBind(){ const el=$('journey'); if(!el) return;
   el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     if(b.id==='jNext'){ const n=jNext(); if(n) jStart(n.id); return; }
-    if(b.dataset.junit){ jOpenUnit=+b.dataset.junit; renderMenu(); return; }
+    if(b.id==='jAll'){ jShowSteps=!jShowSteps; renderMenu(); return; }
+    if(b.dataset.junit){ const n=+b.dataset.junit; jShowSteps=!(jShowSteps&&jOpenUnit===n); jOpenUnit=n; renderMenu(); return; }
     if(b.dataset.jstep) jStart(b.dataset.jstep); }; }
 // the home screen was drawn before this file loaded: draw it again now, with the Journey on it
 if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') renderMenu();
