@@ -194,7 +194,10 @@ const sysWeakKey=(wid,qid)=>wid+':'+qid;
 function sysDeck(lv,wid){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.weak||{};
   const add=(qid,rpc,extra={})=>{ qid=(lv.map&&lv.map[qid])||qid; let fs=sysForms(wid,qid); if(!fs.length){ const fb={min9:'min7',dom13:'dom7',maj9:'maj7',alt:'dom7',d13b9:'dom7',min11:'min7',add9:'maj',sus4:'maj'}[qid]; if(fb){ qid=fb; fs=sysForms(wid,qid); } }
     if(fs.length) out.push({qid,rpc,sys:wid,forms:fs,...extra}); };
-  if(lv.prog){ const ps=[].concat(lv.prog); while(out.length<lv.n){ const p=SYS_PROGS[ps[Math.floor(Math.random()*ps.length)]], k=keyOf(); for(let x=0;x<2;x++) p.ch.forEach(([d,qid])=>add(qid,mod12(k+d),{key:k,prog:p.name,pass:x})); } }
+  if(lv.prog){ const ps=[].concat(lv.prog), CYC=[0,5,10,3,8,1,6,11,4,9,2,7]; let ki=0, pid=0;   // C, F, B♭, E♭…: round the cycle of 4ths, the way it's practised
+    const pass=(p,k,extra)=>{ pid++; p.ch.forEach(([d,qid],j)=>add(qid,mod12(k+d),{key:k,prog:p.name,pid,j,...extra})); };
+    pass(SYS_PROGS[ps[0]],0,{phase:'watch',warm:1,watch:1});
+    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=0; while(n<12){ const p=SYS_PROGS[ps[ki%ps.length]]; pass(p,CYC[ki%12],{phase:ph}); n+=p.ch.length; ki++; } } }
   else { lv.types.forEach(qid=>{ add(qid,0,{warm:1,show:1}); add(qid,5,{warm:1}); });
     const w=lv.types.map(q=>1+Math.min(4,weak[sysWeakKey(wid,(lv.map&&lv.map[q])||q)]||0)); let last=-1, n=0;
     while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); n++; } }
@@ -205,18 +208,29 @@ function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new S
   c.top=pick.iv; c.forms=sysForms(c.sys,c.qid,c.top); prev=mod12(c.rpc+c.top); }); }
 
 function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), deck=sysDeck(lv,w.id); if(lv.top) sysTopLine(deck);
-  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-8:null,pend:null,glides:[],found:[],countIn:false,tried:false,mistakes:0,solved:false,t0:performance.now()});
-  vcShow(); sysRound(); if(lv.bpm) sysBand(); }
+  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,tried:false,mistakes:0,solved:false,t0:performance.now()});
+  vcShow(); sysRound(); }
+// on to the next chord (no clock); the band comes in when its part of the run starts
+function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur(); sysRound();
+  if(c.phase==='band'&&!R.band){ sysBand(); sysMsg('The band comes in: the same pattern, on round the keys. A chord it plays past costs a life.',''); } }
 const sysCur=()=>VC.deck[VC.i];
 function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
-  const c=sysCur(); if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
+  const c=sysCur();
+  if(c&&c.watch){ const pv=sysPrevSame(c), r=pv?sysBestMove(c,pv.notes):(()=>{ const x=sysRealize(c.forms[0],c.rpc); return {lh:x.lh,rh:x.rh,P:[...x.lh,...x.rh]}; })(), t=sysT(r.lh,r.rh,c.rpc,c.qid);
+    vcHintKeys(t); vcStaff(t); setTimeout(()=>{ if(VC.mode==='sys'&&sysCur()===c&&!VC.solved) vcPlay(t); },250);
+    const say=ns=>ns.map(m=>`${vcSpell(t,m).name} (${vcLab(t,m)})`).join(' ');
+    sysMsg(pv?`Watch, then copy the lit keys. ${sysMoveText(c,pv.notes,r.P)}`:`Watch, then copy the lit keys. Left hand ${say(t.lh)}${t.rh.length?`, right hand ${say(t.rh)}`:''}. Then each chord moves as little as it can.`,''); return; }
+  if(c&&c.phase==='free'&&c.j===0&&c.key===0&&sysCur()===R.deck.find(x=>x.phase==='free')) sysMsg('Your turn: the same in C from memory, then round the keys. Hold what you can, slide the rest. No clock.','');
+  if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
    chords later, in another key. A progression: the whole progression again, in the same key, at the end. And the
    chord type is marked weak, so it comes up more in later runs until you play it clean. */
 function sysBack(c){ const R=VC, wk=VCDATA.sys.weak=VCDATA.sys.weak||{}, key=sysWeakKey(c.sys,c.qid); wk[key]=Math.min(6,(wk[key]||0)+1);
   if(R.backs>=8) return; R.backs++;
+  if(R.lv.prog&&c.phase==='free'){ if(R.deck.some(x=>x.again===c.pid)) return; const pass=R.deck.filter(x=>x.pid===c.pid&&!x.again), end=R.deck.lastIndexOf(pass[pass.length-1]), np=Math.max(...R.deck.map(x=>x.pid||0))+1;
+    R.deck.splice(end+1,0,...pass.map(x=>({...x,pid:np,again:c.pid,back:1}))); return; }
   if(R.lv.prog){ if(R.deck.slice(R.i+1).some(x=>x.back&&x.key===c.key&&x.prog===c.prog)) return; const p=Object.values(SYS_PROGS).find(x=>x.name===c.prog); if(!p) return;
-    p.ch.forEach(([d,qid])=>{ qid=(R.lv.map&&R.lv.map[qid])||qid; let fs=sysForms(c.sys,qid); if(fs.length) R.deck.push({qid,rpc:mod12(c.key+d),sys:c.sys,forms:fs,key:c.key,prog:p.name,back:1}); });
+    p.ch.forEach(([d,qid])=>{ qid=(R.lv.map&&R.lv.map[qid])||qid; let fs=sysForms(c.sys,qid); if(fs.length) R.deck.push({qid,rpc:mod12(c.key+d),sys:c.sys,forms:fs,key:c.key,prog:p.name,back:1,phase:c.phase,pid:9000+R.backs,j:0}); });
     if(R.lv.top) sysTopLine(R.deck.slice(R.deck.length-p.ch.length)); }
   else R.deck.splice(Math.min(R.deck.length,R.i+3),0,{...c,rpc:mod12(c.rpc+[5,7,2,10][Math.floor(Math.random()*4)]),warm:0,show:0,back:1}); }
 function sysClean(c){ const wk=VCDATA.sys.weak; if(!wk) return; const key=sysWeakKey(c.sys,c.qid); if(wk[key]) wk[key]=Math.max(0,wk[key]-.5); }
@@ -240,11 +254,30 @@ function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.cou
     R.i=j; if(R.i>=R.deck.length) return sysEnd(); sysRound(); }
   else if(j===R.i) sysMsg('',''); }
 
+/* Voice leading, as a rule you can follow: from the voicing you just played, the nearest voicing of the next chord the
+   system allows (each note held, or moved as little as it can). Upper notes only: the left hand's root moves with
+   the bass. */
+const sysUp=(c,P)=>c.sys==='rootless'&&P.length===4?P:P.slice(1);
+const sysCost=(c,P,prev)=>{ const a=sysUp(c,P), b=sysUp(c,prev); return a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0); };
+function sysBestMove(c,prev){ let best=null;
+  c.forms.forEach(f=>{ const r0=sysRealize(f,c.rpc); [0,12,-12,24,-24].forEach(o=>{ const r=f.one?{lh:r0.lh.map(m=>m+o),rh:[]}:{lh:r0.lh,rh:r0.rh.map(m=>m+o)};
+    if(r.rh.length&&(r.rh[0]<=r.lh[r.lh.length-1]||(f.low&&r.rh[0]<f.low)||r.rh[r.rh.length-1]>88)) return; if(f.one&&(r.lh[0]<f.range[0]||r.lh[0]>f.range[1])) return;
+    const P=[...r.lh,...r.rh], cost=sysCost(c,P,prev); if(!best||cost<best.cost) best={P,cost,lh:r.lh,rh:r.rh}; }); });
+  return best; }
+// "Keep F; C slides down a half step to B."
+function sysMoveText(c,prev,P){ const t=sysT([],[],c.rpc,c.qid), nm=m=>vcSpell(t,m).name, a=sysUp(c,P), b=sysUp(c,prev), keep=[], move=[];
+  a.forEach(m=>{ if(b.includes(m)) keep.push(nm(m)); else { const src=b.reduce((x,y)=>Math.abs(y-m)<Math.abs(x-m)?y:x), d=m-src, ad=Math.abs(d);
+    move.push(`${nm(src)} ${ad<=2?`slides ${d<0?'down':'up'} ${ad===1?'a half step':'a step'}`:`moves ${d<0?'down':'up'}`} to ${nm(m)}`); } });
+  return [keep.length?`Keep ${keep.join(' and ')}`:'',move.join(', ')].filter(Boolean).join('; ')+'.'; }
+const sysPrevSame=c=>{ const p=VC.woven[VC.woven.length-1]; return p&&p.notes&&p.c.pid===c.pid&&p.c.pid!=null?p:null; };
+
 function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNotes(notes); if(R.mode==='sysdone'){ if(new Set(notes).size>=3&&R.after){ const f=R.after; R.after=null; f(); } return; }
   if(R.mode!=='sys'||R.solved||R.countIn) return; const c=sysCur(); if(!c) return;
   if(held.size) notes=[...held];   // only the keys down now: a note you let go of while changing chords doesn't count, one you keep holding does
   clearTimeout(R.wrongT);
-  const res=sysGrade(c,notes), pcsT=[...new Set(c.forms.flatMap(f=>[...f.lh,...f.rh]).map(x=>60+mod12(c.rpc+x-60)))]; vcMark(sysT(pcsT,[],c.rpc,c.qid),{ok:res.ok,P:res.P});
+  let res=sysGrade(c,notes); const pv=sysPrevSame(c);
+  if(res.ok&&pv&&!R.lv.top){ const best=sysBestMove(c,pv.notes); if(best&&sysCost(c,res.P,pv.notes)>best.cost+1) res={ok:false,P:res.P,why:'Right notes, but they jump. '+sysMoveText(c,pv.notes,best.P)}; }   // the lesson: hold what you can, slide the rest
+  const pcsT=[...new Set(c.forms.flatMap(f=>[...f.lh,...f.rh]).map(x=>60+mod12(c.rpc+x-60)))]; vcMark(sysT(pcsT,[],c.rpc,c.qid),{ok:res.ok,P:res.P});
   if(res.part){ R.pend=res.P; sysMsg('…',''); return; }
   if(!res.ok){ sysMsg(res.why,'no');
     // a mistake counts once the wrong voicing has been held for half a second: not the moment between two chords while your hands change
@@ -253,10 +286,10 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
     return; }
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
-  let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
+  let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev&&prev.c.pid===c.pid){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
   const first=R.mistakes===0&&!R.shown; if(!c.warm){ R.counted++; if(first) R.clean++; }
   if(first) sysClean(c); else if(!c.warm) sysBack(c);
-  if(R.lv.bpm&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
+  if(R.band&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
   R.combo=first?R.combo+1:0; R.best=Math.max(R.best,R.combo);
   const pts=Math.round((100+(first?50:0)+(glide!=null?Math.max(0,4-glide)*25:0))*(1+Math.min(R.combo,20)*.1)); R.score+=pts;
   R.woven.push({c,notes:res.P,glide});
@@ -265,8 +298,8 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   if(named&&!VCDATA.sys.found[named.id]){ VCDATA.sys.found[named.id]=Date.now(); R.found.push(named); msg+=` New pattern: ${named.name}.`; }
   else if(named) msg+=` That's ${named.name}.`;
   saveVc(); sysRender(); sysMsg(msg,'ok'); feelHit(res.P,$('vcBody').querySelector('.weave'),{text:first?'Clean':'✓',small:!first});
-  if(!R.lv.bpm){ const bus=newBus(); if(bus) tone(28+mod12(c.rpc-28),now()+.02,1.4,84,'bass',bus);   // the bass answers with the root
-    R.timer=setTimeout(()=>{ if(VC.mode!=='sys'||VC.deck[VC.i]!==c) return; VC.i++; if(VC.i>=VC.deck.length) return sysEnd(); sysRound(); },1100); } }
+  if(!R.band){ const bus=newBus(); if(bus) tone(28+mod12(c.rpc-28),now()+.02,1.4,84,'bass',bus);   // the bass answers with the root
+    R.timer=setTimeout(()=>{ if(VC.mode!=='sys'||VC.deck[VC.i]!==c) return; sysAdvance(); },1100); } }
 // all keys up with a voicing half played: say what's missing, and it counts as a try
 function sysReleased(){ const R=VC; if(R.mode!=='sys'||R.solved||!R.pend) return; const c=sysCur(); if(!c) return; const res=sysGrade(c,R.pend,true); R.pend=null;
   if(!res.ok){ if(!R.tried){ R.mistakes++; } R.tried=false; sysMsg('Not finished: '+res.why,'no'); } }
@@ -296,7 +329,7 @@ function sysWeave(full=false){ const R=VC, W=78, H=210, cols=R.woven.length, sta
     if(!col.notes){ if(col.notes===null) s+=`<text class="wsnap" x="${x}" y="${H/2}">✕</text>`; return; }
     const pv=i>0?all[i-1].notes:null, rootless=c.sys==='rootless';
     col.notes.forEach((m,k)=>{ const isRoot=!rootless&&k===0;
-      if(pv&&pv.length&&R.lv.prog&&!col.c.warm){ const cand=rootless||k>0?pv.slice(rootless?0:1):[pv[0]], src=cand.length?cand.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):pv[0], d=Math.abs(src-m);
+      if(pv&&pv.length&&R.lv.prog&&(!col.c.warm||col.c.watch)&&all[i-1].c.pid===col.c.pid){ const cand=rootless||k>0?pv.slice(rootless?0:1):[pv[0]], src=cand.length?cand.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):pv[0], d=Math.abs(src-m);
         s+=`<path class="wth ${isRoot?'root':d<=2?'silk':d<=4?'soft':'fray'}" d="M${X(i-1)} ${y(src)} C ${X(i-1)+W/2} ${y(src)}, ${x-W/2} ${y(m)}, ${x} ${y(m)}"/>`; }
       s+=`<circle class="wk ${isRoot?'root':''}" cx="${x}" cy="${y(m)}" r="${isRoot?4:5}"/>`; });
     if(col.notes.length) prevTop=col.notes[col.notes.length-1]; });
@@ -306,7 +339,7 @@ function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid)
   const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
   $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
-    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}${c.pass?', again: smoother':''}</em>`:''}${c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
 `;
