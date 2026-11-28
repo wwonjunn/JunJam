@@ -1096,3 +1096,10 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .sysintro .sysrule b,.sysintro .syswhy b{color:var(--brass)}
 .sysask em.syscue{color:var(--ink);border-color:color-mix(in srgb,var(--brass) 50%,transparent)}
 .sysfum{display:block;margin:3px 0 0 10px;font-size:14px}
+.sysbeat{display:inline-flex;gap:6px;align-items:center;margin-left:4px}
+.sysbeat i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line-strong);display:inline-block}
+.sysbeat i.one{width:14px;height:14px}
+.sysbeat i.on{background:var(--brass);border-color:var(--brass)}
+.sysbeat span{font-family:var(--cond);font-weight:700;color:var(--brass);margin-left:4px}
+.sysask em.sysnext{border:0;color:var(--brass);font-weight:700}
+.sysask em.sysnext:empty{display:none}

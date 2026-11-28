@@ -220,8 +220,8 @@ function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWo
   Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
   vcShow(); sysRound(); }
 // on to the next chord (no clock); the band comes in when its part of the run starts
-function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur(); sysRound();
-  if(c.phase==='band'&&!R.band){ sysBand(); sysMsg('The band comes in: the same pattern, on round the keys. A chord it plays past costs a life.',''); } }
+function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur();
+  if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. On the 4th click the next chord shows. A bar that goes by without it costs a life.',''); } else sysRound(); }
 const sysCur=()=>VC.deck[VC.i];
 function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
   const c=sysCur();
@@ -247,21 +247,26 @@ function sysClean(c){ const wk=VCDATA.sys.weak; if(!wk) return; const key=sysWea
 /* The band: bass under each chord (one note a bar, the root), the hi-hat on 2 and 4. With a clock, each chord lasts a
    bar; if it goes by before you land it, the thread snaps: a life, and that chord comes back later. */
 function sysBand(){ const R=VC, spb0=60/R.bpm, beats=4; synth.init(); drumsInit(); const bus=R.band=newBus(); if(!bus) return;
-  let t=now()+spb0*beats, idx=R.i; R.countIn=true;   // a bar of hi-hat to count in
-  for(let k=1;k<4;k+=2) drumHit('hat',now()+k*spb0,0.7,bus);
+  let t=now()+spb0*beats, idx=R.i; R.countIn=true;   // a bar of clicks to count in: 1 2 3 4, the 1 higher
+  for(let k=0;k<beats;k++){ clickAt(now()+k*spb0,k===0,bus); const kk=k; setTimeout(()=>sysBeatUI(kk,true),k*spb0*1000); }
   const st={chorus:0};
   let ended=false;
   const sched=()=>{ if(!VC.active||VC.mode!=='sys'||VC.band!==bus) return;
     while(t<now()+.25){ const c=R.deck[idx]; if(!c){ if(!ended){ ended=true; const j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(t-now())*1000)); } break; } const nx=R.deck[idx+1], bc=x=>x?{root:x.rpc,bass:x.rpc,q:vqOf(x.qid)}:null, spb=60/R.bpm;   // the tempo, read each bar
-      bassPlay(bassBar({chords:[{at:0,dur:beats,c:bc(c)}],next:bc(nx),beats,spb,style:'two',busy:0,fills:0,swing:false,info:{bi:idx,end:false},st}),t,spb,bus);
-      for(let k=1;k<beats;k+=2) drumHit('hat',t+k*spb,0.8,bus);
+      bassPlay(bassBar({chords:[{at:0,dur:beats,c:bc(c)}],next:bc(nx),beats,spb,style:'one',busy:0,fills:0,swing:false,info:{bi:idx,end:false},st}),t,spb,bus);   // one chord, one bass note: no change mid-bar
+      for(let k=0;k<beats;k++){ clickAt(t+k*spb,k===0,bus); const at=t+k*spb, kk=k; setTimeout(()=>sysBeatUI(kk,false),Math.max(0,(at-now())*1000)); }
       const at=t, j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(at-now())*1000)); t+=beats*spb; idx++; } };
   sched(); R.bandT=setInterval(sched,60); }
 function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.countIn=false;
   if(j>R.i){ // the chord before went by unlanded
     if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }
-    R.i=j; if(R.i>=R.deck.length) return sysEnd(); sysRound(); }
-  else if(j===R.i) sysMsg('',''); }
+    R.i=j; if(R.i>=R.deck.length) return sysEnd(); sysRound(); if(held.size) sysNotes([...held]); }
+  else if(j===R.i){ sysMsg('Now: play it on the 1, hold it till the chord changes.',''); if(held.size) sysNotes([...held]); } }
+/* The beat on screen: four dots, the one you're on lit, the 1 bigger; on the 4th beat the next chord shows, so you can
+   get your hands there for the 1. */
+function sysBeatUI(k,countIn){ const R=VC; if(R.mode!=='sys') return; const el=$('sysBeat'); if(!el) return;
+  el.innerHTML=[0,1,2,3].map(i=>`<i class="${i===k?'on':''}${i===0?' one':''}"></i>`).join('')+(countIn?`<span>${4-k}</span>`:'');
+  const nx=R.deck[R.i+(countIn?0:1)], nel=$('sysNext'); if(nel) nel.textContent=k===3&&nx?`next: ${symText({root:defaultRoot(nx.rpc,vqOf(nx.qid).minor),q:vqOf(nx.qid)})}`:''; }
 
 /* Voice leading, as a rule you can follow: from the voicing you just played, the nearest voicing of the next chord the
    system allows (each note held, or moved as little as it can). Upper notes only: the left hand's root moves with
@@ -354,7 +359,7 @@ function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid)
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
   const f0=c.forms[0], labs=a=>a.map(x=>mod12(x)===0?'1':q.lab[mod12(x)]||BASE_LABEL[mod12(x)]).join(' '), cue=sysStars(R.lv.id)<2&&!c.watch&&f0?(c.sys==='guide'?`L ${labs(f0.lh)} · R ${labs(f0.rh)}, either order`:`e.g. ${f0.one?labs(f0.lh):`L ${labs(f0.lh)} · R ${labs(f0.rh)}`}`):'';
   $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
-    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.band?`<span class="sysbeat" id="sysBeat"><i class="one"></i><i></i><i></i><i></i></span><em class="sysnext" id="sysNext"></em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
 `;
