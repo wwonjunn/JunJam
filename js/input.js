@@ -84,7 +84,7 @@ function qApply(){
 $('midi').addEventListener('click',()=>{ if(MIDI_MISSING) return; qForce=!qForce; qApply(); });
 // Enter on a results screen: what "play any chord" would do there
 function qGoAgain(){ if(typeof LINES!=='undefined'&&LINES.after&&!LINES.active){ const f=LINES.after; LINES.after=null; f(); return true; }
-  const b=['arcAgain','lRand','lMore','lAgain','eAgain'].map($).find(b=>b&&b.offsetParent); if(b){ b.click(); return true; } return false; }
+  const b=['arcAgain','lRand','lMore','lAgain','eAgain','rhAgain','chAgain','vcAgain','sysAgain'].map($).find(b=>b&&b.offsetParent); if(b){ b.click(); return true; } return false; }
 document.addEventListener('keydown',e=>{
   if(typeof TR!=='undefined' && TR.active && trKey(e)) return;
   if(typeof GIG!=='undefined' && GIG.active && gigKey(e)) return;

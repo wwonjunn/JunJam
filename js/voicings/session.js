@@ -270,7 +270,7 @@ function vcFinish(quit){ clearDraft();
   $('vcBody').innerHTML=`<h2>${quit?'Lesson ended':stars===3?'Every key clean':R.type?`${gigAccHTML(vcTypeName(R.type))}: done`:'Voicing done'}</h2>${learned?`<div class="stars eresults" style="margin:0"><span class="stars">${starStr(Math.max(stars,prev))}</span></div>`:''}
     <ul class="lkeys">${R.results.map(r=>`<li><b>${gigAccHTML(vcSym(vcIn(r.v,r.key)))}</b><span>${R.type?gigAccHTML(r.v.name):''} <em class="${r.learn?'lrn':r.clean?'ok':r.shown?'meh':'no'}">${r.learn?'learned':r.clean?'clean':r.shown?'shape shown':`${r.mistakes} wrong tr${r.mistakes>1?'ies':'y'}`}</em></span></li>`).join('')}</ul>
     <p>+${R.xp} XP.${stars<3&&learned&&finished?` Next star: ${stars<2?`${Math.ceil(nk*.8)} of the ${nk} from memory clean.`:'all of them clean.'}`:''}</p>
-    <p class="fine">Play any chord ${nx?`for the next one: ${gigAccHTML(vcTypeName(nx))}`:'to go again'}.</p>
+    <p class="fine">${anyChord()} ${nx?`for the next one: ${gigAccHTML(vcTypeName(nx))}`:'to go again'}.</p>
     <div class="erow">${nx?`<button class="go" id="vcNextT">Next: ${gigAccHTML(vcTypeName(nx))}</button>`:''}<button class="${nx?'ghost':'go'}" id="vcAgain">Again</button><button class="ghost" id="vcCard">Back to the card</button><button class="ghost" id="vcMenu">All voicings</button></div>`;
   $('vcAgain').onclick=again; $('vcCard').onclick=()=>R.type?vcTypeOpen(R.type):vcOpen(R.v.id); $('vcMenu').onclick=vcToMenu;
   if(nx) $('vcNextT').onclick=()=>vcTypeOpen(nx);
@@ -381,7 +381,7 @@ function vcBossOver(){
     <div class="results"><div><b>${R.won?R.cleared:`${n-R.deck.length} of ${n}`}</b>voicings</div><div><b>${R.score.toLocaleString()}</b>${rec&&R.score?'new best':'score'}</div><div><b>${prev?Math.max(prev,R.score).toLocaleString():'–'}</b>best</div></div>
     ${R.won?'':`<p class="fine">Play every voicing once, shape hidden, to beat it. After that it keeps going, faster each lap.</p>`}
     ${weak.length?`<div class="sec">The ones that got you</div><div class="vcsib">${weak.map(v=>`<button class="ghost" data-vc="${v.id}">${gigAccHTML(vcSym(vcIn(v,0)))}: ${gigAccHTML(v.name)}</button>`).join('')}</div>`:''}
-    <p class="fine">Play any chord to go again.</p>
+    <p class="fine">${anyChord()} to go again.</p>
     <div class="erow"><button class="go" id="vcAgain">Again</button><button class="ghost" id="vcMenu">All voicings</button></div>`;
   $('vcBody').querySelectorAll('[data-vc]').forEach(x=>x.onclick=()=>vcOpen(x.dataset.vc));
   $('vcAgain').onclick=()=>vcBossStart(b.id); $('vcMenu').onclick=vcToMenu; R.after=()=>vcBossStart(b.id);

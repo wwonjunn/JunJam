@@ -207,7 +207,7 @@ function chOver(finished,quit){
     ${R.D.devil?`<div class="stars eresults" style="margin:0"><span class="stars">${'💀'.repeat(Math.max(skulls,CHDATA.devil[R.song.id]||0))||'–'}</span></div><p class="fine">😈 💀 finish the song, 💀💀 with one strike at most, 💀💀💀 with none.</p>`:finished?`<div class="stars eresults" style="margin:0"><span class="stars">${starStr(Math.max(stars,CHDATA.stars[R.song.id]||0))}</span></div>`:''}
     ${names.length?`<p>Named voicings you played: ${names.join(', ')}.</p>`:'<p>None of your voicings were ones from the library this time. Open a card in Voicings to pick up a named one.</p>'}
     <p class="fine">★ finish the song. ★★ land 85% of the chords. ★★★ 95%, and meet the ask on most of them. Best on ${CH_DIFF[CHDATA.diff].name}: ${Math.max(prev,R.score).toLocaleString()}.</p>
-    <p class="arcagain"><b>Play any chord to go again${R.random?' (another random chart)':''}.</b></p>
+    <p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
     <div class="erow"><button class="go" id="chAgain">Again</button><button class="ghost" id="chMenu">Back to Voicings</button></div>`;
   $('chAgain').onclick=()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=chToMenu;
   kbMarks={}; paintKeys();
