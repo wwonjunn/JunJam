@@ -1052,3 +1052,43 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .arcfresh{margin-right:10px;font-family:var(--cond);color:var(--muted)} .arcfresh b{color:var(--brass);font-weight:700;margin-left:4px;letter-spacing:.5px} .arcfresh b.in{color:var(--right,#4fd18b)}
 .pnode .ppre{display:block;font-style:normal;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--muted);font-family:var(--cond)}
 .arcworldrow{margin-top:10px}
+/* Voicings: Threads (systems) */
+.sysworlds{display:grid;gap:8px;margin:6px 0 14px}
+.sysworld{display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:start}
+@media (max-width:640px){ .sysworld{grid-template-columns:1fr} }
+.syswn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:transparent;border:1.5px solid var(--line-strong);border-radius:8px;padding:8px 10px;color:var(--ink);cursor:pointer;font-family:var(--cond)}
+.syswn:hover{border-color:var(--brass)}
+.syslvls{display:flex;flex-wrap:wrap;gap:6px}
+.syslv{display:flex;flex-direction:column;gap:2px;min-width:120px;text-align:left;background:transparent;border:1.5px solid var(--line-strong);border-radius:8px;padding:6px 10px;color:var(--ink);cursor:pointer;font-family:var(--cond);font-size:14px}
+.syslv em{font-style:normal;color:var(--brass);font-size:12px;min-height:14px}
+.syslv.next{border-color:var(--brass);box-shadow:0 0 0 2px color-mix(in srgb,var(--brass) 25%,transparent)}
+.syslv.done{background:color-mix(in srgb,var(--brass) 8%,transparent)}
+.sysbook{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+.sysrule{font-size:17px;line-height:1.5;max-width:720px}
+.sysexs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+.sysex{display:flex;flex-direction:column;gap:4px;background:transparent;border:1.5px solid var(--line-strong);border-radius:8px;padding:8px;color:var(--ink);cursor:pointer;font-family:var(--cond)}
+.sysex.hit{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 14%,transparent)}
+.sysask{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:6px 0}
+.sysask b{font-family:var(--cond);font-size:30px;line-height:1.1}
+.sysbtns{margin-left:auto;display:flex;gap:6px} .sysbtns .ghost{margin:0;padding:4px 10px;font-size:14px}
+.sysask .syst{font-family:var(--cond);font-weight:700;color:var(--brass)}
+.sysask em{font-style:normal;font-size:14px;color:var(--muted);border:1px solid var(--line-strong);border-radius:999px;padding:1px 8px}
+.sysask em.systop{color:var(--ink);border-color:var(--brass)}
+.weave{width:100%;height:clamp(96px,18vh,220px);display:block;margin:6px 0;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.weave .wsym{font-family:var(--cond);font-size:13px;text-anchor:middle;fill:var(--muted)} .weave .wsym.now{fill:var(--ink);font-weight:700} .weave .wsym.fut{opacity:.55}
+.weave .wnow{fill:color-mix(in srgb,var(--brass) 9%,transparent);stroke:color-mix(in srgb,var(--brass) 45%,transparent);stroke-width:1}
+.weave .wk{fill:var(--brass)} .weave .wk.root{fill:var(--muted)}
+.weave .wth{fill:none;stroke-linecap:round}
+.weave .wth.silk{stroke:var(--brass);stroke-width:3;filter:drop-shadow(0 0 3px color-mix(in srgb,var(--brass) 60%,transparent))}
+.weave .wth.soft{stroke:color-mix(in srgb,var(--brass) 55%,transparent);stroke-width:2}
+.weave .wth.fray{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:3 4}
+.weave .wth.root{stroke:color-mix(in srgb,var(--muted) 50%,transparent);stroke-width:1.2}
+.weave .wtop{fill:none;stroke:var(--brass);stroke-width:2;stroke-dasharray:2 3}
+.weave .wtopl{font-family:var(--cond);font-size:11px;fill:var(--brass)}
+.weave .wsnap{font-size:22px;text-anchor:middle;fill:var(--bad,#c0392b)}
+.weave.wrong{animation:wshake .25s} .weave.snap{animation:wsnap .5s}
+@keyframes wshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes wsnap{0%{box-shadow:inset 0 0 0 2px var(--bad,#c0392b)}100%{box-shadow:inset 0 0 0 0 transparent}}
+.weavefull{overflow-x:auto} .weavefull .weave{height:clamp(140px,30vh,260px);min-width:min(100%,900px)}
+.lick.locked{opacity:.4}
+@media (prefers-reduced-motion:reduce){ .weave.wrong,.weave.snap{animation:none} }

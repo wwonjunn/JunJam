@@ -63,17 +63,19 @@ function renderVoicingsPane(){
   const nx=vcNextType(), path=pathChapsHTML(VCHAPTERS.map(c=>[c.name,c.types.flatMap(q=>[{id:'vt:'+q,t:vcTypeName(q),st:vtStars(q),tip:`${vcWays(q).length} way${vcWays(q).length>1?'s':''}`},...VBOSSES.filter(x=>x.after===q&&x.kind!=='final').map(bossStep)]),{tip:c.blurb}]),'vt:'+nx,null,3);
   const best=VCDATA.best[VCDATA.pool], learned=VPATH.filter(q=>vtStars(q)).length;
   $('voicingsPane').innerHTML=`<button class="back" data-home>← All modes</button><h2>Voicings</h2>
-    <p>The same chord, many ways: ${VPATH.length} chords, ${VOICINGS.length} named two-hand voicings, in six chapters from the easiest to the richest. Each chord is one lesson: learn every way to play it in C, then a mixed round from memory in new keys. ${vcStarTotal()} of ${VPATH.length*3} stars.</p>
+    <p>Voicings as rules, not shapes to memorize: six systems, each one way of building any chord, played through real progressions with the band. Your voice leading draws the threads.</p>
+    ${sysPaneHTML()}
     <div class="sec">Games</div>
     ${chPaneHTML()}
     <div class="vcrush"><div><b>Rush <span class="fine">classic</span></b><span>A chord and a voicing name; play it before the bar runs out. Often the same chord two or three ways in a row. Miss one and it shows you, you play it, and it comes back a few chords later. Three lives.</span></div>
       <div class="vcrushgo"><select id="vcPool">${Object.entries(VC_POOLS).map(([k,nm])=>`<option value="${k}"${VCDATA.pool===k?' selected':''}>${nm}${k==='learned'?` (${learned})${learned<2?' · the starter set for now':''}`:''}</option>`).join('')}${VCHAPTERS.map((c,i)=>`<option value="${c.id}"${VCDATA.pool===c.id?' selected':''}>Chapter ${i+1}: ${c.name}</option>`).join('')}${Object.entries(VFAM).map(([k,nm])=>`<option value="${k}"${VCDATA.pool===k?' selected':''}>${nm} only</option>`).join('')}</select>
       <button class="go" id="vcRushBtn">Start Rush</button>${best?`<span class="fine">Best ${best.toLocaleString()}</span>`:''}</div></div>
+    <details class="vcclassic"${VCDATA.oldOpen?' open':''} id="vcOld"><summary>The named voicings, one chord at a time (the old lessons)</summary>
     <div class="sec" style="margin-top:16px">Flash cards: one lesson per chord <span class="fine">down each column, then the next: tap a chord to open its lesson</span></div>
     <div class="pathstrip" id="vcPath">${path}</div>
     <div class="licks vcbosses">${vcBossCard(VBOSSES[VBOSSES.length-1])}</div>
     <p class="fine" style="margin-top:8px">★ finish the lesson. ★★ 80% of the mixed round clean (right first try, shape hidden). ★★★ all of it clean. ● to ●●● is how hard each shape is. A MIDI keyboard is needed: these are two-hand chords.</p>
-    <details class="vcclassic"${VCDATA.dict?' open':''}><summary>Classic: every voicing, one card each</summary>${vcDictHTML()}</details>`;
+    <details class="vcclassic"${VCDATA.dict?' open':''}><summary>Classic: every voicing, one card each</summary>${vcDictHTML()}</details></details>`;
   chBindPane($('voicingsPane'));
 }
 // the old dictionary: every voicing, grouped by chord type in path order, filtered by family
@@ -86,8 +88,9 @@ function vcDictHTML(){
     <p class="fine">One voicing at a time, in C and then five keys. Its stars are its own; the chord lessons above are the main path.</p>`;
 }
 function bindVoicingsPane(){
-  $('voicingsPane').onclick=e=>{ if(e.target.closest('summary')){ setTimeout(()=>{ VCDATA.dict=e.target.closest('details').open; saveVc(); }); return; }
+  $('voicingsPane').onclick=e=>{ if(e.target.closest('summary')){ const d=e.target.closest('details'); setTimeout(()=>{ if(d.id==='vcOld') VCDATA.oldOpen=d.open; else VCDATA.dict=d.open; saveVc(); }); return; }
     const b=e.target.closest('button'); if(!b||b.dataset.chd||b.id==='chGo') return;
+    if(b.dataset.sysl) return sysLevelOpen(b.dataset.sysl); if(b.dataset.sysw) return sysIntro(b.dataset.sysw,null); if(b.id==='sysBookBtn') return sysBook();
     const st=b.dataset.step||'';
     if(st.startsWith('vt:')) vcTypeOpen(st.slice(3)); else if(st.startsWith('vb:')) vcBossStart(st.slice(3));
     else if(b.dataset.vt) vcTypeOpen(b.dataset.vt);
@@ -125,7 +128,7 @@ function vcPlay(t,roll=false){ killBus(VC.bus); const b=VC.bus=newBus(); if(!b) 
   // notes are all about a second long; those few fade out a little sooner, smoothly, rather than cutting the whole chord short.)
   const d=Math.max(1.2,Math.min(2,...t.notes.map(m=>smpMaxDur(m,vel)).filter(x=>x>1.6).map(x=>x-0.5)));
   t.lh.forEach(m=>tone(m,at,d,vel,'epiano',b)); t.rh.forEach(m=>tone(m,at+(roll?.18:0),d,vel-2,'epiano',b)); }
-function vcStop(){ killBus(VC.bus); VC.bus=null; clearTimeout(VC.timer); clearInterval(VC.tick); }
+function vcStop(){ killBus(VC.bus); VC.bus=null; clearTimeout(VC.timer); clearInterval(VC.tick); clearInterval(VC.bandT); if(VC.band){ killBus(VC.band); VC.band=null; } }
 function vcShow(){ synth.init(); hideOv(); document.body.classList.add('nohud','vcmode'); document.body.classList.remove('menu'); $('voiceStage').hidden=false; }
 const vcSiblings=v=>VOICINGS.filter(x=>x.qid===v.qid&&x.id!==v.id);
 
@@ -234,13 +237,14 @@ function vcReveal(){ const R=VC; if(R.mode==='drill'&&!R.shown&&!R.done){ clearI
 function vcNotes(notes){
   const R=VC; if(!R.active) return;
   if(R.mode==='rush') return vcRushNotes(notes);
+  if(/^sys/.test(R.mode||'')) return sysNotes(notes);   // Threads
   if(R.mode==='results'&&R.after&&new Set(notes).size>=3){ const f=R.after; R.after=null; f(); return; }   // any chord carries on
   if(R.mode==='type'){ const hit=vcWays(R.type).find(v=>vcGrade(vcIn(v,0),notes).ok); if(hit){ vcMark(vcIn(hit,0),{ok:true,P:notes}); $('verdict').className='verdict ok'; $('verdict').textContent=`That's ${hit.name}.`; return; } }
   if(R.mode!=='drill'||R.done){ showAnalysis(null,null,null,notes); return; }
   const res=vcGrade(R.t,notes); vcMark(R.t,res);
   if(res.ok){
     const rd=R.rounds[R.round], clean=R.mistakes===0&&(rd.learn||!R.shown);
-    clearInterval(R.tick); R.done=true; R.results.push({v:rd.v,key:rd.pc,learn:rd.learn,clean,mistakes:R.mistakes,shown:!rd.learn&&R.shown});
+    clearInterval(R.tick); R.done=true; if(VCDATA.sys&&!VCDATA.sys.found[rd.v.id]) VCDATA.sys.found[rd.v.id]=Date.now(); R.results.push({v:rd.v,key:rd.pc,learn:rd.learn,clean,mistakes:R.mistakes,shown:!rd.learn&&R.shown});
     if(!rd.learn&&clean) R.clean++; R.xp+=10+(clean?10:0);
     vcRender(); $('vcMsg').textContent=(clean?'Clean.':`Got it${R.mistakes?`, after ${R.mistakes} wrong tr${R.mistakes>1?'ies':'y'}`:''}.`)+(res.note?' '+res.note:''); $('vcMsg').className='lmsg ok';
     feelHit(notes,$('vcBody').querySelector('.vcdia'),{text:rd.learn?'✓':clean?'Clean':'Got it',small:!clean});   // the shape lights up as your notes land on it
@@ -339,6 +343,7 @@ function vcRushTimeout(){
 function vcRushNotes(notes){
   const R=VC; if(R.mode!=='rush'||!R.t||R.solved) return;   // solved: waiting for the next one, so playing it again scores nothing
   const res=vcGrade(R.t,notes); vcMark(R.t,res);
+  if(res.ok&&VCDATA.sys&&!VCDATA.sys.found[R.item.v.id]) VCDATA.sys.found[R.item.v.id]=Date.now();   // the Vocabulary book
   if(res.ok){
     clearInterval(R.tick); R.solved=true;
     if(R.lost){ $('vcMsg').textContent='That\'s it. It\'ll come back.'; $('vcMsg').className='lmsg ok'; R.timer=setTimeout(vcRushNext,900); return; }
@@ -387,6 +392,12 @@ function vcToMenu(){ clearDraft();
 }
 function vcKey(e){
   const R=VC; if(!R.active) return false;
+  if(/^sys/.test(R.mode||'')){   // Threads
+    if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):vcToMenu(); return true; }
+    if((e.key==='h'||e.key==='H')&&R.mode==='sys'){ sysShow(); return true; }
+    if((e.key==='r'||e.key==='R')&&R.mode==='sys'){ const c=sysCur(); if(c){ const f=c.forms[0], r=sysRealize(f,c.rpc); vcPlay(sysT(r.lh,r.rh,c.rpc,c.qid)); } return true; }
+    if(e.key==='Enter'&&R.mode==='sysdone'&&R.after){ e.preventDefault(); const f=R.after; R.after=null; f(); return true; }
+    return false; }
   if(e.key==='Escape'){ R.mode==='rush'?vcRushOver():R.mode==='drill'&&R.results.length?vcFinish(true):vcToMenu(); return true; }
   if(e.key==='r'||e.key==='R'){ if(R.mode==='card') vcPlay(vcIn(R.v,0)); else if(R.t) vcPlay(R.t); return true; }
   if((e.key==='s'||e.key==='S')&&R.mode==='drill'){ vcReveal(); return true; }

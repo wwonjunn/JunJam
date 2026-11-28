@@ -1,0 +1,310 @@
+/* Voicings, rebuilt around systems. A voicing is a rule, not a shape: the 3rd and 7th make the chord, the root and 5th
+   are optional (the bass has the root), colours replace them (the 9 for the root, the 13 for the 5th, the 11 for the
+   3rd on minor and sus chords; ♭9, ♯9, ♯11 and ♭13 only on dominants), and each voice moves to the nearest note of
+   the next chord. Six systems apply those rules to every chord: Guide tones, Shell plus colour, Spread, Rootless,
+   Triad over bass and Fourths. Each one is graded strictly: its layout, which notes in which hand.
+
+   The game is Threads. Every note you play becomes a thread that runs on into the next chord: a held or stepped
+   voice glows, a leap frays it. The band plays under you. In the top-note levels the melody is a thread already
+   drawn, and your top note has to land on it. At the end you see the whole weave: a picture of your voice leading.
+   The named voicings from the old library are patterns you find in the weave and collect in the Vocabulary book. */
+
+/* ---------------- the systems: forms per chord type ----------------
+   A form is {lh:[intervals], rh:[intervals]}, each hand bottom to top, each note the nearest one above the last
+   (so a form is one exact layout in any octave). ri:true means the right hand may be any inversion of its notes. */
+const SYS_IV={2:'9',5:'11',6:'♯11',8:'♭13',9:'13',1:'♭9',3:'♯9'};
+const sysDom=q=>q.ct.includes(4)&&q.ct.includes(10);
+// the colours each chord takes in Shell plus colour (and the one its symbol asks for, when it names one)
+const SYS_COL={maj7:[2,7,9],maj9:[2],six:[2,7],six9:[2],min7:[2,5,7],min9:[2],min11:[5],dom7:[2,9,7],dom9:[2],dom13:[9],
+  d7b9:[1],d7s9:[3],alt:[1,3,8],d7b13:[8],d7s11:[6],hdim:[6,5,2],sus7:[2,7],min6:[2,7],dim7:[2]};
+const sev=q=>q.ct.includes(10)?10:q.ct.includes(11)?11:q.ct.includes(9)?9:null;
+const third=q=>[3,4,5,2].find(x=>q.ct.includes(x));
+const both=(a,b)=>[{lh:[0],rh:a},{lh:[0],rh:b}];
+const SYS_FORMS={
+  guide:q=>{ const t=third(q), s=sev(q); if(t==null||s==null) return [];
+    if(q.id==='hdim') return both([3,6,10],[10,3,6]); if(q.id==='dim7') return both([3,6,9],[9,3,6]);
+    return both([t,s],[s,t]); },
+  shell:q=>{ const t=third(q), s=sev(q), cs=SYS_COL[q.id]; if(t==null||s==null||!cs) return []; const out=[];
+    cs.forEach(c=>{ out.push({lh:[0,s],rh:[t,c]},{lh:[0,s],rh:[c,t]}); if(q.id!=='dim7'&&q.id!=='hdim') out.push({lh:[0,t],rh:[s,c]},{lh:[0,t],rh:[c,s]}); });
+    cs.forEach(a=>cs.forEach(b=>{ if(a!==b) out.push({lh:[0,s],rh:[t,a,b]}); }));   // two colours over the 3rd
+    if(q.id==='hdim') out.push({lh:[0,s],rh:[3,6]},{lh:[0,6],rh:[10,3]}); if(q.id==='dim7') out.push({lh:[0,6],rh:[9,0,3]},{lh:[0,6],rh:[9,2,3]});
+    return out; },
+  spread:q=>{ const S=SYS_SPREAD[q.id]; if(!S) return []; const out=[], A=S.a;
+    for(let i=0;i<A.length;i++) for(let j=i+1;j<A.length;j++) for(let k=j+1;k<A.length;k++){ const set=[A[i],A[j],A[k]];
+      if(!S.m.every(x=>set.includes(x))) continue;
+      [0,1,2].forEach(r=>{ const o=[set[r],set[(r+1)%3],set[(r+2)%3]], span=mod12(o[1]-o[0])+mod12(o[2]-o[1]); if(span<12) [[0,7],[0,0]].forEach(lh=>out.push({lh,rh:o,low:52})); }); }
+    if(S.m.length===2) [[S.m[0],S.m[1]],[S.m[1],S.m[0]]].forEach(o=>out.push({lh:[0,7],rh:o,low:52}));   // just the two character notes up top
+    return out; },
+  rootless:q=>(SYS_ROOTLESS[q.id]||[]).flatMap(f=>[{lh:f,rh:[],one:true,range:[45,62]},{lh:[0],rh:f,low:45}]),   // with no bass player, the root alone in the left hand
+  upper:q=>{ const U=SYS_UPPER[q.id]; if(!U) return []; const s=sev(q), t=third(q), out=[];
+    const lhs=[[0],[0,0],...(s!=null&&q.id!=='six'?[[0,s],[0,t,s]]:[])];   // the root, an octave, root and 7th, or root, 3rd and 7th
+    U.ts.forEach(tri=>lhs.forEach(lh=>tri.forEach((_,r)=>out.push({lh,rh:tri.map((__,k)=>tri[(r+k)%tri.length])}))));
+    return out; },
+  fourths:q=>SYS_FOURTHS[q.id]||[],
+};
+// Spread: the left hand 1 and 5; the right hand three of the chord's notes close together, always its character notes
+const SYS_SPREAD={maj:{a:[0,4,7],m:[4]},min:{a:[0,3,7],m:[3]},sus4:{a:[0,5,7],m:[5]},sus2:{a:[0,2,7],m:[2]},add9:{a:[0,2,4,7],m:[2,4]},
+  madd9:{a:[0,2,3,7],m:[2,3]},maj7:{a:[0,2,4,7,11],m:[4,11]},six:{a:[0,2,4,7,9],m:[4,9]},maj9:{a:[2,4,7,11],m:[2,4,11]},
+  min7:{a:[0,2,3,5,7,10],m:[3,10]},min6:{a:[0,2,3,7,9],m:[3,9]},mj7s11:{a:[2,4,6,7,11],m:[4,6,11]},min9:{a:[2,3,7,10],m:[2,3,10]},dom7:{a:[0,2,4,7,9,10],m:[4,10]},sus7:{a:[0,2,5,7,10],m:[5,10]}};
+// Rootless: A is 3 5 7 9, B is 7 9 3 5 (the 13 for the 5th on a dominant, the ♮9 on a m7♭5)
+const SYS_ROOTLESS={dom9:[[4,7,10,2],[10,2,4,7]],maj9:[[4,7,11,2],[11,2,4,7]],six9:[[4,7,9,2],[9,2,4,7]],min9:[[3,7,10,2],[10,2,3,7]],dom13:[[4,9,10,2],[10,2,4,9]],
+  hdim:[[3,6,10,2],[10,2,3,6]],alt:[[4,8,10,3],[10,3,4,8]],min6:[[3,7,9,2],[9,2,3,7]]};
+// Triad over bass: which triad gives which colour
+const SYS_UPPER={maj9:{ts:[[7,11,2]],n:'V'},maj7:{ts:[[4,7,11]],n:'iii'},six:{ts:[[9,0,4]],n:'vi'},mj7s11:{ts:[[2,6,9]],n:'II'},
+  min7:{ts:[[3,7,10]],n:'♭III'},min9:{ts:[[3,7,10,2]],n:'♭IIImaj7'},min11:{ts:[[10,2,5]],n:'♭VII'},hdim:{ts:[[3,6,10]],n:'♭iii'},d13s11:{ts:[[2,6,9]],n:'II'},d13b9:{ts:[[9,1,4]],n:'VI'},
+  alt:{ts:[[8,0,3],[6,10,1]],n:'♭VI or ♭V'},d7s9:{ts:[[3,7,10]],n:'♭III'},d7b9:{ts:[[1,4,7,10]],n:'♭ii°7'},sus9:{ts:[[10,2,5]],n:'♭VII'},sus13:{ts:[[10,2,5,9]],n:'♭VIImaj7'}};
+// Fourths: stacked 4ths (So What is 4ths with a 3rd on top)
+const SYS_FOURTHS={min11:[{lh:[0,5,10],rh:[3,7]},{lh:[0,7,2],rh:[3,10,5]}],min7:[{lh:[0,5,10],rh:[3,7]}],six9:[{lh:[0],rh:[4,9,2,7]},{lh:[0,7],rh:[4,9,2]}],sus9:[{lh:[0],rh:[7,0,5,10]},{lh:[0],rh:[2,7,0,5]}],
+  sus7:[{lh:[0],rh:[7,0,5,10]}],dom13:[{lh:[0,10],rh:[4,9,2]}],maj9:[{lh:[0],rh:[4,9,2,7]}]};
+
+const SYS=[
+  {id:'guide',name:'Guide tones',short:'3 & 7',rule:'The 3rd and the 7th are the chord: the 3rd says major or minor, the 7th says what it does. Left hand: the root. Right hand: the 3rd and 7th, either way up.',
+    ex:['maj7','min7','dom7','hdim']},
+  {id:'shell',name:'Shell plus colour',short:'Shell',rule:'Left hand: root and 7th (or root and 3rd). Right hand: the other guide tone and one colour. Colours replace notes: the 9 for the root, the 13 for the 5th, the 11 for a minor 3rd. ♭9, ♯9 and ♭13 only on dominants.',
+    ex:['maj9','min9','dom13','alt']},
+  {id:'spread',name:'Spread',short:'Spread',rule:'Left hand: root and 5th, the open sound of a pop ballad. Right hand: three of the chord\'s notes close together, always its 3rd (or sus 4th) and its 7th or 6th. Keep the right hand above E3, or the 3rd gets muddy down there.',
+    ex:['sus4','add9','maj7','min7']},
+  {id:'rootless',name:'Rootless',short:'Rootless',rule:'For when there\'s a bass player: no root at all. A is 3 5 7 9, B is 7 9 3 5 (a 13 for the 5th on a dominant). One hand, between A2 and D4. With no bass player, put the root alone in the left hand and the four notes in the right. A ii–V–I goes A, B, A (or B, A, B): each voice barely moves.',
+    ex:['maj9','min9','dom13','hdim']},
+  {id:'upper',name:'Triad over bass',short:'Triads',rule:'A triad over the root (or over root and 7th). Which triad you pick is the colour: V over a maj7 is the 9, ♭VII over a minor is the 11, II over a 7 is the ♯11, ♭VI over a 7 is altered. The J-pop IV over V is the same idea.',
+    ex:['maj9','min11','d13s11','sus9']},
+  {id:'fourths',name:'Fourths',short:'4ths',rule:'Stack 4ths. So What is root, 4th, ♭7 in the left hand and ♭3, 5 on top. 6/9 is 3 6 9 5 in 4ths, a sus is 5 1 4 ♭7. Open and modern, with no strong pull.',
+    ex:['min11','six9','sus9','dom13']},
+];
+const SYSB=Object.fromEntries(SYS.map(s=>[s.id,s]));
+const sysForms=(sys,qid,top)=>{ const q=vqOf(qid); let fs=q?SYS_FORMS[sys](q):[]; if(top!=null) fs=fs.filter(f=>{ const a=[...f.lh,...f.rh]; return a[a.length-1]===top; }); return fs; };
+
+/* ---------------- progressions (degrees in the key, chord type) ---------------- */
+const SYS_PROGS={
+  iiVI:{name:'ii–V–I',ch:[[2,'min7'],[7,'dom7'],[0,'maj7']]},
+  miniiVi:{name:'Minor ii–V–i',ch:[[2,'hdim'],[7,'alt'],[0,'min7']]},
+  royal:{name:'Royal Road (IV–V–iii–vi)',ch:[[5,'maj7'],[7,'dom7'],[4,'min7'],[9,'min7']]},
+  two:{name:'Just the Two of Us (IV–III–vi)',ch:[[5,'maj7'],[4,'dom7'],[9,'min7'],[7,'min7'],[0,'dom7']]},
+  rhythm:{name:'I–vi–ii–V',ch:[[0,'maj7'],[9,'min7'],[2,'min7'],[7,'dom7']]},
+  pop:{name:'I–V–vi–IV',ch:[[0,'maj'],[7,'maj'],[9,'min'],[5,'maj']]},
+  jpop:{name:'IV–V–iii–vi, add9 and sus',ch:[[5,'add9'],[7,'sus4'],[4,'min7'],[9,'min7']]},
+  modal:{name:'Modal: ii and iii, So What',ch:[[2,'min11'],[4,'min11'],[2,'min11'],[0,'six9']]},
+};
+
+/* ---------------- worlds and levels ----------------
+   A level: chords drawn from types (or a progression), clock: null waits for you, a tempo plays the band and each
+   chord lasts a bar; map: chord types the level swaps in (a ii–V–I with colours); top: the melody is given. */
+const L=(id,name,o)=>({id,name,...o});
+const SYS_LEVELS={
+  guide:[L('g1','maj7, m7 and 7',{types:['maj7','min7','dom7'],n:12}),
+    L('g2','ii–V–I',{prog:'iiVI',n:12,bpm:76}),
+    L('g3','m7♭5, °7, 6 and sus',{types:['hdim','dim7','six','sus7','min7','dom7'],n:14}),
+    L('g4','Minor ii–V–i and the Royal Road',{prog:['miniiVi','royal'],n:14,bpm:76,map:{alt:'dom7'}}),
+    L('g5','Top line',{prog:['iiVI','rhythm'],n:12,bpm:72,top:true})],
+  shell:[L('s1','The 9: maj9, m9, 9',{types:['maj9','min9','dom9'],n:12}),
+    L('s2','The 13 and the 11',{types:['dom13','min11','six9','maj7','min7'],n:14}),
+    L('s3','ii–V–I with colours',{prog:'iiVI',n:12,bpm:76,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
+    L('s4','Altered: ♭9, ♯9, ♭13',{types:['d7b9','d7s9','d7b13','alt','hdim'],n:14}),
+    L('s5','Minor ii–V–i',{prog:'miniiVi',n:12,bpm:72}),
+    L('s6','Top line',{prog:['iiVI','two'],n:12,bpm:72,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
+  spread:[L('p1','Triads and sus',{types:['maj','min','sus4','sus2'],n:12}),
+    L('p2','add9, maj7 and 6',{types:['add9','madd9','maj7','six','min7'],n:14}),
+    L('p3','I–V–vi–IV',{prog:'pop',n:12,bpm:80}),
+    L('p4','The Royal Road, J-pop colours',{prog:['jpop','royal'],n:14,bpm:78}),
+    L('p5','Top line',{prog:['pop','jpop'],n:12,bpm:76,top:true})],
+  rootless:[L('r1','A and B: maj9, m9, 13',{types:['maj9','min9','dom13'],n:12}),
+    L('r2','ii–V–I: A, B, A',{prog:'iiVI',n:12,bpm:80,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
+    L('r3','m7♭5, alt and 6/9',{types:['hdim','alt','six9','min6'],n:12}),
+    L('r4','Minor ii–V–i',{prog:'miniiVi',n:12,bpm:76}),
+    L('r5','Top line',{prog:['iiVI','rhythm'],n:12,bpm:76,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
+  upper:[L('u1','Major and minor colours',{types:['maj9','maj7','six','min7','min11'],n:12}),
+    L('u2','Dominant colours',{types:['d13s11','d13b9','alt','d7s9'],n:12}),
+    L('u3','sus: the J-pop IV over V',{types:['sus9','min11','maj9','hdim'],n:12}),
+    L('u4','ii–V–I in triads',{prog:['iiVI','miniiVi'],n:12,bpm:72,map:{min7:'min11',dom7:'d13b9',maj7:'maj9'}})],
+  fourths:[L('f1','So What',{types:['min11'],n:10}),
+    L('f2','6/9, sus and 13',{types:['six9','sus9','dom13','min11'],n:12}),
+    L('f3','Modal',{prog:'modal',n:12,bpm:84})],
+};
+const SYS_LEVEL=Object.fromEntries(Object.values(SYS_LEVELS).flat().map(l=>[l.id,l]));
+const sysWorldOf=lid=>SYS.find(s=>SYS_LEVELS[s.id].some(l=>l.id===lid));
+VCDATA.sys=VCDATA.sys||{stars:{},best:{},found:{},seen:{}};
+const sysStars=lid=>VCDATA.sys.stars[lid]||0;
+const sysNextLevel=()=>{ for(const s of SYS) for(const l of SYS_LEVELS[s.id]) if(!sysStars(l.id)) return l; return SYS_LEVELS.guide[0]; };
+
+/* ---------------- placing a form on the keyboard ---------------- */
+function sysStack(pcs,start){ const out=[]; pcs.forEach((pc,i)=>{ let m=i?out[i-1]+1:start; while(mod12(m)!==mod12(pc)) m++; out.push(m); }); return out; }
+// a form in a key, in a comfortable place (near a previous voicing when there is one)
+function sysRealize(f,rpc,near){ const rel=a=>a.map(x=>mod12(rpc+x));
+  if(f.one){ let best=null; for(let s=f.range[0];s<=f.range[1];s++){ if(mod12(s)!==rel(f.lh)[0]) continue; const v=sysStack(rel(f.lh),s); const d=near?Math.abs(v[0]-near):Math.abs(v[0]-52); if(!best||d<best.d) best={v,d}; } return {lh:best.v,rh:[]}; }
+  const lh=sysStack(rel(f.lh),36+mod12(rpc-36)); let st=Math.max(lh[lh.length-1]+1,f.low||53); if(near) st=Math.max(lh[lh.length-1]+1,near-4);
+  const rh=sysStack(rel(f.rh),st); return {lh,rh}; }
+const sysT=(lh,rh,rpc,qid)=>{ const q=vqOf(qid); return {q,root:defaultRoot(rpc,q.minor),lh,rh,notes:[...lh,...rh].sort((a,b)=>a-b),pc:rpc}; };
+
+/* ---------------- grading: strict, with the reason when it's wrong ---------------- */
+function sysMatchForm(P,f,rpc){ const seq=[...f.lh,...f.rh].map(x=>mod12(rpc+x)); if(P.length!==seq.length) return false;
+  for(let i=0;i<P.length;i++){ if(mod12(P[i])!==seq[i]) return false; if(i===0||i===f.lh.length) continue; const d=P[i]-P[i-1]; if(seq[i]===seq[i-1]?d!==12:(d<=0||d>=12)) return false; }
+  if(f.lh.length&&f.rh.length&&P[f.lh.length]<=P[f.lh.length-1]) return false;
+  return true; }
+function sysGrade(c,notes){ const P=[...new Set(notes)].sort((a,b)=>a-b), fs=c.forms, q=vqOf(c.qid), t=sysT([],[],c.rpc,c.qid);
+  const lab=m=>vcLab(t,m), nm=m=>vcSpell(t,m).name;
+  for(const f of fs) if(sysMatchForm(P,f,c.rpc)){
+    if(f.low&&P[f.lh.length]<f.low) return {ok:false,P,why:f.low>=52?'Right notes, but the right hand is below E3: the 3rd gets muddy down there. Move it up.':'Right notes, but the right hand is too low: muddy. Move it up.'};
+    if(f.one&&(P[0]<f.range[0]-3||P[0]>f.range[1]+3)) return {ok:false,P,why:'Right voicing, but keep it between A2 and D4: lower is muddy, higher is thin.'};
+    return {ok:true,P,f}; }
+  const have=new Set(P.map(mod12)), all=new Set(fs.flatMap(f=>[...f.lh,...f.rh].map(x=>mod12(c.rpc+x))));
+  if(P.every(m=>all.has(mod12(m)))&&P.length<Math.max(...fs.map(f=>f.lh.length+f.rh.length))) return {part:true,P};
+  // the nearest form: most notes in common, fewest extra
+  let best=null; fs.forEach(f=>{ const pcs=new Set([...f.lh,...f.rh].map(x=>mod12(c.rpc+x))), hit=[...have].filter(x=>pcs.has(x)).length, extra=[...have].filter(x=>!pcs.has(x)).length, sc=hit*2-extra-Math.abs(pcs.size-P.length)*.5;
+    if(!best||sc>best.sc) best={f,pcs,sc}; });
+  const f=best.f, pcs=best.pcs, extra=P.filter(m=>!pcs.has(mod12(m))), miss=[...pcs].filter(x=>!have.has(x)), iv=m=>mod12(m-c.rpc);
+  let why;
+  if(c.sys==='rootless'&&have.has(c.rpc)) why='Rootless: no root in the voicing. The bass has it (with no bass, the root can go alone, low in the left hand).';
+  else if(extra.some(m=>[1,3,8].includes(iv(m))&&!sysDom(q))) why=`${lab(extra.find(m=>[1,3,8].includes(iv(m))))} (${nm(extra.find(m=>[1,3,8].includes(iv(m))))}) only goes on dominant chords.`;
+  else if(extra.length) why=`${extra.map(m=>`${nm(m)} (the ${lab(m)})`).join(', ')} ${extra.length>1?'aren\'t':'isn\'t'} in this voicing.`;
+  else if(miss.length){ const m=miss[0], ivm=mod12(m-c.rpc), role=ivm===mod12(third(q))?'the 3rd':ivm===mod12(sev(q)??-1)?'the 7th':`the ${q.lab[ivm]||BASE_LABEL[ivm]}`;
+    why=`Missing ${role} (${vcSpell(t,60+mod12(m-60)).name}).`; }
+  else { const r=sysRealize(f,c.rpc), h=a=>a.map(m=>`${nm(m)}`).join(' ');
+    why=f.one?`Right notes, wrong order. Bottom to top: ${h(r.lh)}.`:`Right notes, wrong layout. Left hand ${h(r.lh)}, right hand ${h(r.rh)}.`; }
+  return {ok:false,P,why}; }
+
+/* ---------------- the run ---------------- */
+const SYS_LIVES=3;
+function sysLevelOpen(lid){ const lv=SYS_LEVEL[lid], w=sysWorldOf(lid); if(!lv) return;
+  if(!VCDATA.sys.seen[w.id]) return sysIntro(w.id,lid);
+  sysStart(lid); }
+// the system's card: the rule, then four examples to hear and play
+function sysIntro(wid,then){ vcStop(); const w=SYSB[wid]; Object.assign(VC,{active:true,mode:'sysintro',then,wid}); vcShow();
+  const exs=w.ex.map(qid=>{ const f=sysForms(wid,qid)[0]; if(!f) return null; const r=sysRealize(f,0); return sysT(r.lh,r.rh,0,qid); }).filter(Boolean);
+  VC.exs=exs;
+  $('vcBody').innerHTML=`<div class="sysintro"><div class="etop"><span class="etitle">${w.name}</span><span class="fine">a system: one rule, every chord</span></div>
+    <p class="sysrule">${gigAccHTML(w.rule)}</p>
+    <div class="sysexs">${exs.map((t,i)=>`<button class="sysex" data-ex="${i}"><b>${gigAccHTML(vcSym(t))}</b>${vcDiagram(t)}<span class="fine">L ${t.lh.map(m=>gigAccHTML(vcLab(t,m))).join(' ')} · R ${t.rh.map(m=>gigAccHTML(vcLab(t,m))).join(' ')||'–'}</span></button>`).join('')}</div>
+    <p class="fine">Tap one to hear it, or play it: each one you play lights up. The levels then ask for any chord, in any key, with this rule.</p>
+    <div class="erow"><button class="go" id="sysGo">${then?'Start the first level':'Back'}</button><button class="ghost" id="sysBack">Back</button></div></div>`;
+  $('vcBody').querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>vcPlay(exs[+b.dataset.ex],true));
+  $('sysGo').onclick=()=>{ VCDATA.sys.seen[wid]=1; saveVc(); then?sysStart(then):vcToMenu(); }; $('sysBack').onclick=vcToMenu;
+  $('verdict').className='verdict'; $('verdict').textContent=w.name; $('why').textContent=''; $('chips').innerHTML=''; $('tags').textContent=''; }
+// an example played (in C, in any octave) lights up
+function sysIntroNotes(notes){ const P=[...new Set(notes)].sort((a,b)=>a-b);
+  VC.exs.forEach((t,i)=>{ if(sysForms(VC.wid,t.q.id).some(f=>sysMatchForm(P,f,0))){ const b=$('vcBody').querySelector(`[data-ex="${i}"]`); if(b) b.classList.add('hit'); } }); }
+
+// the chords of a run: types in fresh keys, or a progression in a new key each time round
+function sysDeck(lv,wid){ const out=[], keyOf=()=>pickKeyPc();
+  const add=(qid,rpc,extra={})=>{ qid=(lv.map&&lv.map[qid])||qid; let fs=sysForms(wid,qid); if(!fs.length){ const fb={min9:'min7',dom13:'dom7',maj9:'maj7',alt:'dom7',d13b9:'dom7',min11:'min7',add9:'maj',sus4:'maj'}[qid]; if(fb){ qid=fb; fs=sysForms(wid,qid); } }
+    if(fs.length) out.push({qid,rpc,sys:wid,forms:fs,...extra}); };
+  if(lv.prog){ const ps=[].concat(lv.prog); while(out.length<lv.n){ const p=SYS_PROGS[ps[Math.floor(Math.random()*ps.length)]], k=keyOf(); p.ch.forEach(([d,qid])=>add(qid,mod12(k+d),{key:k,prog:p.name})); } }
+  else { let last=-1; while(out.length<lv.n){ const qid=lv.types[Math.floor(Math.random()*lv.types.length)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); } }
+  return out.slice(0,Math.max(lv.n,out.length)); }
+// the top line for a top-note level: each chord's top note chosen from its forms, near the last one
+function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new Set(c.forms.map(f=>{ const a=[...f.lh,...f.rh]; return a[a.length-1]; }))];
+  const pick=tops.map(iv=>({iv,d:prev==null?Math.random()*3:Math.min(...[-12,0,12].map(o=>Math.abs(mod12(c.rpc+iv)+o-mod12(prev))))})).sort((a,b)=>a.d-b.d)[Math.random()<.75?0:Math.min(1,tops.length-1)];
+  c.top=pick.iv; c.forms=sysForms(c.sys,c.qid,c.top); prev=mod12(c.rpc+c.top); }); }
+
+function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), deck=sysDeck(lv,w.id); if(lv.top) sysTopLine(deck);
+  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,glides:[],found:[],countIn:false,tried:false,mistakes:0,solved:false,t0:performance.now()});
+  vcShow(); sysRound(); if(lv.bpm) sysBand(); }
+const sysCur=()=>VC.deck[VC.i];
+function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender(); }
+
+/* The band: bass under each chord (one note a bar, the root), the hi-hat on 2 and 4. With a clock, each chord lasts a
+   bar; if it goes by before you land it, the thread snaps: a life, and that chord comes back later. */
+function sysBand(){ const R=VC, spb=60/R.lv.bpm, beats=4; synth.init(); drumsInit(); const bus=R.band=newBus(); if(!bus) return; R.spb=spb;
+  let t=now()+spb*beats, idx=R.i; R.barAt=t; R.countIn=true;   // a bar of hi-hat to count in
+  for(let k=1;k<4;k+=2) drumHit('hat',now()+k*spb,0.7,bus);
+  const st={chorus:0};
+  let ended=false;
+  const sched=()=>{ if(!VC.active||VC.mode!=='sys'||VC.band!==bus) return;
+    while(t<now()+.25){ const c=R.deck[idx]; if(!c){ if(!ended){ ended=true; const j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(t-now())*1000)); } break; } const nx=R.deck[idx+1], bc=x=>x?{root:x.rpc,bass:x.rpc,q:vqOf(x.qid)}:null;
+      bassPlay(bassBar({chords:[{at:0,dur:beats,c:bc(c)}],next:bc(nx),beats,spb,style:'two',busy:0,fills:0,swing:false,info:{bi:idx,end:false},st}),t,spb,bus);
+      for(let k=1;k<beats;k+=2) drumHit('hat',t+k*spb,0.8,bus);
+      const at=t, j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(at-now())*1000)); t+=beats*spb; idx++; } };
+  sched(); R.bandT=setInterval(sched,60); }
+function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.countIn=false;
+  if(j>R.i){ // the chord before went by unlanded
+    if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }
+    R.i=j; if(R.i>=R.deck.length) return sysEnd(); sysRound(); }
+  else if(j===R.i) sysMsg('',''); }
+
+function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNotes(notes); if(R.mode==='sysdone'){ if(new Set(notes).size>=3&&R.after){ const f=R.after; R.after=null; f(); } return; }
+  if(R.mode!=='sys'||R.solved||R.countIn) return; const c=sysCur(); if(!c) return;
+  const res=sysGrade(c,notes), pcsT=[...new Set(c.forms.flatMap(f=>[...f.lh,...f.rh]).map(x=>60+mod12(c.rpc+x-60)))]; vcMark(sysT(pcsT,[],c.rpc,c.qid),{ok:res.ok,P:res.P});
+  if(res.part){ sysMsg('…',''); return; }
+  if(!res.ok){ if(!R.tried){ R.mistakes++; R.tried=true; } sysMsg(res.why,'no'); sysFlash('wrong',res.P); if(R.mistakes>=3&&!R.shown) sysMsg(res.why+' (H shows one way.)','no'); return; }
+  // landed
+  R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
+  let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
+  const first=R.mistakes===0&&!R.shown; if(first) R.clean++;
+  const smooth=glide!=null&&glide<=2; R.combo=first?(smooth||glide==null?R.combo+1:1):0; R.best=Math.max(R.best,R.combo);
+  const pts=Math.round((100+(first?50:0)+(glide!=null?Math.max(0,4-glide)*25:0))*(1+Math.min(R.combo,20)*.1)); R.score+=pts;
+  R.woven.push({c,notes:res.P,glide});
+  const named=VOICINGS.find(v=>v.qid===c.qid&&vcGrade(vcIn(v,c.rpc),res.P).ok)||VOICINGS.find(v=>vcGrade(vcIn(v,c.rpc),res.P).ok&&vqOf(v.qid)&&vqOf(v.qid).ct.join()===vqOf(c.qid).ct.join());
+  let msg=first?'Clean.':'Got it.'; if(glide!=null) msg+=` Glide ${glide.toFixed(1)}: ${glide<=1?'silk':glide<=2?'smooth':glide<=4?'fine':'a leap'}.`;
+  if(named&&!VCDATA.sys.found[named.id]){ VCDATA.sys.found[named.id]=Date.now(); R.found.push(named); msg+=` New pattern: ${named.name}.`; }
+  else if(named) msg+=` That's ${named.name}.`;
+  saveVc(); sysRender(); sysMsg(msg,'ok'); feelHit(res.P,$('vcBody').querySelector('.weave'),{text:first?'Clean':'✓',small:!first});
+  if(!R.lv.bpm){ const bus=newBus(); if(bus) tone(28+mod12(c.rpc-28),now()+.02,1.4,84,'bass',bus);   // the bass answers with the root
+    R.timer=setTimeout(()=>{ if(VC.mode!=='sys'||VC.deck[VC.i]!==c) return; VC.i++; if(VC.i>=VC.deck.length) return sysEnd(); sysRound(); },1100); } }
+function sysShow(){ const R=VC, c=sysCur(); if(!c||R.solved) return; R.shown=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0];
+  const r=sysRealize(c.forms[0],c.rpc,prev?prev.notes[prev.notes.length-1]-6:null), t=sysT(r.lh,r.rh,c.rpc,c.qid); vcHintKeys(t); vcStaff(t); }
+function sysMsg(s,cls){ const el=$('sysMsg'); if(el){ el.textContent=s; el.className='lmsg '+(cls||''); } }
+function sysFlash(kind,P){ const w=$('vcBody').querySelector('.weave'); if(!w) return; w.classList.remove('snap','wrong'); void w.getBoundingClientRect(); w.classList.add(kind); }
+
+/* ---------------- drawing the weave ----------------
+   Columns are chords, height is pitch. Each note is a knot; each voice's thread runs from the nearest note of the
+   chord before: held or a step glows, a 3rd is softer, a leap frays (dashed). The left hand's root is a quiet line
+   underneath. Chords still to come are faint, and in a top-note level their melody knot is already there. */
+function sysWeave(full=false){ const R=VC, W=78, H=210, cols=R.woven.length, start=full?0:Math.max(0,cols-5), all=R.woven.slice(start);
+  if(!full){ if(!R.solved&&sysCur()) all.push({c:sysCur(),now:true}); all.push(...R.deck.slice(R.i+1,R.i+4).map(c=>({c,future:true}))); }
+  const lo=40, hi=86, y=m=>H-18-(Math.max(lo,Math.min(hi,m))-lo)/(hi-lo)*(H-40), X=i=>40+i*W;
+  let s=`<svg class="weave" viewBox="0 0 ${40+all.length*W} ${H}" preserveAspectRatio="xMinYMid meet">`;
+  let prevTop=null;
+  all.forEach((col,i)=>{ const x=X(i), c=col.c, sym=symText({root:defaultRoot(c.rpc,vqOf(c.qid).minor),q:vqOf(c.qid)});   // plain text: no HTML inside SVG
+    s+=`<text class="wsym${col.now?' now':''}${col.future?' fut':''}" x="${x}" y="${H-2}">${sym}</text>`;
+    if(col.now) s+=`<rect class="wnow" x="${x-W/2+6}" y="4" width="${W-12}" height="${H-26}" rx="8"/>`;
+    if(c.top!=null&&(col.now||col.future)){ const pc=mod12(c.rpc+c.top); let m=60+mod12(pc-60); if(prevTop!=null) m=[m-12,m,m+12].sort((a,b)=>Math.abs(a-prevTop)-Math.abs(b-prevTop))[0]; s+=`<circle class="wtop" cx="${x}" cy="${y(m)}" r="7"/><text class="wtopl" x="${x+11}" y="${y(m)+4}">${vcSpell(sysT([],[],c.rpc,c.qid),m).name}</text>`; prevTop=m; }
+    if(!col.notes){ if(col.notes===null) s+=`<text class="wsnap" x="${x}" y="${H/2}">✕</text>`; return; }
+    const pv=i>0?all[i-1].notes:null, rootless=c.sys==='rootless';
+    col.notes.forEach((m,k)=>{ const isRoot=!rootless&&k===0;
+      if(pv&&pv.length){ const cand=rootless||k>0?pv.slice(rootless?0:1):[pv[0]], src=cand.length?cand.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):pv[0], d=Math.abs(src-m);
+        s+=`<path class="wth ${isRoot?'root':d<=2?'silk':d<=4?'soft':'fray'}" d="M${X(i-1)} ${y(src)} C ${X(i-1)+W/2} ${y(src)}, ${x-W/2} ${y(m)}, ${x} ${y(m)}"/>`; }
+      s+=`<circle class="wk ${isRoot?'root':''}" cx="${x}" cy="${y(m)}" r="${isRoot?4:5}"/>`; });
+    if(col.notes.length) prevTop=col.notes[col.notes.length-1]; });
+  return s+'</svg>'; }
+
+function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid), t=sysT([],[],c.rpc,c.qid), w=R.w;
+  const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
+  const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
+  $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Thread <b>${R.combo}</b></span><span class="lives">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">The rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    ${sysWeave()}
+    <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':''}</div>
+`;
+  $('sysRule').onclick=()=>sysMsg(w.rule,''); $('sysHint').onclick=sysShow; $('sysEnd').onclick=()=>sysEnd(true);
+  $('verdict').className='verdict'; $('verdict').textContent=vcSym(t); $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent=''; }
+
+function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.bandT); clearTimeout(R.timer); if(R.band) killBus(R.band); R.band=null; clearDraft();
+  const n=R.woven.filter(x=>x.notes).length, done=R.i>=R.deck.length-1&&R.solved||R.i>=R.deck.length, g=R.glides.length?R.glides.reduce((a,b)=>a+b,0)/R.glides.length:null;
+  const clean=n?R.clean/R.deck.length:0, prog=!!R.lv.prog;
+  const stars=quit&&!done?0:R.lives<=0?(n>=R.deck.length*.5?1:0):clean>=.95&&(!prog||g==null||g<=2)?3:clean>=.8?2:1;
+  const lid=R.lv.id; if(stars>sysStars(lid)) VCDATA.sys.stars[lid]=stars; if(R.score>(VCDATA.sys.best[lid]||0)) VCDATA.sys.best[lid]=R.score; saveVc();
+  R.mode='sysdone'; const nxt=SYS_LEVELS[R.w.id][SYS_LEVELS[R.w.id].findIndex(l=>l.id===lid)+1];
+  R.after=()=>sysStart(stars>=2&&nxt?nxt.id:lid);
+  $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
+    <p>${R.lives<=0?'The thread ran out.':quit&&!done?'Ended early.':'Woven.'} ${n} of ${R.deck.length} chords, ${R.clean} clean. Score ${R.score.toLocaleString()}, longest thread ${R.best}.${g!=null?` Average glide ${g.toFixed(1)} semitones a voice (${g<=1.5?'silk':g<=2.5?'smooth':'some leaps'}).`:''}</p>
+    ${R.found.length?`<p><b>New patterns for the book:</b> ${R.found.map(v=>gigAccHTML(v.name)).join(', ')}.</p>`:''}
+    <div class="weavefull">${sysWeave(true)}</div>
+    <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
+    <div class="erow"><button class="go" id="sysAgain">${stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
+  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid); $('sysMenu').onclick=vcToMenu;
+  $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
+
+/* ---------------- the pane: worlds, and the Vocabulary book ---------------- */
+function sysPaneHTML(){ const nx=sysNextLevel(), tot=Object.keys(SYS_LEVEL).length*3, got=Object.values(VCDATA.sys.stars).reduce((a,b)=>a+b,0), found=Object.keys(VCDATA.sys.found).length;
+  return `<div class="sec">Threads <span class="fine">six systems, each one rule for every chord. ${got} of ${tot} stars</span></div>
+    <div class="sysworlds">${SYS.map((s,i)=>`<div class="sysworld"><button class="syswn" data-sysw="${s.id}" title="${s.rule.replace(/"/g,'&quot;')}"><b>${i+1}. ${s.name}</b><span class="fine">the rule</span></button>
+      <div class="syslvls">${SYS_LEVELS[s.id].map(l=>`<button class="syslv${l.id===nx.id?' next':''}${sysStars(l.id)?' done':''}" data-sysl="${l.id}" title="${(l.bpm?`With the band, ♩ = ${l.bpm}. `:'No clock. ')}${l.top?'The top note is given. ':''}${VCDATA.sys.best[l.id]?`Best ${VCDATA.sys.best[l.id].toLocaleString()}`:''}"><span>${gigAccHTML(l.name)}</span><em>${starStr(sysStars(l.id))}</em></button>`).join('')}</div></div>`).join('')}</div>
+    <div class="sysbook"><button class="ghost" id="sysBookBtn">Vocabulary book: ${found} of ${VOICINGS.length} named voicings found</button><span class="fine">Play a famous voicing inside a system and it goes in the book.</span></div>`; }
+function sysBook(){ vcStop(); Object.assign(VC,{active:true,mode:'sysbook'}); vcShow(); const F=VCDATA.sys.found;
+  const by={}; VOICINGS.forEach(v=>{ const t=vcIn(v,0), top=vcLab(t,t.notes[t.notes.length-1]); (by[top]=by[top]||[]).push({v,t}); });
+  const order=['1','9','♭9','♯9','3','♭3','11','4','♯11','5','♭5','♯5','♭13','13','6','♭7','7','°7'];
+  $('vcBody').innerHTML=`<div class="sysbookv"><div class="etop"><span class="etitle">Vocabulary book</span><span>${Object.keys(F).length} of ${VOICINGS.length}</span></div>
+    <p class="fine">Filed by the note on top, the way pianists find them: when the melody is the 9, here's what has the 9 on top. A voicing goes in the book when you play it: inside a Threads system, or in the named-voicing lessons below the worlds (the gospel, Mu and slash-chord ones live only there). Found ones play when you tap them.</p>
+    ${Object.keys(by).sort((a,b)=>(order.indexOf(a)+99)%99-(order.indexOf(b)+99)%99).map(top=>`<div class="sec">${gigAccHTML(top)} on top</div><div class="licks">${by[top].map(({v,t})=>F[v.id]?`<button class="lick" data-bk="${v.id}"><span class="ln">${gigAccHTML(vcSym(t))}</span><span class="lt">${gigAccHTML(v.name)}</span><span class="lst">${vcHands(v)}</span></button>`:`<div class="lick locked"><span class="ln">${gigAccHTML(vcSym(t))}</span><span class="lt">?</span></div>`).join('')}</div>`).join('')}
+    <div class="erow"><button class="ghost" id="bkBack">Back</button></div></div>`;
+  $('vcBody').querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>vcPlay(vcIn(VOICE[b.dataset.bk],0)));
+  $('bkBack').onclick=vcToMenu; }

@@ -61,6 +61,16 @@ A jazz piano trainer with two sides:
     chord or a missed ask): three and the band walks off. 💀 finish, 💀💀 one strike at most, 💀💀💀 none.
 - **Weak keys**: Hands and Ears share one profile of how shaky each of the 12 keys is, and both lean
   on your shaky keys within every round (Hands with Smart mix on; Ears scale degrees and chords always).
+- **Voicings: Threads** (the main path): voicings as rules, not shapes to memorize. Six systems, each one way of
+  building any chord: Guide tones (3 and 7), Shell plus colour (9 for the root, 13 for the 5th, 11 for a minor 3rd;
+  altered notes only on dominants), Spread (1–5 low, the character notes up top, nothing muddy below E3), Rootless
+  (A 3 5 7 9, B 7 9 3 5), Triad over bass (which triad is which colour, the J-pop IV over V included) and Fourths
+  (So What, Kenny Barron, 6/9). Each world opens with its rule and examples, then levels in any key: chord types with
+  no clock, progressions with the band (ii–V–I, minor ii–V–i, Royal Road, Just the Two of Us, I–V–vi–IV), and top-line
+  levels where the melody note is given. Graded strictly by the system's layout, and a wrong voicing says why (no 7th,
+  a root in a rootless voicing, ♭9 on a major chord, muddy). Every note becomes a thread into the next chord: a held or
+  stepped voice glows, a leap frays, and the Glide score rewards moving least. The results show the whole weave.
+  Named voicings you play (inside a system or in the old lessons) go in the Vocabulary book, filed by the note on top.
 - **Voicings: Comp Hero** (the game; the cards, drill and Rush stay as Classic): you're the keys player. A real chart from
   Gig plays with bass and drums, and its chords scroll toward a hit line as cards; land a two-hand voicing on each as it
   arrives. Cards ask for a kind of voicing (rootless, a 9/11/13, 5+ notes, over two octaves (cards marked 2 oct+), not your last shape, a named one),
@@ -190,6 +200,7 @@ js/reharm/moves.js    reharm moves as data (edit here to add moves), with source
 js/reharm/session.js  Reharm cards, drill and ear quiz
 js/voicings/library.js  the voicing library (both hands, written in C) and the extra chord types it names
 js/voicings/session.js  Voicings cards, the six-key drill and Rush
+js/voicings/systems.js  Threads: the six voicing systems, strict grading with reasons, the weave, the Vocabulary book
 js/voicings/comphero.js Comp Hero, the Voicings game: a Gig chart, scrolling chord cards, a band meter
 js/transcribe/analyze.js   helper notes (seconds) to a score: beats, top line, chords, key
 js/transcribe/export.js    spelling, MIDI and MusicXML export (one line, or a two-staff part with chords)
