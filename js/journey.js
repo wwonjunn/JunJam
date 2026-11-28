@@ -132,17 +132,18 @@ function journeyHTML(){ jCarry(); const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit
   const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Vary'};
   return `<div class="journey">
     ${nx?`<button class="jhero" id="jNext" title="Clean in 6 keys and 80% of your last 20 attempts makes a step Reliable; come back another day to Keep it">
-      <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}</span>
-      <span class="jh-t"><b>${nx.id}</b> ${gigAccHTML(nx.name)}</span>
-      <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
-      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps Reliable</span></button>`:''}
+      <span class="jh-num">${nx.id}</span>
+      <span class="jh-body"><span class="jh-k">Unit ${CU.n} · ${gigAccHTML(CU.name)}</span><span class="jh-t">${gigAccHTML(nx.name)}</span>
+        <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt}</span>
+        <span class="jticks" aria-label="${done(CU)} of ${CU.steps.length} steps Reliable">${CU.steps.map(s=>`<i class="m${jMarks(s.id)}${s.id===nx.id?' now':''}"></i>`).join('')}</span></span>
+      <span class="jh-cta">Continue<kbd>Enter</kbd></span></button>`:''}
     ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.id} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
     <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=d/x.steps.length, live=x.steps.some(s=>s.go);
-      return `<button class="jpill${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length}${live?'':' · coming soon'}" style="--f:${f}"><span>${x.n}</span></button>`; }).join('')}
+      return `<button class="jrm${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d} of ${x.steps.length} Reliable${live?'':' · coming soon'}" style="--f:${f}">${x.n}</button>`; }).join('')}
       <button class="jall" id="jAll">${jShowSteps?'Hide steps':`Unit ${u} steps`}</button></div>
     ${jShowSteps?`<div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span></div>
       ${U.steps.map(s=>`<button class="jstep${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}" data-jstep="${s.id}" ${s.go?'':'disabled'}><span class="jid">${s.id}</span><span class="jn">${gigAccHTML(s.name)}</span><span class="jf">${s.a?ang[s.a]+' · ':''}${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`).join('')}</div>`:''}
-    <div class="jarc">Arcade</div></div>`; }
+    <div class="jarc"><span>Arcade</span></div></div>`; }
 function journeyBind(){ const el=$('journey'); if(!el) return;
   el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     if(b.id==='jNext'){ const n=jNext(); if(n) jStart(n.id); return; }
