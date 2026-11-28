@@ -99,12 +99,17 @@ function jStart(id){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go;
   JR={step:id,fmt:Object.keys(g)[0],cfg:g[Object.keys(g)[0]],att:[],ended:false};
   if(g.ears){ JR.levels=g.ears.map(x=>typeof x==='string'?arcLv(x):jLv(...x)); arcStart('journey'); return; }
   if(g.drop){ mode='game'; hideOv(); start(); return; }
-  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads); return; }
-  if(g.lines){ linesStart(g.lines); return; }
+  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads); $('modetag').textContent=`Journey ${id}`; return; }
+  if(g.lines){ linesStart(g.lines); $('modetag').textContent=`Journey ${id}`; return; }
   if(g.comp){ chStart(g.comp); return; }
 }
 // a new Journey run for the same step (Again, or a chord on the results)
 function jAgain(){ if(JR) jStart(JR.step); }
+
+// on a results screen: once the step is Reliable, a button straight to the next step (before Again)
+function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!JR||!anchor) return; const n=jMarks(JR.step)>=2?jNext():null; if(!n||n.id===JR.step) return;
+  anchor.insertAdjacentHTML('beforebegin',`<button class="go" id="jGoNext">Next step: ${n.id} ${gigAccHTML(n.name)}</button>`);
+  $('jGoNext').onclick=()=>{ goHome(); jStart(n.id); }; }
 
 /* ---------------- carrying today's progress over (once) ---------------- */
 function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=id=>{ jS(id).cleared=jS(id).cleared||Date.now(); };
@@ -135,3 +140,5 @@ function journeyBind(){ const el=$('journey'); if(!el) return;
     if(b.id==='jNext'){ const n=jNext(); if(n) jStart(n.id); return; }
     if(b.dataset.junit){ jOpenUnit=+b.dataset.junit; renderMenu(); return; }
     if(b.dataset.jstep) jStart(b.dataset.jstep); }; }
+// the home screen was drawn before this file loaded: draw it again now, with the Journey on it
+if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') renderMenu();

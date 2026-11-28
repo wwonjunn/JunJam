@@ -313,7 +313,7 @@ function linesFinish(quit){
     <ul class="lkeys">${rows}</ul>${L.results.length>1+TRANSFER_KEYS?`<p>${L.results.length-1} keys, ${L.results.slice(1).filter(r=>r.clean).length} clean.</p>`:''}<p>+${L.xp} XP.${stars<3&&learned?` Next star: ${stars<2?'four of the five new keys clean.':'all five new keys clean.'}`:''}</p>
     ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">Back to Lines</button>`;
   const rand=L.rand, next=()=>linesRandom(rand);   // a random lick: a chord brings another of the same difficulty
-  $('lAgain').onclick=jline?jAgain:()=>linesStart(L.lick.id,rand); $('lBack').onclick=jline?()=>{ JR=null; linesToMenu(); side='home'; renderMenu(); }:linesToMenu; $('lAgain').focus();
+  if(jline) jNextAfter($('lAgain')); $('lAgain').onclick=jline?jAgain:()=>linesStart(L.lick.id,rand); $('lBack').onclick=jline?()=>{ JR=null; linesToMenu(); side='home'; renderMenu(); }:linesToMenu; $('lAgain').focus();
   if(rand){ $('lAgain').insertAdjacentHTML('beforebegin',`<button class="go" id="lRand">🎲 Another ${LDIFF[rand]}</button>`); $('lAgain').className='ghost'; $('lRand').onclick=next; $('lRand').focus(); $('lResults').querySelector('.fine:last-of-type').textContent=`${anyChord()} for another ${LDIFF[rand]} one.`; }
   L.after=jline?jAgain:rand?next:()=>linesStart(L.lick.id);
   if(!quit&&stars===3) eggTitle($('lResults').querySelector('h2'),EGG_LINES_WIN,1/30);

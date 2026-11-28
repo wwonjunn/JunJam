@@ -1124,3 +1124,4 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .ja{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--brass)}
 .jmk{letter-spacing:2px;color:var(--muted);font-size:12px} .jmk.m1,.jmk.m2,.jmk.m3{color:var(--brass)}
 @media (max-width:560px){ .jstep{grid-template-columns:40px 1fr auto} .jstep .ja,.jstep .jf{display:none} }
+#jGoNext{margin:0 8px 10px 0}

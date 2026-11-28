@@ -133,7 +133,7 @@ $('startBtn').onclick=start;
 $('resumeBtn').onclick=resume;
 $('quitBtn').onclick=()=>{$('pauseOv').hidden=true; gameOver();};
 $('againBtn').onclick=start;
-$('menuBtn').onclick=()=>{hideOv(); clearLane(); $('startOv').hidden=false; document.body.classList.add('menu'); renderMenu();};
+$('menuBtn').onclick=()=>{ if(typeof G!=='undefined'&&G&&G.tier&&G.tier.id==='journey'){ JR=null; side='home'; } hideOv(); clearLane(); $('startOv').hidden=false; document.body.classList.add('menu'); renderMenu();};
 
 document.body.classList.add('menu'); const CIRCLE=[0,7,2,9,4,11,6,1,8,3,10,5];
 let progReturn='startOv';

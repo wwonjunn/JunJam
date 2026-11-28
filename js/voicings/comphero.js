@@ -39,6 +39,7 @@ function chBindPane(P){
 function chStart(id){
   chStop(); synth.init(); drumsInit();
   if(CH_DIFF[CHDATA.diff].devil&&!chDevilOpen()) CHDATA.diff='hard';
+  const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='comp', keepDiff=CHDATA.diff; if(jr) CHDATA.diff='easy';   // a Journey step: Easy (slower, open asks), your own setting kept for the Arcade
   if(id==='random'){ const all=chSongs().filter(s=>!CH.song||s.id!==CH.song.id); id=all[Math.floor(Math.random()*all.length)].id; CH.random=true; } else CH.random=false;
   const song=gigById(id)||chSongs()[0], D=CH_DIFF[CHDATA.diff], bpm=Math.round(Math.min(D.max,song.tempo*D.tempo)), spb=60/bpm;
   const cards=[]; gigTimeline(song).forEach((bar,bi)=>bar.chords.forEach(ch=>{ if(!ch.c) return; const q=Q[ch.c.qid]; if(!q) return;
@@ -50,7 +51,7 @@ function chStart(id){
     if(i>=4&&Math.random()<1/16&&VOICINGS.some(v=>v.qid===k.c.qid)){ k.life=true; k.tag='named'; } });
   Object.assign(CH,{active:true,mode:'run',song,D,bpm,spb,t0,cards,cur:0,meter:0.6,strikes:0,score:0,combo:0,best:0,hits:{perfect:0,good:0,late:0,miss:0},tagsMet:0,named:{},prev:null,prevShape:null,parts:[],pops:[],shake:0});
   CH.tEnd=cards.length?cards[cards.length-1].end:t0;
-  hideOv(); document.body.classList.add('nohud','vcmode'); document.body.classList.remove('menu'); $('voiceStage').hidden=false; $('modetag').textContent='Voicings: Comp Hero';
+  hideOv(); document.body.classList.add('nohud','vcmode'); document.body.classList.remove('menu'); $('voiceStage').hidden=false; $('modetag').textContent='Voicings: Comp Hero'; if(jr){ $('modetag').textContent=`Journey ${JR.step}`; CHDATA.diff=keepDiff; }
   $('vcBody').innerHTML=`<div id="chHead"></div><canvas class="chcv" id="chCv"></canvas><div class="lmsg" id="chMsg"></div><p class="fine">Esc ends the song. Play a little early: a chord counts from when your hands land.</p>`;
   $('staff').innerHTML=staffSVG([],[]); $('verdict').className='verdict'; $('verdict').textContent=`${song.title}, ♩ = ${bpm}`; $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent='';
   kbMarks={}; paintKeys(); chHead();
@@ -211,7 +212,7 @@ function chOver(finished,quit){
     <p class="fine">★ finish the song. ★★ land 85% of the chords. ★★★ 95%, and meet the ask on most of them. Best on ${CH_DIFF[CHDATA.diff].name}: ${Math.max(prev,R.score).toLocaleString()}.</p>
     ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
     <div class="erow"><button class="go" id="chAgain">Again</button><button class="ghost" id="chMenu">Back to Voicings</button></div>`;
-  $('chAgain').onclick=jline?jAgain:()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=jline?()=>{ JR=null; chToMenu(); side='home'; renderMenu(); }:chToMenu;
+  if(jline) jNextAfter($('chAgain')); $('chAgain').onclick=jline?jAgain:()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=jline?()=>{ JR=null; chToMenu(); side='home'; renderMenu(); }:chToMenu;
   kbMarks={}; paintKeys();
   if(finished&&!R.D.devil&&stars===3) eggTitle($('vcBody').querySelector('h2'),EGG_COMP_WIN,1/25); else if(!finished&&!quit) eggTitle($('vcBody').querySelector('h2'),EGG_COMP_LOSE,1/25);
 }

@@ -7,6 +7,9 @@ const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const shuffled=a=>{const r=[...a];for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}return r;};
 const DEG_LABEL={0:'1',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♯4',7:'5',8:'♭6',9:'6',10:'♭7',11:'7'};
+// a scale degree's note spelled from the key's letter: the 5 of F♯ major is C♯, not D♭
+function degSpell(m,T,ans,minor){ const r=defaultRoot(mod12(T),minor), n=parseInt(String(DEG_LABEL[ans]).replace(/[^0-9]/g,''),10);
+  if(!n) return pcName(m,minor); const l=(r.l+n-1)%7; let a=mod12(m-LETTER_PC[l]); if(a>6) a-=12; return Math.abs(a)>1?pcName(m,minor):LETTERS[l]+ACC[a]; }
 const INT_LABEL={1:'m2',2:'M2',3:'m3',4:'M3',5:'P4',6:'Tritone',7:'P5',8:'m6',9:'M6',10:'m7',11:'M7',12:'Octave'};
 const INT_LONG={1:'minor 2nd',2:'major 2nd',3:'minor 3rd',4:'major 3rd',5:'perfect 4th',6:'tritone',7:'perfect 5th',8:'minor 6th',9:'major 6th',10:'minor 7th',11:'major 7th',12:'octave'};
 const QNAME=(id,suf)=>({maj:'major',min:'minor',dim:'diminished',aug:'augmented'})[id]||(Q[id]&&Q[id].row)||suf||Q[id].suf;   // a slash chord by its row: major / 3rd
@@ -110,7 +113,7 @@ const GEN={
         path.forEach((s,i)=>tone(base+s,t+i*0.24,0.26,80,tb,bus)); return t+path.length*0.24+0.2;
       },
       fromMidi:notes=>String(mod12(Math.min(...notes)-T)),
-      reveal:{notes:[m],text:`${pcName(m,minor)} is ${DEG_LABEL[ans]} in ${key}.`}};
+      reveal:{notes:[m],text:`${degSpell(m,T,ans,minor)} is ${DEG_LABEL[ans]} in ${key}.`}};
   },
   interval(p,ctx,force){
     const set=force&&force.options?force.options:p.set, tb=timbreFor(p);

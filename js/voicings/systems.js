@@ -418,7 +418,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
     <div class="erow"><button class="go" id="sysAgain">${jline?'Again':stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
-  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
+  if(jline) jNextAfter($('sysAgain')); $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
   $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
 
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */

@@ -52,7 +52,8 @@ function runStars(){
   if(G.fireLvl<3) return G.fireLvl+2;
   return G.tier.bpm>=180&&G.escapes===0?5:4;
 }
-function checkStars(){
+function checkStars(){ if(G&&G.tier&&G.tier.id==='journey') return;   // a Journey step earns its marks, not this stage's stars
+
   if(G.devil){ const id='d:'+stageN, n=DEVIL_RUN.filter(k=>G.kills>=k).length; if(n>(HSTARS[id]||0)){ HSTARS[id]=n; store.set('hstars',HSTARS); starToast(n,true); } return; }
   const n=runStars(), id=String(stageN);
   if(n>starsOf(id)){ HSTARS[id]=n; store.set('hstars',HSTARS); starToast(n); }
@@ -157,7 +158,7 @@ function renderAhead(){
 const fallTime=()=>BEATS_PER_CHORD*60/G.bpm;
 
 function newGame(){
-  const practice=mode==='practice', tier=tierOf(tierId);
+  const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop', practice=!jr&&mode==='practice', tier=jr?{id:'journey',name:`Journey ${JR.step}`,bpm:80,step:4,cap:1,lives:3,mult:1}:tierOf(tierId);   // a Journey step: its own gentle start
   G={running:false,paused:false,practice,tier,bpm:tier.bpm,cap:practice?1:tier.cap,
      score:0,combo:0,maxCombo:0,wave:1,kills:0,lives:practice?Infinity:tier.lives,enemies:[],queue:[],
      cool:0.3,sinceSpawn:99,prev:null,attempts:0,fails:0,hints:0,best:null,escaped:{},missed:{},times:[],slow:[],
@@ -172,7 +173,7 @@ function clearLane(){ if(typeof G!=='undefined'&&G&&G.enemies) G.enemies=[]; $('
 function start(){
   document.body.classList.remove('earsmode','nohud');
   const tier=tierOf(tierId);
-  if(mode==='game' && !tierUnlocked(tier)) return;
+  if(mode==='game' && !tierUnlocked(tier) && !(typeof JR!=='undefined'&&JR&&JR.fmt==='drop')) return;
   synth.init();
   store.set('stage',stageN); store.set('mode',mode); store.set('tier',tierId);
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.ended) JR={...JR,att:[],ended:false};   // Again on a Journey step: a new run of it
@@ -343,7 +344,7 @@ function updateHud(){
   $('beat').classList.toggle('off',practice);
   $('waveStat').classList.toggle('hide',practice);
   $('lives').classList.toggle('hide',practice);
-  $('modetag').textContent=practice?'Practice':tierOf(G?G.tier.id:tierId).name;
+  $('modetag').textContent=practice?'Practice':G&&G.tier.id==='journey'?G.tier.name:tierOf(G?G.tier.id:tierId).name;
   const t=G?G.tier:tierOf(tierId), lives=G?G.lives:t.lives;
   $('lives').innerHTML=Array.from({length:t.lives},(_,i)=>`<i class="${i<lives?'':'gone'}"></i>`).join('');
 }
@@ -377,10 +378,13 @@ function gameOver(){ clearDraft();
     if(G.srs.graduated.length) weak+=(weak?' ':'')+`Got these down: ${G.srs.graduated.map(nm).join(', ')} (they come back in a day or so to check).`;
     if(again.length) weak+=(weak?' ':'')+`Still learning: ${again.slice(0,6).map(nm).join(', ')}${again.length>6?'…':''}. They'll come back next run.`; }
   if(!G.practice&&G.fireCleared) weak+=(weak?' ':'')+`🔥 chords cleared: ${G.fireCleared}.`;
-  if(!G.practice&&starsOf(stageN)<STAR_MAX) weak+=(weak?' ':'')+`Next star: ${STAR_GOALS[starsOf(stageN)]}`;
+  if(!G.practice&&G.tier.id!=='journey'&&starsOf(stageN)<STAR_MAX) weak+=(weak?' ':'')+`Next star: ${STAR_GOALS[starsOf(stageN)]}`;
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') weak=jrEnd(G.kills<16)+(weak?' '+weak:'');   // a Journey step: what this run did for its marks
   $('weak').textContent=weak;
   if(!G.practice&&!newBest&&G.lives<=0) eggTitle($('overTitle'),EGG_CHORDS_OVER,1/30);
+  const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop';   // a Journey step: Back to the Journey instead of Change stage and Progress
+  $('menuBtn').textContent=jr?'Back to the Journey':'Change stage'; $('progBtn2').hidden=jr;
+  if(jr) jNextAfter($('againBtn')); else if($('jGoNext')) $('jGoNext').remove();
   $('overOv').hidden=false; $('againBtn').focus(); G.overAt=performance.now();
   renderMenu();
 }

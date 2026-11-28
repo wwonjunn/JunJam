@@ -428,7 +428,7 @@ function arcJourneyOver(quit){ const R=ARC, line=jrEnd(quit||R.lives<=0&&R.kills
     <div class="results"><div><b>${R.right}</b>right</div><div><b>${R.misses}</b>missed</div><div><b>${R.score.toLocaleString()}</b>score</div></div>
     <p>${gigAccHTML(line)}</p><p class="arcagain"><b>${anyChord()} to go again.</b></p>
     <div class="erow"><button class="go" id="arcAgain">Again</button><button class="ghost" id="arcJourney">Back to the Journey</button></div>`;
-  $('arcAgain').onclick=jAgain; $('arcJourney').onclick=()=>{ JR=null; arcToMenu(); side='home'; renderMenu(); }; }
+  jNextAfter($('arcAgain')); $('arcAgain').onclick=jAgain; $('arcJourney').onclick=()=>{ JR=null; arcToMenu(); side='home'; renderMenu(); }; }
 function arcPickOver(quit){
   const R=ARC, what=R.pickWhat, lab=id=>what==='int'?INT_LABEL[+id]:DEG_LABEL[+id];
   addXP(R.xp+Math.round(R.score/100)); saveArc(); saveEars();
