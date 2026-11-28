@@ -58,17 +58,17 @@ const SYS_FOURTHS={min11:[{lh:[0,5,10],rh:[3,7]},{lh:[0,7,2],rh:[3,10,5]}],min7:
   sus7:[{lh:[0],rh:[7,0,5,10]}],dom13:[{lh:[0,10],rh:[4,9,2]}],maj9:[{lh:[0],rh:[4,9,2,7]}]};
 
 const SYS=[
-  {id:'guide',name:'Guide tones',short:'3 & 7',rule:'The 3rd and the 7th are the chord: the 3rd says major or minor, the 7th says what it does. Left hand: the root. Right hand: the 3rd and 7th, either way up. A m7♭5 or °7 adds its ♭5, since that note is what makes it diminished.',
+  {id:'guide',name:'Guide tones',short:'3 & 7',why:'Every chord\'s identity is two notes: the 3rd says major or minor, the 7th says what kind of seventh chord it is. The root only says which chord, and the bass plays it anyway. Every other system here is these two notes plus colour.',use:'Left-hand comping under a melody or solo, and sketching any tune\'s changes. In a ii–V–I the 7th of each chord steps down to the 3rd of the next while the other note stays: two notes barely moving is the smooth sound of jazz comping.',rule:'The 3rd and the 7th are the chord: the 3rd says major or minor, the 7th says what it does. Left hand: the root. Right hand: the 3rd and 7th, either way up. A m7♭5 or °7 adds its ♭5, since that note is what makes it diminished.',
     ex:['maj7','min7','dom7','hdim']},
-  {id:'shell',name:'Shell plus colour',short:'Shell',rule:'Left hand: root and 7th (or root and 3rd). Right hand: the other guide tone and one colour. Colours replace notes: the 9 for the root, the 13 for the 5th, the 11 for a minor 3rd. ♭9, ♯9 and ♭13 only on dominants.',
+  {id:'shell',name:'Shell plus colour',short:'Shell',why:'Guide tones sound bare on their own. One colour on top (a 9, 11 or 13) makes them sound like a real jazz chord, and the root in the left hand means it works with no bass player.',use:'Comping and playing tunes solo: the everyday two-hand voicing. Which colour you pick sets the mood: the 9 is warm, the 13 bright, ♭9 and ♭13 tense.',rule:'Left hand: root and 7th (or root and 3rd). Right hand: the other guide tone and one colour. Colours replace notes: the 9 for the root, the 13 for the 5th, the 11 for a minor 3rd. ♭9, ♯9 and ♭13 only on dominants.',
     ex:['maj9','min9','dom13','alt']},
-  {id:'spread',name:'Spread',short:'Spread',rule:'Left hand: root and 5th, the open sound of a pop ballad. Right hand: three of the chord\'s notes close together, always its 3rd (or sus 4th) and its 7th or 6th. Keep the right hand above E3, or the 3rd gets muddy down there.',
+  {id:'spread',name:'Spread',short:'Spread',why:'Root and 5th low, the chord\'s character notes up high: the full, open sound of a pop or J-pop ballad, without the mud of thirds down low.',use:'Accompanying a singer or playing pop and J-pop songs: big, clear chords that fill the piano.',rule:'Left hand: root and 5th, the open sound of a pop ballad. Right hand: three of the chord\'s notes close together, always its 3rd (or sus 4th) and its 7th or 6th. Keep the right hand above E3, or the 3rd gets muddy down there.',
     ex:['sus4','add9','maj7','min7']},
-  {id:'rootless',name:'Rootless',short:'Rootless',rule:'For when there\'s a bass player: no root at all. A is 3 5 7 9, B is 7 9 3 5 (a 13 for the 5th on a dominant). One hand, between A2 and D4. With no bass player, put the root alone in the left hand and the four notes in the right. A ii–V–I goes A, B, A (or B, A, B): each voice barely moves.',
+  {id:'rootless',name:'Rootless',short:'Rootless',why:'With a bass player on the root, your hand is free for the colours. Four notes in one hand, and A and B forms let each voice move by a step at most through a ii–V–I.',use:'Comping in a band, or left hand under your own right-hand solo. It\'s the Bill Evans sound and the standard jazz left hand.',rule:'For when there\'s a bass player: no root at all. A is 3 5 7 9, B is 7 9 3 5 (a 13 for the 5th on a dominant). One hand, between A2 and D4. With no bass player, put the root alone in the left hand and the four notes in the right. A ii–V–I goes A, B, A (or B, A, B): each voice barely moves.',
     ex:['maj9','min9','dom13','hdim']},
-  {id:'upper',name:'Triad over bass',short:'Triads',rule:'A triad over the root (or over root and 7th). Which triad you pick is the colour: V over a maj7 is the 9, ♭VII over a minor is the 11, II over a 7 is the ♯11, ♭VI over a 7 is altered. The J-pop IV over V is the same idea.',
+  {id:'upper',name:'Triad over bass',short:'Triads',why:'A plain triad on top of a chord brings its colours for free: the triad you choose is the colour. Easy for the hand, rich in sound.',use:'Big modern sounds with almost no effort: neo-soul and J-pop major 9ths, IV over V, and altered dominants that sound expert.',rule:'A triad over the root (or over root and 7th). Which triad you pick is the colour: V over a maj7 is the 9, ♭VII over a minor is the 11, II over a 7 is the ♯11, ♭VI over a 7 is altered. The J-pop IV over V is the same idea.',
     ex:['maj9','min11','d13s11','sus9']},
-  {id:'fourths',name:'Fourths',short:'4ths',rule:'Stack 4ths. So What is root, 4th, ♭7 in the left hand and ♭3, 5 on top. 6/9 is 3 6 9 5 in 4ths, a sus is 5 1 4 ♭7. Open and modern, with no strong pull.',
+  {id:'fourths',name:'Fourths',short:'4ths',why:'Stacked 4ths don\'t lean towards major or minor, so they sound open and modern.',use:'Modal tunes (So What, Impressions), sus chords, and whenever stacked 3rds sound too sweet.',rule:'Stack 4ths. So What is root, 4th, ♭7 in the left hand and ♭3, 5 on top. 6/9 is 3 6 9 5 in 4ths, a sus is 5 1 4 ♭7. Open and modern, with no strong pull.',
     ex:['min11','six9','sus9','dom13']},
 ];
 const SYSB=Object.fromEntries(SYS.map(s=>[s.id,s]));
@@ -91,34 +91,34 @@ const SYS_PROGS={
    chord lasts a bar; map: chord types the level swaps in (a ii–V–I with colours); top: the melody is given. */
 const L=(id,name,o)=>({id,name,...o});
 const SYS_LEVELS={
-  guide:[L('g1','maj7, m7 and 7',{types:['maj7','min7','dom7'],n:12}),
-    L('g2','ii–V–I',{prog:'iiVI',n:12,bpm:76}),
-    L('g3','m7♭5, °7, 6 and sus',{types:['hdim','dim7','six','sus7','min7','dom7'],n:14}),
-    L('g4','Minor ii–V–i and the Royal Road',{prog:['miniiVi','royal'],n:14,bpm:76,map:{alt:'dom7'}}),
-    L('g5','Top line',{prog:['iiVI','rhythm'],n:12,bpm:72,top:true})],
-  shell:[L('s1','The 9: maj9, m9, 9',{types:['maj9','min9','dom9'],n:12}),
-    L('s2','The 13 and the 11',{types:['dom13','min11','six9','maj7','min7'],n:14}),
-    L('s3','ii–V–I with colours',{prog:'iiVI',n:12,bpm:76,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
-    L('s4','Altered: ♭9, ♯9, ♭13',{types:['d7b9','d7s9','d7b13','alt','hdim'],n:14}),
-    L('s5','Minor ii–V–i',{prog:'miniiVi',n:12,bpm:72}),
-    L('s6','Top line',{prog:['iiVI','two'],n:12,bpm:72,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
-  spread:[L('p1','Triads and sus',{types:['maj','min','sus4','sus2'],n:12}),
-    L('p2','add9, maj7 and 6',{types:['add9','madd9','maj7','six','min7'],n:14}),
-    L('p3','I–V–vi–IV',{prog:'pop',n:12,bpm:80}),
-    L('p4','The Royal Road, J-pop colours',{prog:['jpop','royal'],n:14,bpm:78}),
-    L('p5','Top line',{prog:['pop','jpop'],n:12,bpm:76,top:true})],
-  rootless:[L('r1','A and B: maj9, m9, 13',{types:['maj9','min9','dom13'],n:12}),
-    L('r2','ii–V–I: A, B, A',{prog:'iiVI',n:12,bpm:80,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
-    L('r3','m7♭5, alt and 6/9',{types:['hdim','alt','six9','min6'],n:12}),
-    L('r4','Minor ii–V–i',{prog:'miniiVi',n:12,bpm:76}),
-    L('r5','Top line',{prog:['iiVI','rhythm'],n:12,bpm:76,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
-  upper:[L('u1','Major and minor colours',{types:['maj9','maj7','six','min7','min11'],n:12}),
-    L('u2','Dominant colours',{types:['d13s11','d13b9','alt','d7s9'],n:12}),
-    L('u3','sus: the J-pop IV over V',{types:['sus9','min11','maj9','hdim'],n:12}),
-    L('u4','ii–V–I in triads',{prog:['iiVI','miniiVi'],n:12,bpm:72,map:{min7:'min11',dom7:'d13b9',maj7:'maj9'}})],
-  fourths:[L('f1','So What',{types:['min11'],n:10}),
-    L('f2','6/9, sus and 13',{types:['six9','sus9','dom13','min11'],n:12}),
-    L('f3','Modal',{prog:'modal',n:12,bpm:84})],
+  guide:[L('g1','maj7, m7 and 7',{goal:'Find the 3rd and 7th of any maj7, m7 or 7 instantly, in any key.',types:['maj7','min7','dom7'],n:12}),
+    L('g2','ii–V–I',{goal:'Hear the 7th fall to the next 3rd: keep the threads gold, two notes barely moving.',prog:'iiVI',n:12,bpm:76}),
+    L('g3','m7♭5, °7, 6 and sus',{goal:'The same skeleton on the other chords: m7♭5 and °7 add their ♭5, a 6 has the 6 for the 7th, a sus the 4th for the 3rd.',types:['hdim','dim7','six','sus7','min7','dom7'],n:14}),
+    L('g4','Minor ii–V–i and the Royal Road',{goal:'The same smooth guide tones through the minor ii–V–i and the J-pop Royal Road.',prog:['miniiVi','royal'],n:14,bpm:76,map:{alt:'dom7'}}),
+    L('g5','Top line',{goal:'The melody note is given: choose 3 or 7 on top so your top line follows it.',prog:['iiVI','rhythm'],n:12,bpm:72,top:true})],
+  shell:[L('s1','The 9: maj9, m9, 9',{goal:'Add the 9 to every chord: the first colour, warm and safe.',types:['maj9','min9','dom9'],n:12}),
+    L('s2','The 13 and the 11',{goal:'The 13 on a 7 and the 11 on a minor: brighter colours, same shell.',types:['dom13','min11','six9','maj7','min7'],n:14}),
+    L('s3','ii–V–I with colours',{goal:'A coloured ii–V–I with the band: shells plus colour, moving smoothly.',prog:'iiVI',n:12,bpm:76,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
+    L('s4','Altered: ♭9, ♯9, ♭13',{goal:'The tense colours, only on dominants: ♭9, ♯9 and ♭13.',types:['d7b9','d7s9','d7b13','alt','hdim'],n:14}),
+    L('s5','Minor ii–V–i',{goal:'Minor ii–V–i: m7♭5, altered V, minor i.',prog:'miniiVi',n:12,bpm:72}),
+    L('s6','Top line',{goal:'Voice from the melody down: the top note is given, pick the colour that puts it on top.',prog:['iiVI','two'],n:12,bpm:72,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
+  spread:[L('p1','Triads and sus',{goal:'Root and 5th low, the triad up high: the open ballad sound.',types:['maj','min','sus4','sus2'],n:12}),
+    L('p2','add9, maj7 and 6',{goal:'The same spread with pop colours: add9, maj7, 6.',types:['add9','madd9','maj7','six','min7'],n:14}),
+    L('p3','I–V–vi–IV',{goal:'I–V–vi–IV, the most-played progression in pop, spread and smooth.',prog:'pop',n:12,bpm:80}),
+    L('p4','The Royal Road, J-pop colours',{goal:'J-pop colours through the Royal Road.',prog:['jpop','royal'],n:14,bpm:78}),
+    L('p5','Top line',{goal:'Keep the top note on the given melody while the chords move.',prog:['pop','jpop'],n:12,bpm:76,top:true})],
+  rootless:[L('r1','A and B: maj9, m9, 13',{goal:'Learn A (3 5 7 9) and B (7 9 3 5) on maj9, m9 and 13.',types:['maj9','min9','dom13'],n:12}),
+    L('r2','ii–V–I: A, B, A',{goal:'ii A, V B, I A: each voice moves a step at most. Watch the threads.',prog:'iiVI',n:12,bpm:80,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}}),
+    L('r3','m7♭5, alt and 6/9',{goal:'The same idea on m7♭5, altered and 6/9 chords.',types:['hdim','alt','six9','min6'],n:12}),
+    L('r4','Minor ii–V–i',{goal:'Rootless through the minor ii–V–i.',prog:'miniiVi',n:12,bpm:76}),
+    L('r5','Top line',{goal:'Top note given: choose A or B so it lands on top.',prog:['iiVI','rhythm'],n:12,bpm:76,top:true,map:{min7:'min9',dom7:'dom13',maj7:'maj9'}})],
+  upper:[L('u1','Major and minor colours',{goal:'Which triad gives which colour on major and minor chords.',types:['maj9','maj7','six','min7','min11'],n:12}),
+    L('u2','Dominant colours',{goal:'Triads that make a dominant sing: II for ♯11, VI for 13♭9, ♭VI for altered.',types:['d13s11','d13b9','alt','d7s9'],n:12}),
+    L('u3','sus: the J-pop IV over V',{goal:'♭VII over a sus: the J-pop IV over V sound.',types:['sus9','min11','maj9','hdim'],n:12}),
+    L('u4','ii–V–I in triads',{goal:'A whole ii–V–I with triads over the bass.',prog:['iiVI','miniiVi'],n:12,bpm:72,map:{min7:'min11',dom7:'d13b9',maj7:'maj9'}})],
+  fourths:[L('f1','So What',{goal:'So What: three 4ths and a 3rd, the modal sound.',types:['min11'],n:10}),
+    L('f2','6/9, sus and 13',{goal:'4ths on 6/9, sus and 13 chords.',types:['six9','sus9','dom13','min11'],n:12}),
+    L('f3','Modal',{goal:'A modal vamp in 4ths with the band.',prog:'modal',n:12,bpm:84})],
 };
 const SYS_LEVEL=Object.fromEntries(Object.values(SYS_LEVELS).flat().map(l=>[l.id,l]));
 const sysWorldOf=lid=>SYS.find(s=>SYS_LEVELS[s.id].some(l=>l.id===lid));
@@ -172,7 +172,9 @@ function sysIntro(wid,then){ vcStop(); const w=SYSB[wid]; Object.assign(VC,{acti
   const exs=w.ex.map(qid=>{ const f=sysForms(wid,qid)[0]; if(!f) return null; const r=sysRealize(f,0); return sysT(r.lh,r.rh,0,qid); }).filter(Boolean);
   VC.exs=exs;
   $('vcBody').innerHTML=`<div class="sysintro"><div class="etop"><span class="etitle">${w.name}</span><span class="fine">a system: one rule, every chord</span></div>
-    <p class="sysrule">${gigAccHTML(w.rule)}</p>
+    <p class="syswhy"><b>Why:</b> ${gigAccHTML(w.why)}</p>
+    <p class="sysrule"><b>The rule:</b> ${gigAccHTML(w.rule)}</p>
+    <p class="syswhy"><b>You'll use it for:</b> ${gigAccHTML(w.use)}</p>
     <div class="sysexs">${exs.map((t,i)=>`<button class="sysex" data-ex="${i}"><b>${gigAccHTML(vcSym(t))}</b>${vcDiagram(t)}<span class="fine">L ${t.lh.map(m=>gigAccHTML(vcLab(t,m))).join(' ')} · R ${t.rh.map(m=>gigAccHTML(vcLab(t,m))).join(' ')||'–'}</span></button>`).join('')}</div>
     <p class="fine">Tap one to hear it, or play it (in C): each one you play lights up, and playing all four starts the level. Enter starts it too. The levels then ask for any chord, in any key, with this rule.</p><div class="lmsg" id="sysMsg"></div>
     <div class="erow"><button class="go" id="sysGo">${then?'Start the first level':'Back'}</button><button class="ghost" id="sysBack">Back</button></div></div>`;
@@ -207,7 +209,7 @@ function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWo
   vcShow(); sysRound(); if(lv.bpm) sysBand(); }
 const sysCur=()=>VC.deck[VC.i];
 function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
-  const c=sysCur(); if(c&&c.show){ sysShow(); R.shown=false; sysMsg('Warm-up: copy it. Next time it\'s from memory.',''); } }
+  const c=sysCur(); if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
    chords later, in another key. A progression: the whole progression again, in the same key, at the end. And the
    chord type is marked weak, so it comes up more in later runs until you play it clean. */
@@ -298,11 +300,11 @@ function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid)
   const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
   $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Thread <b>${R.combo}</b></span><span class="lives">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
-    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}${c.pass?', again: smoother':''}</em>`:''}${c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">The rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}${c.pass?', again: smoother':''}</em>`:''}${c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
-    <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':''}</div>
+    <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
 `;
-  $('sysRule').onclick=()=>sysMsg(w.rule,''); $('sysHint').onclick=sysShow; $('sysEnd').onclick=()=>sysEnd(true);
+  $('sysRule').onclick=()=>sysMsg(`Goal: ${R.lv.goal||''} ${w.rule}`,''); $('sysHint').onclick=sysShow; $('sysEnd').onclick=()=>sysEnd(true);
   $('verdict').className='verdict'; $('verdict').textContent=vcSym(t); $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent=''; }
 
 function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.bandT); clearTimeout(R.timer); if(R.band) killBus(R.band); R.band=null; clearDraft();
@@ -324,8 +326,8 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */
 function sysPaneHTML(){ const nx=sysNextLevel(), tot=Object.keys(SYS_LEVEL).length*3, got=Object.values(VCDATA.sys.stars).reduce((a,b)=>a+b,0), found=Object.keys(VCDATA.sys.found).length;
   return `<div class="sec">Threads <span class="fine">six systems, each one rule for every chord. ${got} of ${tot} stars</span></div>
-    <div class="sysworlds">${SYS.map((s,i)=>`<div class="sysworld"><button class="syswn" data-sysw="${s.id}" title="${s.rule.replace(/"/g,'&quot;')}"><b>${i+1}. ${s.name}</b><span class="fine">the rule</span></button>
-      <div class="syslvls">${SYS_LEVELS[s.id].map(l=>`<button class="syslv${l.id===nx.id?' next':''}${sysStars(l.id)?' done':''}" data-sysl="${l.id}" title="${(l.bpm?`With the band, ♩ = ${l.bpm}. `:'No clock. ')}${l.top?'The top note is given. ':''}${VCDATA.sys.best[l.id]?`Best ${VCDATA.sys.best[l.id].toLocaleString()}`:''}"><span>${gigAccHTML(l.name)}</span><em>${starStr(sysStars(l.id))}</em></button>`).join('')}</div></div>`).join('')}</div>
+    <div class="sysworlds">${SYS.map((s,i)=>`<div class="sysworld"><button class="syswn" data-sysw="${s.id}" title="${s.why.replace(/"/g,'&quot;')}"><b>${i+1}. ${s.name}</b><span class="fine">what it's for</span></button>
+      <div class="syslvls">${SYS_LEVELS[s.id].map(l=>`<button class="syslv${l.id===nx.id?' next':''}${sysStars(l.id)?' done':''}" data-sysl="${l.id}" title="${(l.goal||'').replace(/"/g,'&quot;')} ${(l.bpm?`With the band, ♩ = ${l.bpm}. `:'No clock. ')}${l.top?'The top note is given. ':''}${VCDATA.sys.best[l.id]?`Best ${VCDATA.sys.best[l.id].toLocaleString()}`:''}"><span>${gigAccHTML(l.name)}</span><em>${starStr(sysStars(l.id))}</em></button>`).join('')}</div></div>`).join('')}</div>
     <div class="sysbook"><button class="ghost" id="sysBookBtn">Vocabulary book: ${found} of ${VOICINGS.length} named voicings found</button><span class="fine">Play a famous voicing inside a system and it goes in the book.</span></div>`; }
 function sysBook(){ vcStop(); Object.assign(VC,{active:true,mode:'sysbook'}); vcShow(); const F=VCDATA.sys.found;
   const by={}; VOICINGS.forEach(v=>{ const t=vcIn(v,0), top=vcLab(t,t.notes[t.notes.length-1]); (by[top]=by[top]||[]).push({v,t}); });
