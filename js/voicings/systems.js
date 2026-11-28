@@ -196,18 +196,21 @@ function sysIntroNotes(notes){ const P=[...new Set(notes)].sort((a,b)=>a-b);
   if(VC.exs.length&&$('vcBody').querySelectorAll('.sysex.hit').length===VC.exs.length&&!VC.introDone){ VC.introDone=true; sysMsg('All four. Starting…','ok'); setTimeout(()=>{ if(VC.mode==='sysintro') $('sysGo').click(); },1200); } }
 
 // the chords of a run: types in fresh keys, or a progression in a new key each time round
-/* The chords of a run. Chord types: first a warm-up, blocked (each type twice in a row, in C with the voicing shown,
-   then in F from memory), then mixed, with the types you've struggled with before coming up more. A progression is
-   played twice in one key (the second time you can smooth the voice leading), then in a new key. */
+/* The chords of a run, in a random order every time so nothing can be learnt by sequence. Chord types: a warm-up,
+   blocked (each type twice in a row: shown in one key, then from memory in another), then mixed, with the types
+   you've struggled with before coming up more. Progressions: watch one in a random key, play it back from memory,
+   then random progressions in random keys (no key twice until all twelve have come up), then the band. */
 const sysWeakKey=(wid,qid)=>wid+':'+qid;
 function sysDeck(lv,wid){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.weak||{};
   const add=(qid,rpc,extra={})=>{ qid=(lv.map&&lv.map[qid])||qid; let fs=sysForms(wid,qid); if(!fs.length){ const fb={min9:'min7',dom13:'dom7',maj9:'maj7',alt:'dom7',d13b9:'dom7',min11:'min7',add9:'maj',sus4:'maj'}[qid]; if(fb){ qid=fb; fs=sysForms(wid,qid); } }
     if(fs.length) out.push({qid,rpc,sys:wid,forms:fs,...extra}); };
-  if(lv.prog){ const ps=[].concat(lv.prog), CYC=[0,5,10,3,8,1,6,11,4,9,2,7]; let ki=0, pid=0;   // C, F, B♭, E♭…: round the cycle of 4ths, the way it's practised
+  if(lv.prog){ const ps=[].concat(lv.prog); let pid=0;   // everything random: the keys (no key twice until all twelve have come up) and which progression
+    const keys=shuffled([...Array(12).keys()]), nextKey=()=>{ if(!keys.length) keys.push(...shuffled([...Array(12).keys()])); return keys.pop(); }, prog=()=>SYS_PROGS[ps[Math.floor(Math.random()*ps.length)]];
     const pass=(p,k,extra)=>{ pid++; p.ch.forEach(([d,qid],j)=>add(qid,mod12(k+d),{key:k,prog:p.name,pid,j,...extra})); };
-    pass(SYS_PROGS[ps[0]],0,{phase:'watch',warm:1,watch:1});
-    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=0; while(n<(ph==='band'?8:12)){ const p=SYS_PROGS[ps[ki%ps.length]]; pass(p,CYC[ki%12],{phase:ph}); n+=p.ch.length; ki++; } } }
-  else { lv.types.forEach(qid=>{ add(qid,0,{warm:1,show:1}); add(qid,5,{warm:1}); });
+    const p0=prog(), k0=nextKey(); pass(p0,k0,{phase:'watch',warm:1,watch:1});
+    pass(p0,k0,{phase:'free',mem:1});   // the one repeat on purpose: what you just watched, now from memory
+    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=ph==='free'?p0.ch.length:0; while(n<(ph==='band'?8:12)){ const p=prog(); pass(p,nextKey(),{phase:ph}); n+=p.ch.length; } } }
+  else { shuffled(lv.types).forEach(qid=>{ const k=keyOf(); add(qid,k,{warm:1,show:1}); add(qid,mod12(k+[2,3,4,5,7,8,9,10][Math.floor(Math.random()*8)]),{warm:1}); });   // warm-up: each type shown in one key, then from memory in another, in a random order
     const w=lv.types.map(q=>1+Math.min(4,weak[sysWeakKey(wid,(lv.map&&lv.map[q])||q)]||0)); let last=-1, n=0;
     while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); n++; } }
   return out; }
@@ -229,7 +232,7 @@ function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.
     vcHintKeys(t); vcStaff(t); setTimeout(()=>{ if(VC.mode==='sys'&&sysCur()===c&&!VC.solved) vcPlay(t); },250);
     const say=ns=>ns.map(m=>`${vcSpell(t,m).name} (${vcLab(t,m)})`).join(' ');
     sysMsg(pv?`Watch, then copy the lit keys. ${sysMoveText(c,pv.notes,r.P)}`:`Watch, then copy the lit keys. Left hand ${say(t.lh)}${t.rh.length?`, right hand ${say(t.rh)}`:''}. Then each chord moves as little as it can.`,''); return; }
-  if(c&&c.phase==='free'&&c.j===0&&c.key===0&&sysCur()===R.deck.find(x=>x.phase==='free')) sysMsg('Your turn: the same in C from memory, then round the keys. Hold what you can, slide the rest. No clock.','');
+  if(c&&c.mem&&c.j===0) sysMsg('Your turn: the same again from memory, then other keys. Hold what you can, slide the rest. No clock.','');
   if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
    chords later, in another key. A progression: the whole progression again, in the same key, at the end. And the
