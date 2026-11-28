@@ -42,20 +42,24 @@ async function initMIDI(){
   if(!navigator.requestMIDIAccess){el.textContent='No Web MIDI here. Try Chrome or Edge.';el.className='midi bad';noMidi(true);return;}
   try{
     const acc=await navigator.requestMIDIAccess({sysex:false});
-    const bind=()=>{
+    /* Only connected keyboards count. One that drops out (a USB hiccup, the Mac waking) gets two seconds to come back
+       before Jun Jam switches to computer keys, so a blip doesn't flip the mode. */
+    let lost=null;
+    const bind=first=>{
       const names=[];
-      acc.inputs.forEach(inp=>{inp.onmidimessage=onMsg; names.push(inp.name);});
-      if(names.length){el.textContent=names[0].replace(/\s*MIDI.*$/i,'')+(names.length>1?` +${names.length-1}`:'');el.className='midi on';}
-      else {el.className='midi';}
-      noMidi(!names.length);
+      acc.inputs.forEach(inp=>{ if(inp.state==='disconnected') return; inp.onmidimessage=onMsg; names.push(inp.name); });
+      if(names.length){ clearTimeout(lost); lost=null; el.textContent=names[0].replace(/\s*MIDI.*$/i,'')+(names.length>1?` +${names.length-1}`:''); el.className='midi on'; noMidi(false); return; }
+      if(first===true){ el.className='midi'; noMidi(true); return; }
+      if(!lost) lost=setTimeout(()=>{ lost=null; let any=false; acc.inputs.forEach(i=>{ if(i.state!=='disconnected') any=true; }); if(!any){ el.className='midi'; noMidi(true); } else bind(); },2000);
     };
-    bind(); acc.onstatechange=bind;
+    bind(true); acc.onstatechange=()=>bind();
   }catch(e){
     el.className='midi bad'; MIDI_BLOCKED=true; noMidi(true);
   }
 }
 function onMsg(e){
   const [st,d1,d2]=e.data, cmd=st&0xf0;
+  if(cmd===0x90&&d2>0&&(qForce||MIDI_MISSING)){ qForce=false; MIDI_MISSING=false; qApply(); }   // playing the MIDI keyboard puts it back in charge
   if(cmd===0x90 && d2>0) noteOn(d1,d2);
   else if(cmd===0x80 || (cmd===0x90 && d2===0)) noteOff(d1);
 }
@@ -65,7 +69,7 @@ let qOct=60;
    the letters play notes and are shown on the keys, the keyboard zooms to two big octaves you can click, and anything that
    wants one note (Lines, Ears) takes it as you press it. A chord is picked with the letters or clicks, then Enter.
    Results screens that say "play any chord" take Enter. */
-let MIDI_MISSING=false, MIDI_BLOCKED=false, qForce=!!store.get('qkeys',false);
+let MIDI_MISSING=false, MIDI_BLOCKED=false, qForce=false;   // switched on from the chip for this visit only: next time, a plugged-in keyboard is in charge again
 const qKeys=()=>document.body.classList.contains('nomidi');
 const anyChord=()=>qKeys()?'Press Enter':'Play any chord';
 function noMidi(on){ MIDI_MISSING=on; qApply(); }
@@ -76,7 +80,7 @@ function qApply(){
   else if(el.className.includes('on')){ el.textContent=el.textContent.replace(/ · computer keys$/,'')+(qForce?' · computer keys':''); el.title=qForce?'Click to play with your MIDI keyboard again':'Click to play with computer keys instead'; }
   if(kbZoom!==on){ kbZoom=on; buildKeyboard(); } else paintQwerty();
 }
-$('midi').addEventListener('click',()=>{ if(MIDI_MISSING) return; qForce=!qForce; store.set('qkeys',qForce); qApply(); });
+$('midi').addEventListener('click',()=>{ if(MIDI_MISSING) return; qForce=!qForce; qApply(); });
 // Enter on a results screen: what "play any chord" would do there
 function qGoAgain(){ if(typeof LINES!=='undefined'&&LINES.after&&!LINES.active){ const f=LINES.after; LINES.after=null; f(); return true; }
   const b=['arcAgain','lRand','lMore','lAgain','eAgain'].map($).find(b=>b&&b.offsetParent); if(b){ b.click(); return true; } return false; }
