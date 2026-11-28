@@ -53,7 +53,7 @@ const planCopyOf=(r,name)=>({id:'r'+Date.now()+Math.floor(Math.random()*1000),na
 // what a block can point at, per mode: [value, label]
 function planTargets(mode){
   if(mode==='hands') return [['next','Next step on your path'],['','Where you left off'],...STAGES.map(s=>[String(s.n),s.boss?s.t:s.chapter?s.t:`Stage ${s.n}: ${s.t}`]),...PROGS.map(p=>['p:'+p.id,p.short])];
-  if(mode==='voicings') return [['next','Next chord on the path'],['rush','Rush (chords you’ve learned)'],['comp','Comp Hero'],['','The page'],...VCHAPTERS.map((c,i)=>[c.id,`Chapter ${i+1}: ${c.name}`])];
+  if(mode==='voicings') return [['next','Next Threads level'],['rush','Rush (chords you’ve learned)'],['comp','Comp Hero'],['','The page'],...VCHAPTERS.map((c,i)=>[c.id,`Chapter ${i+1}: ${c.name}`])];
   if(mode==='lines') return [['daily',"Today's practice"],['week','Line of the week'],['rand1','Random Easy lick'],['rand2','Random Medium lick'],['rand3','Random Hard lick'],['','The page']];
   if(mode==='ears') return [['daily','Daily wave'],['next','Next step on the path'],...ARC_PATH.map(w=>[w,arcWorld(w).name]),['','The page']];
   return [['','']];
@@ -77,7 +77,7 @@ function planOpenBlock(){
   if(b.mode==='free'){ side='plan'; renderMenu(); return; }
   if(b.mode==='gig'){ gigOpen(); return; }
   if(b.mode==='hands'&&t){ const id=t==='next'?nextUp():t; if(id){ stageN=/^\d+$/.test(id)?+id:id; store.set('stage',stageN); } }
-  if(b.mode==='voicings'&&t){ if(t==='next'){ vcTypeOpen(vcNextType()); return; } if(t==='rush'){ VCDATA.pool='learned'; vcRushStart(); return; } if(t==='comp'){ side='voicings'; renderMenu(); const c=document.querySelector('#voicingsPane .chcard'); if(c) c.scrollIntoView({block:'center'}); return; } const ch=VCHAPTERS.find(c=>c.id===t); if(ch){ vcShowType(ch.types.find(q=>!vtStars(q))||ch.types[0]); return; } side='voicings'; renderMenu(); return; }
+  if(b.mode==='voicings'&&t){ if(t==='next'){ sysLevelOpen(sysNextLevel().id); return; } if(t==='rush'){ VCDATA.pool='learned'; vcRushStart(); return; } if(t==='comp'){ side='voicings'; renderMenu(); const c=document.querySelector('#voicingsPane .chcard'); if(c) c.scrollIntoView({block:'center'}); return; } const ch=VCHAPTERS.find(c=>c.id===t); if(ch){ vcShowType(ch.types.find(q=>!vtStars(q))||ch.types[0]); return; } side='voicings'; renderMenu(); return; }
   if(b.mode==='lines'){ LINES.over=null; if(t==='daily'||t==='week'){ lpStart(t); return; } if(t.startsWith('rand')){ linesRandom(+t.slice(4)); return; } }
   if(b.mode==='ears'&&t){ if(t==='next'){ const n=earsPathNext(); arcStart(n.w,Math.min(n.i,arcFrontier(n.w))); } else arcStart(t); return; }
   side=b.mode; renderMenu(); $('startOv').scrollTop=0;

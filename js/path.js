@@ -59,7 +59,7 @@ function pathChapsHTML(chaps,nx,sel,max=STAR_MAX){ let i=0;
 // the home cards: what's next in each mode
 function modeNextText(id){
   if(id==='hands'){ const n=nextUp(); return n?`Next: ${pathName(n)}`:''; }
-  if(id==='voicings') return `Next: ${vcTypeName(vcNextType())}`;
+  if(id==='voicings'){ const l=sysNextLevel(), w=sysWorldOf(l.id); return `Next: ${w.name}, ${l.name}`; }
   if(id==='ears'){ const n=earsPathNext(), l=arcRungs(n.w)[n.i]; return `Next: ${arcWorld(n.w).name}, ${l?l.name:''}`; }
   if(id==='lines'){ const d=[1,2,3].find(d=>linesStarred(d)<LINES_GATE)||3; return `Next: ${LDIFF[d]} licks`; }
   if(id==='reharm'){ const m=[...REHARM_MOVES].sort((a,b)=>a.tier-b.tier).find(m=>!RHDATA.stars[m.id]); return m?`Next: ${m.name}`:''; }

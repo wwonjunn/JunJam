@@ -153,7 +153,7 @@ function vcGrade(t,notes){
 }
 function vcMark(t,res){ kbMarks={}; const pcs=new Set(t.notes.map(mod12)); res.P.forEach(m=>kbMarks[m]=pcs.has(mod12(m))?(res.ok?'k-chord':'k-tension'):'k-wrong'); paintKeys(); }
 function vcHintKeys(t){ kbMarks={}; t.notes.forEach(m=>kbMarks[m]='k-hint'); paintKeys(); }
-function vcRelease(){ if(VC.active) VC.tried=false; }   // all keys up: the next try is a new attempt
+function vcRelease(){ if(VC.active){ if(VC.mode==='sys') sysReleased(); VC.tried=false; } }   // all keys up: the next try is a new attempt
 
 /* ---------------- a chord type: every way to play it, then its lesson ---------------- */
 function vcTypeOpen(q){
@@ -396,6 +396,7 @@ function vcKey(e){
     if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):vcToMenu(); return true; }
     if((e.key==='h'||e.key==='H')&&R.mode==='sys'){ sysShow(); return true; }
     if((e.key==='r'||e.key==='R')&&R.mode==='sys'){ const c=sysCur(); if(c){ const f=c.forms[0], r=sysRealize(f,c.rpc); vcPlay(sysT(r.lh,r.rh,c.rpc,c.qid)); } return true; }
+    if(e.key==='Enter'&&R.mode==='sysintro'){ e.preventDefault(); $('sysGo').click(); return true; }
     if(e.key==='Enter'&&R.mode==='sysdone'&&R.after){ e.preventDefault(); const f=R.after; R.after=null; f(); return true; }
     return false; }
   if(e.key==='Escape'){ R.mode==='rush'?vcRushOver():R.mode==='drill'&&R.results.length?vcFinish(true):vcToMenu(); return true; }
