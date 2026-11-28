@@ -1094,3 +1094,5 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 @media (prefers-reduced-motion:reduce){ .weave.wrong,.weave.snap{animation:none} }
 .syswhy{font-size:15px;line-height:1.5;max-width:720px;color:var(--ink)}
 .sysintro .sysrule b,.sysintro .syswhy b{color:var(--brass)}
+.sysask em.syscue{color:var(--ink);border-color:color-mix(in srgb,var(--brass) 50%,transparent)}
+.sysfum{display:block;margin:3px 0 0 10px;font-size:14px}

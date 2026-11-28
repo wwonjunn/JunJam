@@ -140,6 +140,13 @@ function sysMatchForm(P,f,rpc){ const seq=[...f.lh,...f.rh].map(x=>mod12(rpc+x))
   for(let i=0;i<P.length;i++){ if(mod12(P[i])!==seq[i]) return false; if(i===0||i===f.lh.length) continue; const d=P[i]-P[i-1]; if(seq[i]===seq[i-1]?d!==12:(d<=0||d>=12)) return false; }
   if(f.lh.length&&f.rh.length&&P[f.lh.length]<=P[f.lh.length-1]) return false;
   return true; }
+/* Where a note sits from the root, the way pianists find guide tones without spelling the chord */
+const SYS_FIND={1:'a half step above the root',2:'a whole step above the root',3:'a minor 3rd up (3 half steps)',4:'a major 3rd up (4 half steps)',5:'a 4th up (5 half steps)',
+  6:'a tritone up (6 half steps)',7:'a 5th up',8:'a major 3rd below the root',9:'a minor 3rd below the root',10:'a whole step below the root',11:'a half step below the root'};
+const sysRole=(q,iv)=>iv===mod12(third(q))?'3rd':iv===mod12(sev(q)??-1)?(iv===9?'6th':'7th'):(q.lab[iv]||BASE_LABEL[iv]);
+// "From D: F is a minor 3rd up (the ♭3), C a whole step below the root (the ♭7)."
+function sysHow(c,f){ const t=sysT([],[],c.rpc,c.qid), q=t.q, ivs=[...new Set([...f.lh,...f.rh].map(mod12))].filter(x=>x!==0);
+  return `How to find them from ${rootName(t.root)}: `+ivs.map(iv=>`the ${q.lab[iv]||BASE_LABEL[iv]} (${vcSpell(t,60+mod12(c.rpc+iv-60)).name}) is ${SYS_FIND[iv]}`).join('; ')+'.'; }
 function sysGrade(c,notes,final=false){ const P=[...new Set(notes)].sort((a,b)=>a-b), fs=c.forms, q=vqOf(c.qid), t=sysT([],[],c.rpc,c.qid);
   const lab=m=>vcLab(t,m), nm=m=>vcSpell(t,m).name;
   for(const f of fs) if(sysMatchForm(P,f,c.rpc)){
@@ -155,12 +162,14 @@ function sysGrade(c,notes,final=false){ const P=[...new Set(notes)].sort((a,b)=>
   let why;
   if(c.sys==='rootless'&&have.has(c.rpc)) why='Rootless: no root in the voicing. The bass has it (with no bass, the root can go alone, low in the left hand).';
   else if(extra.some(m=>[1,3,8].includes(iv(m))&&!sysDom(q))) why=`${lab(extra.find(m=>[1,3,8].includes(iv(m))))} (${nm(extra.find(m=>[1,3,8].includes(iv(m))))}) only goes on dominant chords.`;
+  else if(extra.length===1&&miss.length===1&&[1,11].includes(mod12(extra[0]-miss[0]))){ const iv0=iv(miss[0]);
+    why=`${nm(extra[0])} is a half step off: the ${sysRole(q,iv0)} of ${rootName(t.root)}${q.suf} is ${vcSpell(t,60+mod12(miss[0]-60)).name}, ${SYS_FIND[iv0]}.`; }
   else if(extra.length) why=`${extra.map(m=>`${nm(m)} (the ${lab(m)})`).join(', ')} ${extra.length>1?'aren\'t':'isn\'t'} in this voicing.`;
   else if(miss.length){ const m=miss[0], ivm=mod12(m-c.rpc), role=ivm===mod12(third(q))?'the 3rd':ivm===mod12(sev(q)??-1)?'the 7th':`the ${q.lab[ivm]||BASE_LABEL[ivm]}`;
     why=`Missing ${role} (${vcSpell(t,60+mod12(m-60)).name}).`; }
   else { const r=sysRealize(f,c.rpc), h=a=>a.map(m=>`${nm(m)}`).join(' ');
     why=f.one?`Right notes, wrong order. Bottom to top: ${h(r.lh)}.`:`Right notes, wrong layout. Left hand ${h(r.lh)}, right hand ${h(r.rh)}.`; }
-  return {ok:false,P,why}; }
+  return {ok:false,P,why,f}; }
 
 /* ---------------- the run ---------------- */
 const SYS_LIVES=3;
@@ -197,7 +206,7 @@ function sysDeck(lv,wid){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.w
   if(lv.prog){ const ps=[].concat(lv.prog), CYC=[0,5,10,3,8,1,6,11,4,9,2,7]; let ki=0, pid=0;   // C, F, B♭, E♭…: round the cycle of 4ths, the way it's practised
     const pass=(p,k,extra)=>{ pid++; p.ch.forEach(([d,qid],j)=>add(qid,mod12(k+d),{key:k,prog:p.name,pid,j,...extra})); };
     pass(SYS_PROGS[ps[0]],0,{phase:'watch',warm:1,watch:1});
-    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=0; while(n<12){ const p=SYS_PROGS[ps[ki%ps.length]]; pass(p,CYC[ki%12],{phase:ph}); n+=p.ch.length; ki++; } } }
+    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=0; while(n<(ph==='band'?8:12)){ const p=SYS_PROGS[ps[ki%ps.length]]; pass(p,CYC[ki%12],{phase:ph}); n+=p.ch.length; ki++; } } }
   else { lv.types.forEach(qid=>{ add(qid,0,{warm:1,show:1}); add(qid,5,{warm:1}); });
     const w=lv.types.map(q=>1+Math.min(4,weak[sysWeakKey(wid,(lv.map&&lv.map[q])||q)]||0)); let last=-1, n=0;
     while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); n++; } }
@@ -208,7 +217,7 @@ function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new S
   c.top=pick.iv; c.forms=sysForms(c.sys,c.qid,c.top); prev=mod12(c.rpc+c.top); }); }
 
 function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), deck=sysDeck(lv,w.id); if(lv.top) sysTopLine(deck);
-  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,tried:false,mistakes:0,solved:false,t0:performance.now()});
+  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
   vcShow(); sysRound(); }
 // on to the next chord (no clock); the band comes in when its part of the run starts
 function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur(); sysRound();
@@ -282,7 +291,10 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   if(!res.ok){ sysMsg(res.why,'no');
     // a mistake counts once the wrong voicing has been held for half a second: not the moment between two chords while your hands change
     const key=res.P.join(); R.wrongT=setTimeout(()=>{ if(VC.mode!=='sys'||VC.solved||sysCur()!==c) return; const now=[...held].sort((a,b)=>a-b).join(); if(held.size&&now!==key) return;
-      if(!R.tried){ R.mistakes++; R.tried=true; } sysFlash('wrong',res.P); if(R.mistakes>=3&&!R.shown) sysMsg(res.why+' (H shows one way.)','no'); },500);
+      if(!R.tried){ R.mistakes++; R.tried=true; } sysFlash('wrong',res.P);
+      if(!R.shown&&R.mistakes===1&&res.f&&!/half step off|jump/.test(res.why)) sysMsg(res.why+' '+sysHow(c,res.f),'no');   // a half-step slip already says where the right note is
+      else if(!R.shown&&R.mistakes>=2){ sysShow(); sysMsg(res.why+' Here it is on the keys: play it to go on.','no'); }
+      R.fumbles[vcSym(sysT([],[],c.rpc,c.qid))]=res.why; },500);
     return; }
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
@@ -297,6 +309,8 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   let msg=first?'Clean.':'Got it.'; if(glide!=null) msg+=` Glide ${glide.toFixed(1)}: ${glide<=1?'silk':glide<=2?'smooth':glide<=4?'fine':'a leap'}.`;
   if(named&&!VCDATA.sys.found[named.id]){ VCDATA.sys.found[named.id]=Date.now(); R.found.push(named); msg+=` New pattern: ${named.name}.`; }
   else if(named) msg+=` That's ${named.name}.`;
+  { const tt=sysT(res.P,[],c.rpc,c.qid), labs=res.P.map(m=>vcLab(tt,m)); msg=`${res.P.map(m=>vcSpell(tt,m).name).join(' ')} = ${labs.join(' ')}. `+msg;
+    vcStaff(tt,res.P.map(m=>{ const iv=mod12(m-c.rpc); return iv===0?'root':tt.q.ct.includes(iv)?'chord':'tension'; })); }
   saveVc(); sysRender(); sysMsg(msg,'ok'); feelHit(res.P,$('vcBody').querySelector('.weave'),{text:first?'Clean':'✓',small:!first});
   if(!R.band){ const bus=newBus(); if(bus) tone(28+mod12(c.rpc-28),now()+.02,1.4,84,'bass',bus);   // the bass answers with the root
     R.timer=setTimeout(()=>{ if(VC.mode!=='sys'||VC.deck[VC.i]!==c) return; sysAdvance(); },1100); } }
@@ -338,8 +352,9 @@ function sysWeave(full=false){ const R=VC, W=78, H=210, cols=R.woven.length, sta
 function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid), t=sysT([],[],c.rpc,c.qid), w=R.w;
   const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
+  const f0=c.forms[0], labs=a=>a.map(x=>mod12(x)===0?'1':q.lab[mod12(x)]||BASE_LABEL[mod12(x)]).join(' '), cue=sysStars(R.lv.id)<2&&!c.watch&&f0?(c.sys==='guide'?`L ${labs(f0.lh)} · R ${labs(f0.rh)}, either order`:`e.g. ${f0.one?labs(f0.lh):`L ${labs(f0.lh)} · R ${labs(f0.rh)}`}`):'';
   $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
-    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
 `;
@@ -355,6 +370,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
   R.after=()=>sysStart(stars>=2&&nxt?nxt.id:lid);
   $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
     <p>${R.lives<=0?'Out of lives.':quit&&!done?'Ended early.':'Done.'} <b>Clean: ${R.clean} of ${R.counted}</b> (${R.counted?Math.round(100*R.clean/R.counted):0}%, right first try with no hint; this sets the stars). Longest streak ${R.best}.${R.backs?` ${R.backs} chord${R.backs>1?'s':''} came back for another go.`:''}${g!=null?` <b>Glide ${g.toFixed(1)}</b>: each note moved ${g.toFixed(1)} semitones on average from the chord before (${g<=1.5?'very smooth':g<=2?'smooth':'some leaps: aim for 2 or less'}).`:''} <span class="fine">Score ${R.score.toLocaleString()} (clean chords, smooth moves and streaks together; your best is kept).</span></p>
+    ${Object.keys(R.fumbles).length?`<p><b>Work on:</b> ${Object.entries(R.fumbles).slice(0,5).map(([sym,why])=>`<span class="sysfum"><b>${gigAccHTML(sym)}</b> ${gigAccHTML(why)}</span>`).join('')}</p>`:''}
     ${R.found.length?`<p><b>New patterns for the book:</b> ${R.found.map(v=>gigAccHTML(v.name)).join(', ')}.</p>`:''}
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
