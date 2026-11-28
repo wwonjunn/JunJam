@@ -201,16 +201,17 @@ function sysIntroNotes(notes){ const P=[...new Set(notes)].sort((a,b)=>a-b);
    you've struggled with before coming up more. Progressions: watch one in a random key, play it back from memory,
    then random progressions in random keys (no key twice until all twelve have come up), then the band. */
 const sysWeakKey=(wid,qid)=>wid+':'+qid;
-function sysDeck(lv,wid){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.weak||{};
+function sysDeck(lv,wid,tut=true){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.weak||{};
   const add=(qid,rpc,extra={})=>{ qid=(lv.map&&lv.map[qid])||qid; let fs=sysForms(wid,qid); if(!fs.length){ const fb={min9:'min7',dom13:'dom7',maj9:'maj7',alt:'dom7',d13b9:'dom7',min11:'min7',add9:'maj',sus4:'maj'}[qid]; if(fb){ qid=fb; fs=sysForms(wid,qid); } }
     if(fs.length) out.push({qid,rpc,sys:wid,forms:fs,...extra}); };
   if(lv.prog){ const ps=[].concat(lv.prog); let pid=0;   // everything random: the keys (no key twice until all twelve have come up) and which progression
     const keys=shuffled([...Array(12).keys()]), nextKey=()=>{ if(!keys.length) keys.push(...shuffled([...Array(12).keys()])); return keys.pop(); }, prog=()=>SYS_PROGS[ps[Math.floor(Math.random()*ps.length)]];
     const pass=(p,k,extra)=>{ pid++; p.ch.forEach(([d,qid],j)=>add(qid,mod12(k+d),{key:k,prog:p.name,pid,j,...extra})); };
-    const p0=prog(), k0=nextKey(); pass(p0,k0,{phase:'watch',warm:1,watch:1});
-    pass(p0,k0,{phase:'free',mem:1});   // the one repeat on purpose: what you just watched, now from memory
-    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=ph==='free'?p0.ch.length:0; while(n<(ph==='band'?8:12)){ const p=prog(); pass(p,nextKey(),{phase:ph}); n+=p.ch.length; } } }
-  else { shuffled(lv.types).forEach(qid=>{ const k=keyOf(); add(qid,k,{warm:1,show:1}); add(qid,mod12(k+[2,3,4,5,7,8,9,10][Math.floor(Math.random()*8)]),{warm:1}); });   // warm-up: each type shown in one key, then from memory in another, in a random order
+    let p0=null; if(tut){ p0=prog(); const k0=nextKey(); pass(p0,k0,{phase:'watch',warm:1,watch:1});
+      pass(p0,k0,{phase:'free',mem:1}); }   // the one repeat on purpose: what you just watched, now from memory
+    // with the demo: 12 chords on your own before the band; without it (you've played this level): a short warm-up
+    for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=ph==='free'&&p0?p0.ch.length:0; while(n<(ph==='band'?8:tut||!lv.bpm?12:4)){ const p=prog(); pass(p,nextKey(),{phase:ph}); n+=p.ch.length; } } }
+  else { if(tut) shuffled(lv.types).forEach(qid=>{ const k=keyOf(); add(qid,k,{warm:1,show:1}); add(qid,mod12(k+[2,3,4,5,7,8,9,10][Math.floor(Math.random()*8)]),{warm:1}); });   // warm-up: each type shown in one key, then from memory in another, in a random order
     const w=lv.types.map(q=>1+Math.min(4,weak[sysWeakKey(wid,(lv.map&&lv.map[q])||q)]||0)); let last=-1, n=0;
     while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); n++; } }
   return out; }
@@ -219,9 +220,17 @@ function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new S
   const pick=tops.map(iv=>({iv,d:prev==null?Math.random()*3:Math.min(...[-12,0,12].map(o=>Math.abs(mod12(c.rpc+iv)+o-mod12(prev))))})).sort((a,b)=>a.d-b.d)[Math.random()<.75?0:Math.min(1,tops.length-1)];
   c.top=pick.iv; c.forms=sysForms(c.sys,c.qid,c.top); prev=mod12(c.rpc+c.top); }); }
 
-function sysStart(lid){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), deck=sysDeck(lv,w.id); if(lv.top) sysTopLine(deck);
+/* The demo (watch and copy, or the shown warm-up) comes on a level's first run, until it has a star; after that the
+   run starts straight in, and W (or "Again with the demo") brings it back. */
+function sysStart(lid,o={}){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), tut=o.tut??!sysStars(lid), deck=sysDeck(lv,w.id,tut); if(lv.top) sysTopLine(deck);
   Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
-  vcShow(); sysRound(); }
+  VC.tut=tut; vcShow(); sysRound();
+  if(!tut) sysMsg(`Goal: ${lv.goal||''} No demo this time, since you've played this level. ${lv.prog?'Press W to watch one any time before the band comes in.':'H shows a voicing on the keys.'}`,''); }
+// W: a demo of the progression you're on (watch it, play it back), then on from where you were
+function sysWatchAgain(){ const R=VC, c=sysCur(); if(R.mode!=='sys'||!R.lv.prog||R.band||!c||c.watch) return;
+  const pass=R.deck.filter(x=>x.pid===c.pid&&!x.watch), np=Math.max(...R.deck.map(x=>x.pid||0))+1;
+  clearTimeout(R.timer); R.deck.splice(R.i,0,...pass.map(x=>({...x,pid:np,phase:'watch',warm:1,watch:1,mem:0,back:0})),...pass.map(x=>({...x,pid:np+1,phase:'free',mem:1,back:0})));
+  sysRound(); }
 // on to the next chord (no clock); the band comes in when its part of the run starts
 function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur();
   if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. The next chord is shown beside it and lights up on the 4th click: move then. A bar that goes by without it costs a life.',''); } else sysRound(); }
@@ -362,11 +371,11 @@ function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid)
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
   const f0=c.forms[0], labs=a=>a.map(x=>mod12(x)===0?'1':q.lab[mod12(x)]||BASE_LABEL[mod12(x)]).join(' '), cue=sysStars(R.lv.id)<2&&!c.watch&&f0?(c.sys==='guide'?`L ${labs(f0.lh)} · R ${labs(f0.rh)}, either order`:`e.g. ${f0.one?labs(f0.lh):`L ${labs(f0.lh)} · R ${labs(f0.rh)}`}`):'';
   $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
-    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.band?`<span class="sysbeat" id="sysBeat"><i class="one"></i><i></i><i></i><i></i></span>`:''}${(()=>{ const nx=R.deck[R.i+1]; return nx&&R.lv.prog?`<em class="sysnext" id="sysNext">next: ${gigAccHTML(symText({root:defaultRoot(nx.rpc,vqOf(nx.qid).minor),q:vqOf(nx.qid)}))}</em>`:''; })()}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
+    <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.band?`<span class="sysbeat" id="sysBeat"><i class="one"></i><i></i><i></i><i></i></span>`:''}${(()=>{ const nx=R.deck[R.i+1]; return nx&&R.lv.prog?`<em class="sysnext" id="sysNext">next: ${gigAccHTML(symText({root:defaultRoot(nx.rpc,vqOf(nx.qid).minor),q:vqOf(nx.qid)}))}</em>`:''; })()}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button>${R.lv.prog&&!R.band?'<button class="ghost" id="sysWatch">Watch it (W)</button>':''}<button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
 `;
-  $('sysRule').onclick=()=>sysMsg(`Goal: ${R.lv.goal||''} ${w.rule}`,''); $('sysHint').onclick=sysShow; $('sysEnd').onclick=()=>sysEnd(true);
+  $('sysRule').onclick=()=>sysMsg(`Goal: ${R.lv.goal||''} ${w.rule}`,''); $('sysHint').onclick=sysShow; if($('sysWatch')) $('sysWatch').onclick=sysWatchAgain; $('sysEnd').onclick=()=>sysEnd(true);
   $('verdict').className='verdict'; $('verdict').textContent=vcSym(t); $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent=''; }
 
 function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.bandT); clearTimeout(R.timer); if(R.band) killBus(R.band); R.band=null; clearDraft();
@@ -382,8 +391,8 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
     ${R.found.length?`<p><b>New patterns for the book:</b> ${R.found.map(v=>gigAccHTML(v.name)).join(', ')}.</p>`:''}
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
-    <div class="erow"><button class="go" id="sysAgain">${stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
-  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid); $('sysMenu').onclick=vcToMenu;
+    <div class="erow"><button class="go" id="sysAgain">${stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
+  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=vcToMenu;
   $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
 
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */

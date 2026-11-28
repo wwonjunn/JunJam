@@ -395,6 +395,7 @@ function vcKey(e){
   if(/^sys/.test(R.mode||'')){   // Threads
     if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):vcToMenu(); return true; }
     if((e.key==='h'||e.key==='H')&&R.mode==='sys'){ sysShow(); return true; }
+    if((e.key==='w'||e.key==='W')&&R.mode==='sys'&&!qKeys()){ sysWatchAgain(); return true; }
     if((e.key==='r'||e.key==='R')&&R.mode==='sys'){ const c=sysCur(); if(c){ const f=c.forms[0], r=sysRealize(f,c.rpc); vcPlay(sysT(r.lh,r.rh,c.rpc,c.qid)); } return true; }
     if(e.key==='Enter'&&R.mode==='sysintro'){ e.preventDefault(); $('sysGo').click(); return true; }
     if(e.key==='Enter'&&R.mode==='sysdone'&&R.after){ e.preventDefault(); const f=R.after; R.after=null; f(); return true; }
