@@ -226,6 +226,12 @@ function sysStart(lid,o={}){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=
   Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
   VC.tut=tut; vcShow(); sysRound();
   if(!tut) sysMsg(`Goal: ${lv.goal||''} No demo this time, since you've played this level. ${lv.prog?'Press W to watch one any time before the band comes in.':'H shows a voicing on the keys.'}`,''); }
+// Space: pause the band (and Space again: back in, with a count-in from the chord you're on). − and =: slower, faster.
+function sysPause(){ const R=VC; if(R.mode!=='sys'||!R.lv.bpm) return false;
+  if(R.band){ clearInterval(R.bandT); killBus(R.band); R.band=null; R.paused=true; sysMsg('Paused. Space to go on (with a count-in).',''); return true; }
+  if(R.paused&&sysCur()&&sysCur().phase==='band'){ R.paused=false; sysBand(); sysRender(); sysMsg('Count-in…',''); return true; }
+  return false; }
+function sysTempo(d){ const R=VC; if(R.mode!=='sys'||!R.lv.bpm) return false; R.bpm=Math.max(48,Math.min(200,R.bpm+d)); sysMsg(`♩ = ${R.bpm} from the next bar.`,''); return true; }
 // W: a demo of the progression you're on (watch it, play it back), then on from where you were
 function sysWatchAgain(){ const R=VC, c=sysCur(); if(R.mode!=='sys'||!R.lv.prog||R.band||!c||c.watch) return;
   const pass=R.deck.filter(x=>x.pid===c.pid&&!x.watch), np=Math.max(...R.deck.map(x=>x.pid||0))+1;
@@ -233,7 +239,7 @@ function sysWatchAgain(){ const R=VC, c=sysCur(); if(R.mode!=='sys'||!R.lv.prog|
   sysRound(); }
 // on to the next chord (no clock); the band comes in when its part of the run starts
 function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur();
-  if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. The next chord is shown beside it and lights up on the 4th click: move then. A bar that goes by without it costs a life.',''); } else sysRound(); }
+  if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. The next chord is shown beside it and lights up on the 4th click: move then. A bar that goes by without it costs a life. Before each new key there\'s a free bar. Space pauses, − and = change the tempo.',''); } else sysRound(); }
 const sysCur=()=>VC.deck[VC.i];
 function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
   const c=sysCur();
@@ -241,6 +247,7 @@ function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.
     vcHintKeys(t); vcStaff(t); setTimeout(()=>{ if(VC.mode==='sys'&&sysCur()===c&&!VC.solved) vcPlay(t); },250);
     const say=ns=>ns.map(m=>`${vcSpell(t,m).name} (${vcLab(t,m)})`).join(' ');
     sysMsg(pv?`Watch, then copy the lit keys. ${sysMoveText(c,pv.notes,r.P)}`:`Watch, then copy the lit keys. Left hand ${say(t.lh)}${t.rh.length?`, right hand ${say(t.rh)}`:''}. Then each chord moves as little as it can.`,''); return; }
+  { const pc=R.deck[R.i-1]; if(c&&R.lv.prog&&c.j===0&&pc&&pc.key!==c.key&&!c.mem&&!c.watch&&!R.band) sysMsg(`New key: ${keyName(c.key,0)}.`,''); }
   if(c&&c.mem&&c.j===0) sysMsg('Your turn: the same again from memory, then other keys. Hold what you can, slide the rest. No clock.','');
   if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
@@ -258,17 +265,26 @@ function sysClean(c){ const wk=VCDATA.sys.weak; if(!wk) return; const key=sysWea
 
 /* The band: bass under each chord (one note a bar, the root), the hi-hat on 2 and 4. With a clock, each chord lasts a
    bar; if it goes by before you land it, the thread snaps: a life, and that chord comes back later. */
-function sysBand(){ const R=VC, spb0=60/R.bpm, beats=4; synth.init(); drumsInit(); const bus=R.band=newBus(); if(!bus) return;
+function sysBand(){ const R=VC, spb0=60/R.bpm, beats=4; R.i0=R.i; R.paused=false; synth.init(); drumsInit(); const bus=R.band=newBus(); if(!bus) return;
   let t=now()+spb0*beats, idx=R.i; R.countIn=true;   // a bar of clicks to count in: 1 2 3 4, the 1 higher
   for(let k=0;k<beats;k++){ clickAt(now()+k*spb0,k===0,bus); const kk=k; setTimeout(()=>sysBeatUI(kk,true),k*spb0*1000); }
   const st={chorus:0};
-  let ended=false;
+  let ended=false, rested=-1;
   const sched=()=>{ if(!VC.active||VC.mode!=='sys'||VC.band!==bus) return;
-    while(t<now()+.25){ const c=R.deck[idx]; if(!c){ if(!ended){ ended=true; const j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(t-now())*1000)); } break; } const nx=R.deck[idx+1], bc=x=>x?{root:x.rpc,bass:x.rpc,q:vqOf(x.qid)}:null, spb=60/R.bpm;   // the tempo, read each bar
+    while(t<now()+.25){ const c=R.deck[idx], pc=R.deck[idx-1];
+      if(c&&pc&&idx>R.i0&&c.key!==pc.key&&rested!==idx){   // a new key: a bar of clicks to get your hands there, nothing to play
+        rested=idx; const spb=60/R.bpm, at=t, j=idx; for(let k=0;k<beats;k++){ clickAt(t+k*spb,k===0,bus); const a2=t+k*spb, kk=k; setTimeout(()=>sysBeatUI(kk,false),Math.max(0,(a2-now())*1000)); }
+        setTimeout(()=>sysRest(j),Math.max(0,(at-now())*1000)); t+=beats*spb; continue; }
+      if(!c){ if(!ended){ ended=true; const j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(t-now())*1000)); } break; } const nx=R.deck[idx+1], bc=x=>x?{root:x.rpc,bass:x.rpc,q:vqOf(x.qid)}:null, spb=60/R.bpm;   // the tempo, read each bar
       bassPlay(bassBar({chords:[{at:0,dur:beats,c:bc(c)}],next:bc(nx),beats,spb,style:'one',busy:0,fills:0,swing:false,info:{bi:idx,end:false},st}),t,spb,bus);   // one chord, one bass note: no change mid-bar
       for(let k=0;k<beats;k++){ clickAt(t+k*spb,k===0,bus); const at=t+k*spb, kk=k; setTimeout(()=>sysBeatUI(kk,false),Math.max(0,(at-now())*1000)); }
       const at=t, j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(at-now())*1000)); t+=beats*spb; idx++; } };
   sched(); R.bandT=setInterval(sched,60); }
+// the free bar before a new key: the chord before is done with (missed if it wasn't landed), the next one shows
+function sysRest(j){ const R=VC; if(!R.active||R.mode!=='sys') return;
+  if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }
+  R.solved=true; const n=R.deck[j]; if(!n) return; const nm=x=>symText({root:defaultRoot(x.rpc,vqOf(x.qid).minor),q:vqOf(x.qid)});
+  sysMsg(`New key: ${keyName(n.key,0)}. A bar to get there: next ${nm(n)}.`,''); const ne=$('sysNext'); if(ne){ ne.textContent='next: '+nm(n); ne.classList.add('soon'); } }
 function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.countIn=false;
   if(j>R.i){ // the chord before went by unlanded
     if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }

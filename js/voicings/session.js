@@ -394,7 +394,9 @@ function vcKey(e){
   const R=VC; if(!R.active) return false;
   if(/^sys/.test(R.mode||'')){   // Threads
     if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):vcToMenu(); return true; }
-    if((e.key==='h'||e.key==='H')&&R.mode==='sys'){ sysShow(); return true; }
+    if((e.key==='h'||e.key==='H')&&R.mode==='sys'&&!qKeys()){ sysShow(); return true; }   // in computer-keys mode H is a note: use the button
+    if(e.key===' '&&R.mode==='sys'){ if(sysPause()){ e.preventDefault(); return true; } }
+    if((e.key==='-'||e.key==='=')&&R.mode==='sys'&&!qKeys()){ if(sysTempo(e.key==='-'?-4:4)) return true; }
     if((e.key==='w'||e.key==='W')&&R.mode==='sys'&&!qKeys()){ sysWatchAgain(); return true; }
     if((e.key==='r'||e.key==='R')&&R.mode==='sys'){ const c=sysCur(); if(c){ const f=c.forms[0], r=sysRealize(f,c.rpc); vcPlay(sysT(r.lh,r.rh,c.rpc,c.qid)); } return true; }
     if(e.key==='Enter'&&R.mode==='sysintro'){ e.preventDefault(); $('sysGo').click(); return true; }
