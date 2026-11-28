@@ -1101,5 +1101,5 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .sysbeat i.one{width:14px;height:14px}
 .sysbeat i.on{background:var(--brass);border-color:var(--brass)}
 .sysbeat span{font-family:var(--cond);font-weight:700;color:var(--brass);margin-left:4px}
-.sysask em.sysnext{border:0;color:var(--brass);font-weight:700}
-.sysask em.sysnext:empty{display:none}
+.sysask em.sysnext{color:var(--muted);font-weight:700;transition:background .12s,color .12s}
+.sysask em.sysnext.soon{background:var(--brass);color:var(--lane);border-color:var(--brass)}
