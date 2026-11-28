@@ -242,16 +242,22 @@ function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.cou
 
 function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNotes(notes); if(R.mode==='sysdone'){ if(new Set(notes).size>=3&&R.after){ const f=R.after; R.after=null; f(); } return; }
   if(R.mode!=='sys'||R.solved||R.countIn) return; const c=sysCur(); if(!c) return;
+  if(held.size) notes=[...held];   // only the keys down now: a note you let go of while changing chords doesn't count, one you keep holding does
+  clearTimeout(R.wrongT);
   const res=sysGrade(c,notes), pcsT=[...new Set(c.forms.flatMap(f=>[...f.lh,...f.rh]).map(x=>60+mod12(c.rpc+x-60)))]; vcMark(sysT(pcsT,[],c.rpc,c.qid),{ok:res.ok,P:res.P});
   if(res.part){ R.pend=res.P; sysMsg('…',''); return; }
-  if(!res.ok){ if(!R.tried){ R.mistakes++; R.tried=true; } sysMsg(res.why,'no'); sysFlash('wrong',res.P); if(R.mistakes>=3&&!R.shown) sysMsg(res.why+' (H shows one way.)','no'); return; }
+  if(!res.ok){ sysMsg(res.why,'no');
+    // a mistake counts once the wrong voicing has been held for half a second: not the moment between two chords while your hands change
+    const key=res.P.join(); R.wrongT=setTimeout(()=>{ if(VC.mode!=='sys'||VC.solved||sysCur()!==c) return; const now=[...held].sort((a,b)=>a-b).join(); if(held.size&&now!==key) return;
+      if(!R.tried){ R.mistakes++; R.tried=true; } sysFlash('wrong',res.P); if(R.mistakes>=3&&!R.shown) sysMsg(res.why+' (H shows one way.)','no'); },500);
+    return; }
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
   let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
   const first=R.mistakes===0&&!R.shown; if(!c.warm){ R.counted++; if(first) R.clean++; }
   if(first) sysClean(c); else if(!c.warm) sysBack(c);
   if(R.lv.bpm&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
-  const smooth=glide!=null&&glide<=2; R.combo=first?(smooth||glide==null?R.combo+1:1):0; R.best=Math.max(R.best,R.combo);
+  R.combo=first?R.combo+1:0; R.best=Math.max(R.best,R.combo);
   const pts=Math.round((100+(first?50:0)+(glide!=null?Math.max(0,4-glide)*25:0))*(1+Math.min(R.combo,20)*.1)); R.score+=pts;
   R.woven.push({c,notes:res.P,glide});
   const named=VOICINGS.find(v=>v.qid===c.qid&&vcGrade(vcIn(v,c.rpc),res.P).ok)||VOICINGS.find(v=>vcGrade(vcIn(v,c.rpc),res.P).ok&&vqOf(v.qid)&&vqOf(v.qid).ct.join()===vqOf(c.qid).ct.join());
@@ -290,7 +296,7 @@ function sysWeave(full=false){ const R=VC, W=78, H=210, cols=R.woven.length, sta
     if(!col.notes){ if(col.notes===null) s+=`<text class="wsnap" x="${x}" y="${H/2}">✕</text>`; return; }
     const pv=i>0?all[i-1].notes:null, rootless=c.sys==='rootless';
     col.notes.forEach((m,k)=>{ const isRoot=!rootless&&k===0;
-      if(pv&&pv.length){ const cand=rootless||k>0?pv.slice(rootless?0:1):[pv[0]], src=cand.length?cand.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):pv[0], d=Math.abs(src-m);
+      if(pv&&pv.length&&R.lv.prog&&!col.c.warm){ const cand=rootless||k>0?pv.slice(rootless?0:1):[pv[0]], src=cand.length?cand.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a):pv[0], d=Math.abs(src-m);
         s+=`<path class="wth ${isRoot?'root':d<=2?'silk':d<=4?'soft':'fray'}" d="M${X(i-1)} ${y(src)} C ${X(i-1)+W/2} ${y(src)}, ${x-W/2} ${y(m)}, ${x} ${y(m)}"/>`; }
       s+=`<circle class="wk ${isRoot?'root':''}" cx="${x}" cy="${y(m)}" r="${isRoot?4:5}"/>`; });
     if(col.notes.length) prevTop=col.notes[col.notes.length-1]; });
@@ -299,7 +305,7 @@ function sysWeave(full=false){ const R=VC, W=78, H=210, cols=R.woven.length, sta
 function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid), t=sysT([],[],c.rpc,c.qid), w=R.w;
   const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
-  $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Thread <b>${R.combo}</b></span><span class="lives">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
+  $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
     <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}${c.pass?', again: smoother':''}</em>`:''}${c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.bpm?`<em>♩ ${R.bpm}</em>`:''}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button><button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
@@ -315,9 +321,9 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
   R.mode='sysdone'; const nxt=SYS_LEVELS[R.w.id][SYS_LEVELS[R.w.id].findIndex(l=>l.id===lid)+1];
   R.after=()=>sysStart(stars>=2&&nxt?nxt.id:lid);
   $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
-    <p>${R.lives<=0?'The thread ran out.':quit&&!done?'Ended early.':'Woven.'} ${n} of ${R.deck.length} chords, ${R.clean} of ${R.counted} clean${R.backs?`, ${R.backs} came back for another go`:''}. Score ${R.score.toLocaleString()}, longest thread ${R.best}.${g!=null?` Average glide ${g.toFixed(1)} semitones a voice (${g<=1.5?'silk':g<=2.5?'smooth':'some leaps'}).`:''}</p>
+    <p>${R.lives<=0?'Out of lives.':quit&&!done?'Ended early.':'Done.'} <b>Clean: ${R.clean} of ${R.counted}</b> (${R.counted?Math.round(100*R.clean/R.counted):0}%, right first try with no hint; this sets the stars). Longest streak ${R.best}.${R.backs?` ${R.backs} chord${R.backs>1?'s':''} came back for another go.`:''}${g!=null?` <b>Glide ${g.toFixed(1)}</b>: each note moved ${g.toFixed(1)} semitones on average from the chord before (${g<=1.5?'very smooth':g<=2?'smooth':'some leaps: aim for 2 or less'}).`:''} <span class="fine">Score ${R.score.toLocaleString()} (clean chords, smooth moves and streaks together; your best is kept).</span></p>
     ${R.found.length?`<p><b>New patterns for the book:</b> ${R.found.map(v=>gigAccHTML(v.name)).join(', ')}.</p>`:''}
-    <div class="weavefull">${sysWeave(true)}</div>
+    <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
     <div class="erow"><button class="go" id="sysAgain">${stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
   $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid); $('sysMenu').onclick=vcToMenu;

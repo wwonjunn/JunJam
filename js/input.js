@@ -15,6 +15,7 @@ function noteOff(m){
   if(typeof TR!=='undefined'&&TR.active){ trMidi(m,0); return; }
   if(held.size===0 && !settleTimer) gesture=new Set();
   if(held.size===0 && typeof VC!=='undefined') vcRelease();
+  if(held.size&&typeof VC!=='undefined'&&VC.active&&VC.mode==='sys'&&!VC.solved){ clearTimeout(VC.offT); VC.offT=setTimeout(()=>{ if(VC.mode==='sys'&&held.size) sysNotes([...held]); },120); }   // Threads: letting go of a key re-checks what's still down
   paintKeys();
 }
 function commitGesture(){
