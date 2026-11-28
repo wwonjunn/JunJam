@@ -288,7 +288,7 @@ function sysBand(){ const R=VC, spb0=60/R.bpm, beats=4; R.i0=R.i; R.paused=false
 function sysMiss(c){ const R=VC; R.combo=0; R.woven.push({c,notes:null}); sysFlash('snap');
   const nx=R.deck[R.i+1]; if(nx&&nx.pid===c.pid) nx.catchup=1;
   if(c.catchup||R.missPid===c.pid) return false;   // already down in this progression: no second life
-  R.missPid=c.pid; R.lives--; if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); return R.lives<=0; }
+  R.missPid=c.pid; R.lives--; if(!c.warm){ R.counted++; if(typeof JR!=='undefined'&&JR&&JR.fmt==='threads') jrAttempt(false,c.rpc); } sysBack(c); R.bpm=Math.max(56,R.bpm-8); return R.lives<=0; }
 function sysRest(j){ const R=VC; if(!R.active||R.mode!=='sys') return;
   if(!R.solved){ if(sysMiss(R.deck[R.i])) return sysEnd(); }
   R.solved=true; const n=R.deck[j]; if(!n) return; const nm=x=>symText({root:defaultRoot(x.rpc,vqOf(x.qid).minor),q:vqOf(x.qid)});
@@ -340,7 +340,7 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
   let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev&&prev.c.pid===c.pid){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
-  const first=R.mistakes===0&&!R.shown, free=c.warm||c.catchup; if(!free){ R.counted++; if(first) R.clean++; }
+  const first=R.mistakes===0&&!R.shown, free=c.warm||c.catchup; if(!free){ R.counted++; if(first) R.clean++; if(typeof JR!=='undefined'&&JR&&JR.fmt==='threads') jrAttempt(first,c.rpc); }
   if(first) sysClean(c); else if(!free) sysBack(c);
   if(R.band&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
   R.combo=first?R.combo+1:0; R.best=Math.max(R.best,R.combo);
@@ -408,15 +408,17 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
   const stars=quit&&!done?0:R.lives<=0?(n>=R.deck.length*.5?1:0):clean>=.95&&(!prog||g==null||g<=2)?3:clean>=.8?2:1;
   const lid=R.lv.id; if(stars>sysStars(lid)) VCDATA.sys.stars[lid]=stars; if(R.score>(VCDATA.sys.best[lid]||0)) VCDATA.sys.best[lid]=R.score; saveVc();
   R.mode='sysdone'; const nxt=SYS_LEVELS[R.w.id][SYS_LEVELS[R.w.id].findIndex(l=>l.id===lid)+1];
-  R.after=()=>sysStart(stars>=2&&nxt?nxt.id:lid);
+  const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='threads'&&JR.cfg===lid?jrEnd(quit&&!done):'';   // a Journey step: its marks
+  R.after=jline?jAgain:()=>sysStart(stars>=2&&nxt?nxt.id:lid);
   $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
     <p>${R.lives<=0?'Out of lives.':quit&&!done?'Ended early.':'Done.'} <b>Clean: ${R.clean} of ${R.counted}</b> (${R.counted?Math.round(100*R.clean/R.counted):0}%, right first try with no hint; this sets the stars). Longest streak ${R.best}.${R.backs?` ${R.backs} chord${R.backs>1?'s':''} came back for another go.`:''}${g!=null?` <b>Glide ${g.toFixed(1)}</b>: each note moved ${g.toFixed(1)} semitones on average from the chord before (${g<=1.5?'very smooth':g<=2?'smooth':'some leaps: aim for 2 or less'}).`:''} <span class="fine">Score ${R.score.toLocaleString()} (clean chords, smooth moves and streaks together; your best is kept).</span></p>
+    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}
     ${Object.keys(R.fumbles).length?`<p><b>Work on:</b> ${Object.entries(R.fumbles).slice(0,5).map(([sym,why])=>`<span class="sysfum"><b>${gigAccHTML(sym)}</b> ${gigAccHTML(why)}</span>`).join('')}</p>`:''}
     ${R.found.length?`<p><b>New patterns for the book:</b> ${R.found.map(v=>gigAccHTML(v.name)).join(', ')}.</p>`:''}
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
-    <div class="erow"><button class="go" id="sysAgain">${stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
-  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=vcToMenu;
+    <div class="erow"><button class="go" id="sysAgain">${jline?'Again':stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
+  $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
   $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
 
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */

@@ -120,7 +120,7 @@ function chTagMet(tag,k,notes,named){
 function chMove(prev,notes){ if(!prev) return null; return notes.reduce((a,m)=>a+Math.min(...prev.map(p=>Math.abs(p-m))),0)/notes.length; }
 function chNotes(notes){
   const R=CH; if(!R.active) return;
-  if(R.mode==='over'){ if(notes.length>=3) chStart(R.random?'random':R.song.id); return; }   // any chord: play it again (a new random chart, if it was random)
+  if(R.mode==='over'){ if(notes.length>=3){ if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp') jAgain(); else chStart(R.random?'random':R.song.id); } return; }   // any chord: play it again (a new random chart, if it was random)
   if(R.mode!=='run') return;
   const at=now()-CH_SETTLE, beat=R.spb;
   // the card you're aiming at: the first one not yet played whose window (half a beat early to its end) holds this moment
@@ -196,6 +196,8 @@ function chOver(finished,quit){
   const played=R.hits.perfect+R.hits.good+R.hits.late, reached=played+R.hits.miss, acc=reached?played/reached:0,   // of the chords that came by
      key=R.song.id+':'+CHDATA.diff, prev=CHDATA.best[key]||0;
   const stars=!finished?0:acc>=0.95&&R.tagsMet>=played*0.8?3:acc>=0.85?2:1;
+  let jline=''; if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp'&&JR.cfg===R.song.id){ const k=R.song.key?R.song.key.pc:null;   // a Journey step: every chord that came by is an attempt
+    for(let i=0;i<R.hits.perfect+R.hits.good;i++) jrAttempt(true,k); for(let i=0;i<R.hits.late+R.hits.miss;i++) jrAttempt(false,k); jline=jrEnd(!finished); }
   if(R.score>prev) CHDATA.best[key]=R.score;
   const skulls=R.D.devil&&finished?(R.strikes===0?3:R.strikes<=1?2:1):0;
   if(R.D.devil){ if(skulls>(CHDATA.devil[R.song.id]||0)) CHDATA.devil[R.song.id]=skulls; }
@@ -207,9 +209,9 @@ function chOver(finished,quit){
     ${R.D.devil?`<div class="stars eresults" style="margin:0"><span class="stars">${'💀'.repeat(Math.max(skulls,CHDATA.devil[R.song.id]||0))||'–'}</span></div><p class="fine">😈 💀 finish the song, 💀💀 with one strike at most, 💀💀💀 with none.</p>`:finished?`<div class="stars eresults" style="margin:0"><span class="stars">${starStr(Math.max(stars,CHDATA.stars[R.song.id]||0))}</span></div>`:''}
     ${names.length?`<p>Named voicings you played: ${names.join(', ')}.</p>`:'<p>None of your voicings were ones from the library this time. Open a card in Voicings to pick up a named one.</p>'}
     <p class="fine">★ finish the song. ★★ land 85% of the chords. ★★★ 95%, and meet the ask on most of them. Best on ${CH_DIFF[CHDATA.diff].name}: ${Math.max(prev,R.score).toLocaleString()}.</p>
-    <p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
+    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
     <div class="erow"><button class="go" id="chAgain">Again</button><button class="ghost" id="chMenu">Back to Voicings</button></div>`;
-  $('chAgain').onclick=()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=chToMenu;
+  $('chAgain').onclick=jline?jAgain:()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=jline?()=>{ JR=null; chToMenu(); side='home'; renderMenu(); }:chToMenu;
   kbMarks={}; paintKeys();
   if(finished&&!R.D.devil&&stars===3) eggTitle($('vcBody').querySelector('h2'),EGG_COMP_WIN,1/25); else if(!finished&&!quit) eggTitle($('vcBody').querySelector('h2'),EGG_COMP_LOSE,1/25);
 }

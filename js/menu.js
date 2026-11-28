@@ -11,6 +11,7 @@ const MODES=[
   {id:'plan',name:'Practice',blurb:'Your own routines: blocks of each mode on a timer, a log and notes',stat:()=>{ if(typeof PLAN==='undefined') return ''; if(PLAN.run) return 'A session is running'; const w=Object.values(planWeek()).reduce((a,b)=>a+b,0), st=planStreak(); return `${Math.round(w)} min this week${st?` · ${st}-day streak`:''}`; }},
 ];
 function renderHome(){
+  if(typeof journeyHTML==='function'){ $('journey').innerHTML=journeyHTML(); journeyBind(); }
   $('modes').innerHTML=MODES.map((m,i)=>{ const nx=typeof modeNextText==='function'?modeNextText(m.id):''; return `<button class="mode${m.soon?' soon':''}" data-mode="${m.id}" ${m.soon?'aria-disabled="true"':''}><span class="mn">${i+1}</span><span class="mt">${m.name}</span><span class="mb">${m.blurb}</span><span class="ms">${m.soon?'Coming soon':m.stat()}</span>${nx?`<span class="mnext">${gigAccHTML(nx)}</span>`:''}${m.frac?`<span class="mbar">${m.frac()>0?`<i style="width:${Math.min(100,m.frac()*100).toFixed(1)}%"></i>`:''}</span>`:''}</button>`; }).join('')
     // Transcribe isn't a practice mode, so no number: a tool card that fills out the grid
     +`<button class="mode tool" data-mode="transcribe"><span class="mn">Tool</span><span class="mt">Transcribe</span><span class="mb">An mp3 into editable sheet music with chords: a solo note for note, or a lead sheet</span><span class="ms">${typeof TRDATA!=='undefined'&&TRDATA.list.length?`${TRDATA.list.length} saved`:'One-time helper install'}</span></button>`;
@@ -89,7 +90,7 @@ $('pathStrip').addEventListener('click',e=>{ const b=e.target.closest('[data-ste
 $('stages').addEventListener('click',e=>{const b=e.target.closest('.stage'); if(!b||b.disabled) return; stageN=+b.dataset.n; renderMenu();});
 $('progs').addEventListener('click',e=>{const b=e.target.closest('.stage'); if(!b) return; stageN=b.dataset.p; renderMenu();});
 $('tiers').addEventListener('click',e=>{const b=e.target.closest('.stage'); if(!b) return; tierId=b.dataset.tier; renderMenu();});
-$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode'); if(!b||b.classList.contains('soon')) return; if(b.dataset.mode==='gig') return gigOpen(); if(b.dataset.mode==='transcribe') return trOpen(); if(b.dataset.mode==='lines') LINES.over=null; side=b.dataset.mode; renderMenu(); $('startOv').scrollTop=0;});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('.mode'); if(!b||b.classList.contains('soon')) return; if(typeof JR!=='undefined') JR=null; if(b.dataset.mode==='gig') return gigOpen(); if(b.dataset.mode==='transcribe') return trOpen(); if(b.dataset.mode==='lines') LINES.over=null; side=b.dataset.mode; renderMenu(); $('startOv').scrollTop=0;});
 $('startOv').addEventListener('click',e=>{ if(e.target.closest('[data-home]')){ side='home'; LINES.rec=null; renderMenu(); $('startOv').scrollTop=0; } });
 $('lHear').onclick=()=>linesPlay();
 $('lFav').onclick=()=>{ if(LINES.lick){ toggleFav(LINES.lick.id); linesRender(); } };

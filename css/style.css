@@ -1103,3 +1103,24 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .sysbeat span{font-family:var(--cond);font-weight:700;color:var(--brass);margin-left:4px}
 .sysask em.sysnext{color:var(--muted);font-weight:700;transition:background .12s,color .12s}
 .sysask em.sysnext.soon{background:var(--brass);color:var(--lane);border-color:var(--brass)}
+/* The Journey */
+.journey{margin:0 0 6px}
+.jtop{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.jtop>div{flex:1 1 320px}
+.jnext{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;min-width:260px;max-width:380px;padding:10px 14px}
+.jnext span{font-size:12px;opacity:.8} .jnext b{font-size:16px} .jnext em{font-style:normal;font-size:12px;opacity:.8}
+.jdue{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.junits{display:flex;gap:6px;overflow-x:auto;padding:8px 0 6px;scrollbar-width:thin}
+.junit{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:118px;max-width:150px;text-align:left;background:transparent;border:1.5px solid var(--line-strong);border-radius:8px;padding:6px 9px;color:var(--ink);cursor:pointer;font-family:var(--cond)}
+.junit b{font-size:15px;color:var(--brass)} .junit span{font-size:13px;line-height:1.2} .junit em{font-style:normal;font-size:11px;color:var(--muted)}
+.junit.on{border-color:var(--brass);background:color-mix(in srgb,var(--brass) 12%,transparent)} .junit.soon{opacity:.6}
+.jsteps{display:grid;gap:4px;margin-top:6px}
+.jhead{margin:4px 0 4px}
+.jstep{display:grid;grid-template-columns:44px 56px 1fr auto auto;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid var(--line-strong);border-radius:6px;padding:6px 10px;color:var(--ink);cursor:pointer;font-family:var(--cond);font-size:14px}
+.jstep:hover:not(:disabled){border-color:var(--brass)}
+.jstep.next{border-color:var(--brass);box-shadow:0 0 0 2px color-mix(in srgb,var(--brass) 22%,transparent)}
+.jstep.soon{opacity:.5;cursor:default}
+.jid{font-weight:700;color:var(--muted)} .jf{font-size:12px;color:var(--muted)}
+.ja{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--brass)}
+.jmk{letter-spacing:2px;color:var(--muted);font-size:12px} .jmk.m1,.jmk.m2,.jmk.m3{color:var(--brass)}
+@media (max-width:560px){ .jstep{grid-template-columns:40px 1fr auto} .jstep .ja,.jstep .jf{display:none} }

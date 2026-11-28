@@ -208,6 +208,7 @@ const BASS_RN={I:'I',ii:'IIm',iii:'IIIm',IV:'IV',V:'V',vi:'VIm',bVI:'♭VI',bVII
 // A progression of len chords from the level's functions: starts at home (or on IV or vi, the pop openings), follows
 // the moves above, and ends somewhere that sounds like an ending or a turnaround (I, V or IV)
 function bassMake(p,len,focus){
+  if(p.seqs) return [...pickOne(p.seqs)];   // a fixed set of lines (a Journey step: ii to V, V to I)
   const fns=p.fns, ok=f=>fns.includes(f);
   for(let tries=0;tries<60;tries++){
     const seq=[pickOne(['I','I','I',...['IV','vi'].filter(ok)])];

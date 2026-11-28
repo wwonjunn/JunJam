@@ -278,6 +278,7 @@ function linesRoundDone(){
   const L=LINES, learn=linesLearnStep(), clean=L.mistakes===0&&(learn||!L.revealed);
   L.done=true; L.results.push({ref:L.plan?L.plan[L.round].key:L.keys[L.round],clean,mistakes:L.mistakes,revealed:!learn&&L.revealed,step:L.plan?L.plan[L.round]:null});
   if(!learn&&clean&&L.round<=TRANSFER_KEYS) L.clean++;   // stars count the first five new keys only
+  if(!learn&&typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id) jrAttempt(clean,L.plan?null:L.keys[L.round]);
   L.xp+=10+(clean?10:0);
   $('lMsg').textContent=clean?(learn?(L.plan?'Got it.':'Got it. Now the real test: new keys.'):'Clean.'):`Done${L.mistakes?`, after ${L.mistakes} restart${L.mistakes>1?'s':''}`:''}${!learn&&L.revealed?', with the notes showing':''}.`;
   $('lMsg').className='lmsg '+(clean?'ok':'');
@@ -305,15 +306,16 @@ function linesFinish(quit){
   const learned=L.results.length>0, finished=L.results.length>TRANSFER_KEYS;
   const prev=LDATA.stars[L.lick.id]||0, stars=linesAward();
   addXP(L.xp); saveLines();
+  const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id?jrEnd(quit&&!finished):'';
   $('lPlay').hidden=true; $('lResults').hidden=false;
   const rows=L.results.map((r,i)=>`<li><b>${keyName(r.ref,false).replace(' major','')}</b><em class="${i===0?'lrn':r.clean?'ok':r.revealed?'meh':'no'}">${i===0?'learned':r.clean?'clean':r.revealed?'notes showing':`${r.mistakes} restart${r.mistakes>1?'s':''}`}</em></li>`).join('');
   $('lResults').innerHTML=`<h2>${quit&&!finished?'Session ended':stars===3?'Perfect transfer':'Lick done'}</h2>${learned?`<div class="stars">${starStr(Math.max(stars,prev))}</div>`:''}
     <ul class="lkeys">${rows}</ul>${L.results.length>1+TRANSFER_KEYS?`<p>${L.results.length-1} keys, ${L.results.slice(1).filter(r=>r.clean).length} clean.</p>`:''}<p>+${L.xp} XP.${stars<3&&learned?` Next star: ${stars<2?'four of the five new keys clean.':'all five new keys clean.'}`:''}</p>
-    <p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">Back to Lines</button>`;
+    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">Back to Lines</button>`;
   const rand=L.rand, next=()=>linesRandom(rand);   // a random lick: a chord brings another of the same difficulty
-  $('lAgain').onclick=()=>linesStart(L.lick.id,rand); $('lBack').onclick=linesToMenu; $('lAgain').focus();
+  $('lAgain').onclick=jline?jAgain:()=>linesStart(L.lick.id,rand); $('lBack').onclick=jline?()=>{ JR=null; linesToMenu(); side='home'; renderMenu(); }:linesToMenu; $('lAgain').focus();
   if(rand){ $('lAgain').insertAdjacentHTML('beforebegin',`<button class="go" id="lRand">🎲 Another ${LDIFF[rand]}</button>`); $('lAgain').className='ghost'; $('lRand').onclick=next; $('lRand').focus(); $('lResults').querySelector('.fine:last-of-type').textContent=`${anyChord()} for another ${LDIFF[rand]} one.`; }
-  L.after=rand?next:()=>linesStart(L.lick.id);
+  L.after=jline?jAgain:rand?next:()=>linesStart(L.lick.id);
   if(!quit&&stars===3) eggTitle($('lResults').querySelector('h2'),EGG_LINES_WIN,1/30);
 }
 function linesToMenu(){

@@ -226,15 +226,16 @@ const arcFreshLeft=()=>{ const R=ARC; return R.fresh?R.fresh.filter(id=>(R.fresh
 function arcStart(world,fromRung=null){
   arcStop(); synth.init();
   let devil=false; if(world.startsWith('devil:')){ devil=true; world=world.slice(6); }
-  const pick=world.startsWith('pick:')?world.slice(5):null;
-  const kind=pick?'pick':world==='final'?'final':devil?'devil':world==='daily'||world==='weekly'?world:'world', id=kind==='daily'?arcDay():kind==='weekly'?arcWeek():null;
+  const pick=world.startsWith('pick:')?world.slice(5):null, jour=world==='journey'&&typeof JR!=='undefined'&&JR&&JR.levels;
+  const kind=jour?'journey':pick?'pick':world==='final'?'final':devil?'devil':world==='daily'||world==='weekly'?world:'world', id=kind==='daily'?arcDay():kind==='weekly'?arcWeek():null;
   Object.assign(ARC,{active:true,mode:'run',kind,world,maxLives:devil?1:ARC_LIVES,q:null,done:true,open:Infinity,mon:null,spell:0,rung:0,rungOk:0,lives:devil?1:ARC_LIVES,score:0,combo:0,n:0,right:0,kills:0,misses:0,bpm:kind==='weekly'?84:72,ctx:{},again:[],missed:{},xp:0,top:0,rng:null,waveId:id});
-  if(pick){ ARC.pool=[arcPickLevel(pick)]; ARC.stretch=[]; ARC.target=Infinity; ARC.bpm=ARCDATA.pick.bpm; ARC.pickWhat=pick; ARC.stat={}; }
+  if(jour){ ARC.pool=JR.levels; ARC.stretch=[]; ARC.target=16; }
+  else if(pick){ ARC.pool=[arcPickLevel(pick)]; ARC.stretch=[]; ARC.target=Infinity; ARC.bpm=ARCDATA.pick.bpm; ARC.pickWhat=pick; ARC.stat={}; }
   else if(devil){ ARC.pool=arcRungs(world).filter(l=>!l.boss); ARC.stretch=[]; ARC.target=Infinity; }
   else if(kind==='final'){ ARC.pool=ARC_WORLDS.flatMap(w=>arcRungs(w).filter(l=>!l.boss)); ARC.stretch=[]; ARC.target=Infinity; ARC.bossNext={...ARC_BOSS.final,kind:'final',pool:ARC.pool}; }
   else if(kind!=='world'){ ARC.rng=arcRng(arcSeed(kind+id)); const w=arcWavePool(kind,ARC.rng); ARC.pool=w.pool; ARC.stretch=w.stretch;
     ARC.target=kind==='daily'?ARC_DAILY:ARC_WEEKLY; ARC.practice=kind==='daily'&&!!ARCDATA.daily[id]; }
-  $('modetag').textContent=kind==='pick'?'Ears: Pick your own':kind==='final'?'Ears: 😈 Final boss':devil?'Ears: 😈 Devil':kind==='daily'?'Ears: Daily wave':kind==='weekly'?'Ears: Weekly boss':'Ears: Call & Response';
+  $('modetag').textContent=kind==='journey'?`Journey ${JR.step}`:kind==='pick'?'Ears: Pick your own':kind==='final'?'Ears: 😈 Final boss':devil?'Ears: 😈 Devil':kind==='daily'?'Ears: Daily wave':kind==='weekly'?'Ears: Weekly boss':'Ears: Call & Response';
   hideOv(); document.body.classList.add('nohud','earsmode'); document.body.classList.remove('menu'); $('arcStage').hidden=false;
   $('arcBody').innerHTML='<div id="arcHead"></div><canvas class="arccv" id="arcCv"></canvas><div id="arcInfo"></div>';
   arcFxStart($('arcCv')); arcFxTheme(0);
@@ -303,7 +304,7 @@ function arcRender(){
   const key=q.gen==='degree'?q.sub.match(/Key of ([^.]+)/)?.[1]:arcIsBass(q.gen)?q.reveal.text.match(/ in ([A-G][♭♯]? (?:major|minor))/)?.[1]:null;
   const ref=arcRef(q);
   const head=$('arcHead'), info=$('arcInfo'); if(!head) return;
-  head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
+  head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':R.kind==='journey'?`Journey ${JR?JR.step:''}`:arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
     <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}${R.kind==='world'&&R.rung>0&&R.fresh&&arcRungs(R.world)[R.rung].gen!=='melody'?`<span class="arcfresh">New: ${R.fresh.map(id=>`<b class="${(R.freshOk[id]||0)>=ARC_NEW_OK?'in':''}">${gigAccHTML(arcAnsLabel(arcRungs(R.world)[R.rung],id))} ${'●'.repeat(Math.min(ARC_NEW_OK,R.freshOk[id]||0))}${'○'.repeat(Math.max(0,ARC_NEW_OK-(R.freshOk[id]||0)))}</b>`).join(' ')}</span>`:''}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${R.kind==='world'&&lv.id!==rungs[R.rung].id?`${gigAccHTML(rungs[R.rung].name)} · this one from ${gigAccHTML(lv.name)}`:gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
     <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${arcIsBass(q.gen)?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
 `;
@@ -340,7 +341,7 @@ function arcSeqNote(m){
 }
 function arcNotes(notes){
   const R=ARC; if(!R.active) return;
-  if(R.mode==='over'){ if(notes.length>=3) arcStart(arcAgainId()); return; }   // any chord: go again
+  if(R.mode==='over'){ if(notes.length>=3){ if(R.kind==='journey') jAgain(); else arcStart(arcAgainId()); } return; }   // any chord: go again
   if(R.mode!=='run'||R.done||!R.q||!R.mon||now()<R.open) return;
   const q=R.q;
   if(arcSeq()){ notes.forEach(arcSeqNote); return; }   // (from Enter after clicking; MIDI notes come in one by one)
@@ -361,6 +362,7 @@ function arcHit(notes){
   if(boss&&kill){ const b=R.mon.bossOf, bonus=400*b.hp; R.score+=bonus; R.lives=Math.min(R.maxLives,R.lives+1); bossDown=` ${b.name} down! +${bonus}`; setTimeout(()=>arcFxBanner(`${b.name} down!`,'#ffd23f'),300); if(b.kind==='final') R.won=true; }
   arcFxHit({notes,kill:!!kill,fire,brute:R.mon.brute,pts,quick:left>0.6,combo:R.combo});
   if(kill){ R.mon=null; R.kills++; } else R.mon.x=Math.min(1,R.mon.x+(boss?0.18:0.3));   // a brute (or a boss) only staggers back
+  if(R.kind==='journey') jrAttempt(true,R.q.keyPc);
   R.right++; if(!boss) R.rungOk++; R.xp+=3; if(R.kind!=='pick') R.bpm=Math.min(R.kind==='world'?132:150,R.bpm+2);   // Pick your own keeps the speed you chose
   if(R.kind==='world'&&!boss){ R.recent.push(1); if(R.fresh&&R.fresh.includes(R.q.answer)&&R.q.lv.id===arcRungs(R.world)[R.rung].id) R.freshOk[R.q.answer]=(R.freshOk[R.q.answer]||0)+1; }
   arcPickStat(true);
@@ -381,6 +383,7 @@ function arcMiss(pick){
   if(R.mon&&R.mon.life){ arcFxMiss(); R.mon=null; arcRender(); $('arcMsg').textContent=`💚 It got away: no harm done. It was ${(q.options.find(o=>o.id===q.answer)||{}).label}.`; $('arcMsg').className='lmsg';   // a missed fairy costs nothing
     killBus(R.bus); const b2=R.bus=newBus(); const e2=b2?q.compare(null,b2,now()+0.15):now()+1; R.timer=setTimeout(arcCall,Math.max(1200,(e2-now())*1000+400)); return; }
   arcPickStat(false); if(R.kind==='world'){ R.recent.push(0); R.bpm=Math.max(72,R.bpm-6); }   // a miss: a little more time on the next ones
+  if(R.kind==='journey') jrAttempt(false,q.keyPc);
   R.lives--; if(R.lives===1&&R.maxLives>1) eggEarsLast(); R.combo=0; R.spell=0; R.misses++; R.missed[q.lv.id]=(R.missed[q.lv.id]||0)+1;
   if(R.mon&&R.mon.boss){ arcFxWallHit(); R.mon.x=Math.max(R.mon.x,0.55); }   // a boss hits the wall, backs off, and stays
   else { if(R.mon) R.kills++; arcFxMiss(); R.mon=null; }   // it got through (one fewer in a wave), winding up and charging the wall
@@ -397,6 +400,7 @@ function arcMiss(pick){
 }
 function arcOver(quit){
   const R=ARC; arcStop(); arcFxStop(); clearDraft(); R.mode='over';
+  if(R.kind==='journey') return arcJourneyOver(quit);
   if(R.kind==='pick') return arcPickOver(quit);
   if(R.kind==='devil') return arcDevilOver(quit);
   if(R.kind==='final') return arcFinalOver(quit);
@@ -417,6 +421,14 @@ function arcOver(quit){
 }
 // Pick your own: how each degree or interval went this run
 function arcPickStat(ok){ const R=ARC; if(R.kind!=='pick'||!R.q) return; const s=R.stat[R.q.answer]||(R.stat[R.q.answer]={ok:0,n:0}); s.n++; if(ok) s.ok++; }
+// a Journey step's run: what it did for the step's marks
+function arcJourneyOver(quit){ const R=ARC, line=jrEnd(quit||R.lives<=0&&R.kills<R.target);
+  addXP(R.xp+Math.round(R.score/100)); saveArc(); saveEars();
+  $('arcBody').innerHTML=`<h2>${R.kills>=R.target&&R.lives>0?'Step run done':quit?'Run ended':'Out of lives'}</h2>
+    <div class="results"><div><b>${R.right}</b>right</div><div><b>${R.misses}</b>missed</div><div><b>${R.score.toLocaleString()}</b>score</div></div>
+    <p>${gigAccHTML(line)}</p><p class="arcagain"><b>${anyChord()} to go again.</b></p>
+    <div class="erow"><button class="go" id="arcAgain">Again</button><button class="ghost" id="arcJourney">Back to the Journey</button></div>`;
+  $('arcAgain').onclick=jAgain; $('arcJourney').onclick=()=>{ JR=null; arcToMenu(); side='home'; renderMenu(); }; }
 function arcPickOver(quit){
   const R=ARC, what=R.pickWhat, lab=id=>what==='int'?INT_LABEL[+id]:DEG_LABEL[+id];
   addXP(R.xp+Math.round(R.score/100)); saveArc(); saveEars();

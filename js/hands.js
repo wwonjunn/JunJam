@@ -69,6 +69,7 @@ const NEXT_ORDER=['1','2','p:royal','p:axis','p:komuro','6','p:canon','p:marusa'
 const PATH_CHAPTERS=[['Foundations',2],['J-pop progressions',6],['Colour and motion',6],['Jazz',7],['Bosses',5]];
 function nextUp(){ for(let need=1;need<=STAR_MAX;need++){ const id=NEXT_ORDER.find(x=>starsOf(x)<need); if(id) return id; } return null; }
 function nextChords(){
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const q=Q[pickOne(JR.cfg.qids)], pc=pickOne(JR.cfg.keys); return [{root:defaultRoot(pc,q.minor),q}]; }   // a Journey step: its chords, its keys
   const st=stageN;
   // Smart mix: weak chord-in-key pairs come up more, and so does every chord in a shaky key
   const kw=opts.smart?[...Array(12).keys()].map(p=>keyWeight(p,'hands')):null;
@@ -111,6 +112,9 @@ function lifeChord(c){
   t.fire=fireFor(t,3); return t;
 }
 function withReq(c){
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:null,prog:null,req:null,review:false};   // a Journey step: one thing at a time, no requests or life chords
+    if(JR.cfg.inv){ const iv=JR.cfg.inv===3?c.q.ct.find(x=>x===3||x===4):c.q.ct.find(x=>x>=6&&x<=8); if(iv!=null) t.fire={k:JR.cfg.inv,iv,name:spellNote(60+mod12(c.root.pc+iv),c.root,c.q).name}; }
+    return t; }
   if(G&&!G.practice&&G.kills>=4&&Math.random()<1/LIFE_EVERY) return lifeChord(c);
   const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:c.rn||null,prog:c.prog||null,req:null,review:!!c.review};
   // fire chords: about one in three, never more than three plain chords in a row (in Devil, every one)
@@ -171,7 +175,8 @@ function start(){
   if(mode==='game' && !tierUnlocked(tier)) return;
   synth.init();
   store.set('stage',stageN); store.set('mode',mode); store.set('tier',tierId);
-  clearLane(); newGame(); G.running=true;
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.ended) JR={...JR,att:[],ended:false};   // Again on a Journey step: a new run of it
+  clearLane(); newGame(); if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') G.fireLvl=0; G.running=true;
   hideOv(); kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); $('verdict').className='verdict'; $('verdict').textContent='Play the lowest chord.'; $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent='';
   G.last=performance.now(); G.raf=requestAnimationFrame(tick); metro.start();
 }
@@ -215,6 +220,7 @@ function tick(now){
     const e=G.enemies.shift(); e.el.remove(); renderAhead(); clearDraft(); if(e.t.req==='byear') stopByEar();
     const key=symText({root:e.t.root,q:e.t.q}); G.escaped[key]=(G.escaped[key]||0)+1; recordStat(e.t,'esc'); srsResult(G.srs,statKey(e.t.q.id,e.t.root.pc),'fail');
     if(e.t.life){ G.cool=Math.max(0.4,60/G.bpm); updateHud(); G.raf=requestAnimationFrame(tick); return; }   // a life chord that gets away costs nothing
+    if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') jrAttempt(false,e.t.root.pc);
     G.lives--; G.escapes++; G.combo=0; G.prev=null; G.cool=Math.max(0.4,60/G.bpm); if(G.lives===1&&G.tier.lives>1) eggChordsLast();
     const lane=$('lane'); lane.classList.remove('hurt'); void lane.offsetWidth; lane.classList.add('hurt');
     updateHud();
@@ -261,6 +267,7 @@ function submit(notes){
   if(!G.practice) res.total=Math.round(res.total*G.tier.mult);
   recordStat(e.t,'clear',(performance.now()-e.born)/1000,e.misses===0);
   G.score+=res.total; addXP(res.total/25); G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.kills++; if(e.misses===0) G.firstTry++; checkStars();
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&!JR.ended){ jrAttempt(e.misses===0&&!e.hinted,e.t.root.pc); if(G.kills>=16) setTimeout(()=>{ if(G.running) gameOver(); },500); }
   const secs=(performance.now()-e.born)/1000;
   G.times.push(secs); G.slow.push({sym:symText(e.t),secs});
   if(G.srs){ const s2=(performance.now()-(e.targetAt||e.born))/1000, clean=e.misses===0&&!e.hinted;
@@ -371,6 +378,7 @@ function gameOver(){ clearDraft();
     if(again.length) weak+=(weak?' ':'')+`Still learning: ${again.slice(0,6).map(nm).join(', ')}${again.length>6?'…':''}. They'll come back next run.`; }
   if(!G.practice&&G.fireCleared) weak+=(weak?' ':'')+`🔥 chords cleared: ${G.fireCleared}.`;
   if(!G.practice&&starsOf(stageN)<STAR_MAX) weak+=(weak?' ':'')+`Next star: ${STAR_GOALS[starsOf(stageN)]}`;
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') weak=jrEnd(G.kills<16)+(weak?' '+weak:'');   // a Journey step: what this run did for its marks
   $('weak').textContent=weak;
   if(!G.practice&&!newBest&&G.lives<=0) eggTitle($('overTitle'),EGG_CHORDS_OVER,1/30);
   $('overOv').hidden=false; $('againBtn').focus(); G.overAt=performance.now();

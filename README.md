@@ -17,6 +17,7 @@ A jazz piano trainer with two sides:
   back a few chords later, never straight away, and each quick return spaces it further out until it graduates to
   days (tomorrow, a few days, a week…). Gaps are jittered and capped (never two reviews in a row, at most two in six),
   so it doesn't fall into a pattern. Review chords wear a small ↻.
+- **Journey** (the home screen leads with it): one learning game in 13 units, each one musical idea in small steps (hear it, play it, voice it, say it in a lick, use it in a real tune), from triads to blues and rhythm changes. Each step runs one of the games with exact settings (Defend = the Ears game, Drop = the Chords game, Threads, Lines, Comp Hero) and earns three marks: Cleared (a run done), Reliable (clean in 6 keys and 80% of the last 20 attempts, so at least two runs), Kept (still 80% on a later day; due steps show under Review). Nothing is locked; Enter starts the next step. Units 1 and 2 are playable; Units 3 to 13 are listed and come next. The games below are the Arcade: each on its own.
 - **Gig**: lead sheets to play from, with "Why it works" marking every ii–V–I, backdoor, tritone sub, secondary dominant,
   passing diminished and minor iv, and how far each chord's root moves (tap any tag to see why) (chord changes only), 1,153 real songs: 173 J-pop, anime and city pop (U-FRET), 385 pop and rock (iReal Pro's community charts for the classics, Ultimate Guitar for 2010–2025 hits), 340 jazz standards, 125 Latin and bossa, 62 blues, 68 funk and soul (iReal Pro). Search, genre chips, Random, 60 shown at a time. For example: J-pop and city pop (IRIS OUT, Pretender,
   夜に駆ける, 紅蓮華, Plastic Love…), pop and rock (Paramore, Olivia Rodrigo, Billie Eilish, Coldplay, Stevie Wonder…),
@@ -214,6 +215,7 @@ js/srs.js             spaced review for Chords: per chord-and-key memory, in-run
 js/sampled.js         real instruments (Wurlitzer, Steinway grand): one download, kept in the browser, offline after; the synth is the fallback
 js/drumkit.js         the built-in drum kit: a kick, snare and hi-hat (Sonic Pi samples, CC0)
 js/bassist.js         the bass player: a line per bar in a style (walking, two-feel, bossa, tumbao, 8ths…) with Busy and Fills
+js/journey.js         the Journey: units and steps, launching a step in its game, the three marks, carrying old progress over
 js/drums.js           the one beat: kick on 1, snare on 3 with a little room, hi-hat on 2 and 4 if you want it
 js/gig/analysis.js    Gig's "Why it works": ii–V–I, backdoor, tritone subs, V of…, passing °, minor iv, root motion
 js/menu.js            home screen of mode cards, menus, progress map, boot
