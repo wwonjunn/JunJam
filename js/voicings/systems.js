@@ -249,6 +249,7 @@ function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.
     sysMsg(pv?`Watch, then copy the lit keys. ${sysMoveText(c,pv.notes,r.P)}`:`Watch, then copy the lit keys. Left hand ${say(t.lh)}${t.rh.length?`, right hand ${say(t.rh)}`:''}. Then each chord moves as little as it can.`,''); return; }
   { const pc=R.deck[R.i-1]; if(c&&R.lv.prog&&c.j===0&&pc&&pc.key!==c.key&&!c.mem&&!c.watch&&!R.band) sysMsg(`New key: ${keyName(c.key,0)}.`,''); }
   if(c&&c.mem&&c.j===0) sysMsg('Your turn: the same again from memory, then other keys. Hold what you can, slide the rest. No clock.','');
+  if(c&&c.catchup){ sysShow(); R.shown=false; sysMsg('Catch-up: here it is on the keys. This one doesn\'t count, so get back in.',''); }
   if(c&&c.show){ sysShow(); R.shown=false; sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
    chords later, in another key. A progression: the whole progression again, in the same key, at the end. And the
@@ -281,13 +282,20 @@ function sysBand(){ const R=VC, spb0=60/R.bpm, beats=4; R.i0=R.i; R.paused=false
       const at=t, j=idx; setTimeout(()=>sysBarStart(j),Math.max(0,(at-now())*1000)); t+=beats*spb; idx++; } };
   sched(); R.bandT=setInterval(sched,60); }
 // the free bar before a new key: the chord before is done with (missed if it wasn't landed), the next one shows
+/* A chord the band played past. Only the first miss in a progression costs a life (and counts against Clean, and slows
+   the band): the chords after it fell over because of it. The next chord in the same pass becomes a catch-up: shown
+   on the keys, not counted, so you can get back in. Returns true when that was the last life. */
+function sysMiss(c){ const R=VC; R.combo=0; R.woven.push({c,notes:null}); sysFlash('snap');
+  const nx=R.deck[R.i+1]; if(nx&&nx.pid===c.pid) nx.catchup=1;
+  if(c.catchup||R.missPid===c.pid) return false;   // already down in this progression: no second life
+  R.missPid=c.pid; R.lives--; if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); return R.lives<=0; }
 function sysRest(j){ const R=VC; if(!R.active||R.mode!=='sys') return;
-  if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }
+  if(!R.solved){ if(sysMiss(R.deck[R.i])) return sysEnd(); }
   R.solved=true; const n=R.deck[j]; if(!n) return; const nm=x=>symText({root:defaultRoot(x.rpc,vqOf(x.qid).minor),q:vqOf(x.qid)});
   sysMsg(`New key: ${keyName(n.key,0)}. A bar to get there: next ${nm(n)}.`,''); const ne=$('sysNext'); if(ne){ ne.textContent='next: '+nm(n); ne.classList.add('soon'); } }
 function sysBarStart(j){ const R=VC; if(!R.active||R.mode!=='sys') return; R.countIn=false;
   if(j>R.i){ // the chord before went by unlanded
-    if(!R.solved){ const c=R.deck[R.i]; R.lives--; R.combo=0; R.woven.push({c,notes:null}); if(!c.warm) R.counted++; sysBack(c); R.bpm=Math.max(56,R.bpm-8); sysFlash('snap'); if(R.lives<=0) return sysEnd(); }
+    if(!R.solved){ if(sysMiss(R.deck[R.i])) return sysEnd(); }
     R.i=j; if(R.i>=R.deck.length) return sysEnd(); sysRound(); if(held.size) sysNotes([...held]); }
   else if(j===R.i){ sysMsg('Now: play it on the 1, hold it till the chord changes.',''); if(held.size) sysNotes([...held]); } }
 /* The beat on screen: four dots, the one you're on lit, the 1 bigger; on the 4th beat the next chord shows, so you can
@@ -332,8 +340,8 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
   let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev&&prev.c.pid===c.pid){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
-  const first=R.mistakes===0&&!R.shown; if(!c.warm){ R.counted++; if(first) R.clean++; }
-  if(first) sysClean(c); else if(!c.warm) sysBack(c);
+  const first=R.mistakes===0&&!R.shown, free=c.warm||c.catchup; if(!free){ R.counted++; if(first) R.clean++; }
+  if(first) sysClean(c); else if(!free) sysBack(c);
   if(R.band&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
   R.combo=first?R.combo+1:0; R.best=Math.max(R.best,R.combo);
   const pts=Math.round((100+(first?50:0)+(glide!=null?Math.max(0,4-glide)*25:0))*(1+Math.min(R.combo,20)*.1)); R.score+=pts;
