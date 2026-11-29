@@ -6,6 +6,9 @@
    soft path, as everywhere in Jun Jam). All 13 units are playable. Grooves (Comp Hero with the chords on a rhythm), mini-bosses and bosses are below. */
 
 let JDATA=store.get('journey',{steps:{},v:1});
+// v3: dots only from Journey runs. The first build gave steps a Gentle dot from the old modes' progress;
+// steps never played in the Journey lose it, so the path doesn't treat them as started
+if((JDATA.v||1)<3){ Object.values(JDATA.steps).forEach(d=>{ if(!d.last){ d.m=0; delete d.cleared; delete d.reliable; delete d.kept; } }); JDATA.v=3; store.set('journey',JDATA); }
 const saveJ=()=>store.set('journey',JDATA);
 let JR=null;   // the Journey run that's on: {step, fmt, cfg, att:[{ok,key}]}
 
@@ -219,7 +222,8 @@ function jrEnd(failed){ const R=JR; if(!R||R.ended) return ''; R.ended=true; con
   const ok=att.filter(a=>a.ok).length, rate=att.length?ok/att.length:0, was=jMarks(R.step), review=jIsDue(R.step);
   const pass=!failed&&att.length>=4&&rate>=T.need-1e-9, need=Math.round(T.need*100);
   s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40); s.last=now; JDATA.lastStep=R.step; R.passed=pass;
-  if(pass&&t>was){ s.m=t; if(t===3){ s.gap=1; s.due=now+JDAY; } }
+  if(!s.first) s.first=now;   // started in the Journey
+  if(pass&&t>was){ s.m=t; s.tierAt=now; if(t===3){ s.gap=1; s.due=now+JDAY; } }
   else if(review&&t===3){ const G=[1,3,7,21,60]; s.gap=pass?G[Math.min(G.length-1,G.indexOf(s.gap||1)+1)]:1; s.due=now+s.gap*JDAY; }
   saveJ();
   let line=`Journey ${R.step}, ${T.name}: ${ok} of ${att.length} clean (${Math.round(rate*100)}%; ${T.name} needs ${need}% and a finished run).`;
@@ -235,12 +239,16 @@ const jMarkHTML=id=>{ const m=jMarks(id); return `<span class="jmk m${m}" title=
    What's due back comes first (the oldest first), then the next new step. A tier that slipped isn't offered again
    straight away: something else comes between, then it's back. */
 const JLAG={1:2,2:4};   // marks the step has → how many newer steps started before its next tier is due
-function jNext(){ const P=JSTEPS.filter(s=>s.go), m=P.map(s=>jMarks(s.id)), last=JDATA.lastStep;
-  const newer=i=>m.slice(i+1).filter(x=>x>=1).length, notJust=i=>P[i].id!==last;
-  for(const want of [2,1]){ const i=P.findIndex((s,k)=>m[k]===want&&newer(k)>=JLAG[want]&&notJust(k)); if(i>=0) return P[i]; }   // due back: Fluent first, then Steady
-  let i=m.findIndex(x=>x===0); if(i>=0) return P[i];   // the next new step
-  i=m.findIndex((x,k)=>x<3&&notJust(k)); if(i<0) i=m.findIndex(x=>x<3);   // the end of the path: whatever's left
-  return i<0?null:P[i]; }
+// "Newer" counts only steps you've started in the Journey (their first run), after this step's last tier was earned.
+function jNext(){ const P=JSTEPS.filter(s=>s.go), D=P.map(s=>JDATA.steps[s.id]), m=P.map(s=>jMarks(s.id)), last=JDATA.lastStep;
+  const started=D.map(d=>d&&(d.first||d.last)||0), at=k=>D[k]&&(D[k].tierAt||D[k].last)||0;
+  const newer=k=>started.filter(f=>f&&f>at(k)).length;
+  // started steps in path order: one that hasn't got its Gentle yet (a slipped first run), or a tier that's come due
+  const i=P.findIndex((s,k)=>started[k]&&m[k]<3&&(m[k]===0?true:newer(k)>=JLAG[m[k]]&&P[k].id!==last));
+  if(i>=0) return P[i];
+  const j=started.findIndex(f=>!f); if(j>=0) return P[j];   // the next step not started yet
+  let k=m.findIndex((x,q)=>x<3&&P[q].id!==last); if(k<0) k=m.findIndex(x=>x<3);   // the end of the path: whatever's left
+  return k<0?null:P[k]; }
 // review: finished steps that have come due
 const jDue=()=>JSTEPS.filter(s=>jIsDue(s.id));
 
@@ -345,23 +353,12 @@ function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!J
   anchor.classList.replace('go','ghost');
   $('jGoNext').onclick=()=>{ goHome(); jStart(n.id); }; $('jGoNext').focus(); }
 
-/* ---------------- carrying today's progress over (once) ---------------- */
-function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=id=>{ const x=jS(id); jMarks(id); x.m=Math.max(x.m,1); };
-  try{
-    const r=w=>(ARCDATA.reach&&ARCDATA.reach[w])||0;
-    if(r('degrees')>=1) c('1.1'); if(r('degrees')>=2) c('1.2'); if(r('degrees')>=3) c('1.3'); if(r('degrees')>=4) c('2.3'); if(r('degrees')>=5) c('2.4');
-    if(r('chords')>=2) { c('2.1'); c('2.2'); } if(r('progs')>=1) c('1.9'); if(r('melody')>=2) c('1.12');
-    if(typeof starsOf==='function'){ if(starsOf(1)>=1){ c('1.4'); c('1.5'); } if(starsOf(1)>=4){ c('1.6'); c('1.7'); } if(starsOf(2)>=1){ c('2.5'); c('2.6'); } }
-    const ss=VCDATA.sys&&VCDATA.sys.stars||{}; if(ss.p3) c('1.11'); if(ss.g1) c('2.9'); if(ss.g2) c('2.10');
-    if(LDATA.stars&&LDATA.stars.sabi) c('1.13'); if(LDATA.stars&&LDATA.stars.arpdown) c('2.12');
-  }catch(e){}
-  saveJ(); }
 
 /* ---------------- the Journey on the home screen ---------------- */
 let jOpenUnit=null, jShowSteps=false;
 /* The home screen's Journey: one Continue card (the next step and its unit's progress), a slim strip of the 13
    units, and the chosen unit's steps folded away until you open them. */
-function journeyHTML(){ jCarry(); const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
+function journeyHTML(){ const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
   const done=x=>x.steps.filter(s=>jMarks(s.id)>=3).length, dots=x=>x.steps.reduce((a,s)=>a+jMarks(s.id),0), CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*dots(CU)/(3*CU.steps.length)), nm=nx?jMarks(nx.id):0;
   const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel'};
   return `<div class="journey">
