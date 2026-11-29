@@ -1143,3 +1143,4 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .lclock i{display:block;height:100%;width:100%;background:var(--brass);transition:width .1s linear}
 .lclock.out i{background:var(--wrong);width:100%!important;opacity:.5}
 .chtip{margin:2px 0 6px}
+.arcask em.arctip{font-style:normal;opacity:.8}

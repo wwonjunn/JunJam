@@ -306,7 +306,7 @@ function arcRender(){
   const head=$('arcHead'), info=$('arcInfo'); if(!head) return;
   head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':R.kind==='journey'?jTag():arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
     <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}${R.kind==='world'&&R.rung>0&&R.fresh&&arcRungs(R.world)[R.rung].gen!=='melody'?`<span class="arcfresh">New: ${R.fresh.map(id=>`<b class="${(R.freshOk[id]||0)>=ARC_NEW_OK?'in':''}">${gigAccHTML(arcAnsLabel(arcRungs(R.world)[R.rung],id))} ${'●'.repeat(Math.min(ARC_NEW_OK,R.freshOk[id]||0))}${'○'.repeat(Math.max(0,ARC_NEW_OK-(R.freshOk[id]||0)))}</b>`).join(' ')}</span>`:''}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${R.kind==='world'&&lv.id!==rungs[R.rung].id?`${gigAccHTML(rungs[R.rung].name)} · this one from ${gigAccHTML(lv.name)}`:gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
-    <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${arcIsBass(q.gen)?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
+    <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${R.kind==='journey'&&JR&&JR.tier===1&&lv.p&&lv.p.tip?`<em class="arctip">${gigAccHTML(lv.p.tip)}</em>`:''}${arcIsBass(q.gen)?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
 `;
   info.innerHTML=`<div class="arcspell${R.spell>=ARC_SPELL?' ready':''}"><span>${R.spell>=ARC_SPELL?'🔥 Spell ready: your next right answer is a fireball':'Spell'}</span>${[...Array(ARC_SPELL)].map((_,k)=>`<i${k<R.spell?' class="on"':''}></i>`).join('')}</div>
     <div class="arcprog" id="arcProg">${arcIsBass(q.gen)?q.roots.map(()=>'<i></i>').join(''):q.gen==='melody'?q.mel.map(()=>'<i></i>').join(''):''}</div>
@@ -334,7 +334,9 @@ const arcSeq=()=>ARC.active&&ARC.mode==='run'&&ARC.q&&(ARC.q.gen==='melody'||arc
 function arcSeqNote(m){
   const R=ARC, q=R.q; if(R.done||!q||!R.mon||now()<R.open) return;
   const i=R.got.length, want=arcIsBass(q.gen)?q.roots[i]:mod12(q.mel[i]);
-  if(mod12(m)!==want) return arcMiss('x');
+  if(mod12(m)!==want){ if(q.gen==='bass'){ const seq=q.answer.split('-'), f=Object.keys(BASS_FN).find(k=>mod12(q.keyPc+BASS_FN[k].s)===mod12(m));   // the line you were playing, so you hear yours next to the right one
+      if(f){ const alt=seq.map((x,k)=>k===i?f:x).join('-'); if(alt!==q.answer) return arcMiss(alt); } }
+    return arcMiss('x'); }
   R.got.push(m); const dots=$('arcProg'); if(dots&&dots.children[i]) dots.children[i].className='ok';
   if(R.mon) R.mon.left=arcIsBass(q.gen)?q.roots.length-R.got.length:q.mel.length-R.got.length;
   if(R.got.length===(arcIsBass(q.gen)?q.roots.length:q.mel.length)) arcHit(R.got); else arcFxSeg(m);
@@ -390,9 +392,9 @@ function arcMiss(pick){
   earRecord(q.item,false,null); if(q.keyPc!=null) keyRecord(q.keyPc,false,null);
   R.again.push({lv:q.lv.id,answer:q.answer,at:R.n+3+Math.floor(arcSeeded(Math.random)*3)});
   killBus(R.bus); const bus=R.bus=newBus();
-  const known=pick!=null&&pick!=='x'&&q.options.some(o=>o.id===pick);
+  const known=pick!=null&&pick!=='x'&&(q.options.some(o=>o.id===pick)||q.gen==='bass'&&String(pick).split('-').every(f=>BASS_FN[f]));
   const end=bus?q.compare(known?pick:null,bus,now()+0.15):now()+1.5;
-  const lab=id=>(q.options.find(o=>o.id===id)||{}).label;
+  const lab=id=>(q.options.find(o=>o.id===id)||{}).label||(q.gen==='bass'?String(id).split('-').map(f=>BASS_RN[f]).join(' – '):'');
   $('arcMsg').textContent=pick==null?`Too late. It was ${lab(q.answer)}.`:known?`You played ${lab(pick)}; it was ${lab(q.answer)}. Hear both.`:`It was ${lab(q.answer)}.`; $('arcMsg').className='lmsg no';
   $('verdict').className='verdict no'; $('verdict').textContent=q.reveal.text;
   if(q.reveal.notes){ kbMarks={}; q.reveal.notes.forEach(m=>kbMarks[m]='k-hint'); paintKeys(); }
