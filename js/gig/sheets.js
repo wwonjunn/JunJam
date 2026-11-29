@@ -6884,8 +6884,8 @@ tempo: 92
 key: E♭
 form: Intro A B C Interlude D B C Interlude 2 E C F Outro
 [Intro]
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 E♭7 |
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 / B♭m7 E♭7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 |
 [A]
 E♭ E♭7 | A♭maj7 G7 | Cm7 | E♭ E♭7 |
 A♭maj7 G7 | Cm7 |
@@ -6893,11 +6893,11 @@ A♭maj7 G7 | Cm7 |
 E♭6 E♭maj7 | A♭maj7 B♭ | E♭maj7 | Gm A♭maj7 |
 B♭ E♭maj7 | G |
 [C]
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 E♭7 |
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 E♭7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 / B♭m7 E♭7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 / B♭m7 E♭7 |
 [Interlude]
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 E♭7 |
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 / B♭m7 E♭7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 |
 [D]
 E♭7 A♭maj7 | G7 Cm7 | E♭ E♭7 | A♭maj7 G7 |
 Cm7 |
@@ -6907,11 +6907,11 @@ Cm7 Cm7/B♭ | Gm A♭maj7 | Cm7 Cm7/B♭ | Gm A♭maj7 |
 Fm7 G | A♭maj7 B♭ | E♭maj7 | Gm A♭maj7 |
 B♭ E♭maj7 | G7 |
 [F]
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 E♭7 |
-A♭maj7 G7 | Cm7 E♭7 | A♭maj7 G7 | Cm7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 / B♭m7 E♭7 |
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 | A♭maj7 G7 | Cm7 |
 E♭7 A♭maj7 | G7 Cm7 | E♭7 |
 [Outro]
-A♭maj7 G7 | Cm7 E♭7 |`,
+A♭maj7 G7 | Cm7 / B♭m7 E♭7 |`,
 
 `title: 本能 (Honnō)
 by: 椎名林檎 (Ringo Sheena)

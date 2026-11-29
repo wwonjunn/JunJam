@@ -36,20 +36,23 @@ function chBindPane(P){
 }
 
 /* ---------------- the run ---------------- */
-function chStart(id){
+function chStart(id,o={}){   // o: a song to play instead of a chart by id, and a groove (the Journey)
   chStop(); synth.init(); drumsInit();
   if(CH_DIFF[CHDATA.diff].devil&&!chDevilOpen()) CHDATA.diff='hard';
   const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='comp', keepDiff=CHDATA.diff; if(jr) CHDATA.diff=jSet().diff||'easy';   // a Journey step: its tier's difficulty (Easy, Normal, Hard), your own setting kept for the Arcade
   if(id==='random'){ const all=chSongs().filter(s=>!CH.song||s.id!==CH.song.id); id=all[Math.floor(Math.random()*all.length)].id; CH.random=true; } else CH.random=false;
-  const song=gigById(id)||chSongs()[0], D=CH_DIFF[CHDATA.diff], bpm=Math.round(Math.min(D.max,song.tempo*D.tempo)), spb=60/bpm;
-  const cards=[]; gigTimeline(song).forEach((bar,bi)=>bar.chords.forEach(ch=>{ if(!ch.c) return; const q=Q[ch.c.qid]; if(!q) return;
-    cards.push({bi,beat:ch.at,dur:ch.dur,c:ch.c,q,sym:rootName(ch.c.root)+ch.c.suf+(ch.c.bass?'/'+rootName(ch.c.bass):''),state:'up'}); }));
+  const song=o.song||gigById(id)||chSongs()[0], D=CH_DIFF[CHDATA.diff], bpm=Math.round(Math.min(D.max,song.tempo*D.tempo)), spb=60/bpm;
+  const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; const q=Q[ch.c.qid]; if(!q) return;
+    cards.push({bi,beat,dur,c:ch.c,q,sym:rootName(ch.c.root)+ch.c.suf+(ch.c.bass?'/'+rootName(ch.c.bass):''),state:'up'}); };
+  if(o.rhythm){ const at=b=>{ for(const bar of tl) for(const ch of bar.chords) if(b>=ch.at&&b<ch.at+ch.dur) return ch; return null; };   // a groove: the chord sounding at each hit of the pattern (or the next bar's, for an anticipation)
+    tl.forEach((bar,bi)=>o.rhythm[bi%o.rhythm.length].forEach(([b,d,nx])=>{ const ch=at(bar.beat+(nx?song.beats:b)); if(nx&&bi===tl.length-1) return; card(bi,ch,bar.beat+b,d); })); }
+  else tl.forEach((bar,bi)=>bar.chords.forEach(ch=>card(bi,ch,ch.at,ch.dur)));
   const t0=now()+2*song.beats*spb+0.3;   // two bars of count-in
   cards.forEach((k,i)=>{ k.t=t0+k.beat*spb; k.end=k.t+k.dur*spb; k.tag=chPickTag(k,D,i);
     // 💚 life cards: about one in 16, asking for a named voicing. Meet it: in Devil a strike is wiped, otherwise a big lift to
     // the band. Miss it: nothing lost.
     if(i>=4&&Math.random()<1/16&&VOICINGS.some(v=>v.qid===k.c.qid)){ k.life=true; k.tag='named'; } });
-  Object.assign(CH,{active:true,mode:'run',song,D,bpm,spb,t0,cards,cur:0,meter:0.6,strikes:0,score:0,combo:0,best:0,hits:{perfect:0,good:0,late:0,miss:0},tagsMet:0,named:{},prev:null,prevShape:null,parts:[],pops:[],shake:0});
+  Object.assign(CH,{active:true,mode:'run',song,D,groove:o.groove||null,lenient:jr,bpm,spb,t0,cards,cur:0,meter:0.6,strikes:0,score:0,combo:0,best:0,hits:{perfect:0,good:0,late:0,miss:0},tagsMet:0,named:{},prev:null,prevShape:null,parts:[],pops:[],shake:0});
   CH.tEnd=cards.length?cards[cards.length-1].end:t0;
   hideOv(); document.body.classList.add('nohud','vcmode'); document.body.classList.remove('menu'); $('voiceStage').hidden=false; $('modetag').textContent='Voicings: Comp Hero'; if(jr){ $('modetag').textContent=jTag(); CHDATA.diff=keepDiff; }
   $('vcBody').innerHTML=`<div id="chHead"></div><canvas class="chcv" id="chCv"></canvas><div class="lmsg" id="chMsg"></div><p class="fine">Esc ends the song. Play a little early: a chord counts from when your hands land.</p>`;
@@ -92,7 +95,7 @@ function chPal(){
 }
 function chSize(){ const R=CH; if(!R.cv) return; R.pal=chPal(); const r=R.cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); R.dpr=d; R.cw=r.width; R.W=Math.max(300,r.width); R.H=Math.max(140,r.height); R.cv.width=R.W*d; R.cv.height=R.H*d; }
 function chHead(){ const R=CH, h=$('chHead'); if(!h) return; const n=R.cards.length, done=R.cards.filter(c=>c.state!=='up'&&c.state!=='on').length;
-  h.innerHTML=`<div class="etop"><span class="etitle">${trEsc(R.song.title)}</span><span>${R.D.name} · ♩ = ${R.bpm}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>${done} of ${n}</span></div>
+  h.innerHTML=`<div class="etop"><span class="etitle">${trEsc(R.song.title)}</span><span>${R.D.name}${R.groove&&typeof JGROOVE_NAME!=='undefined'?` · ${JGROOVE_NAME[R.groove]}`:''} · ♩ = ${R.bpm}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>${done} of ${n}</span></div>
     ${R.D.devil?`<div class="chmeter"><span>Strikes</span><b class="chstrikes">${'✖'.repeat(R.strikes)}${'○'.repeat(3-R.strikes)}</b></div>`:`<div class="chmeter"><span>Band</span><i style="width:${Math.round(R.meter*100)}%" class="${R.meter<0.25?'low':R.meter>0.8?'high':''}"></i></div>`}`; }
 function chStrike(){ const R=CH; if(R.mode!=='run') return; R.strikes++; R.shake=10; chHead(); if(R.strikes>=3) chOver(false); }
 
@@ -101,10 +104,18 @@ const chShape=ns=>{ const s=[...new Set(ns)].sort((a,b)=>a-b); return s.map(m=>m
 // Is it this chord? Slash chords want their bass note at the bottom; the rest is read as the chord above it.
 function chValid(k,notes){
   const s=[...new Set(notes)].sort((a,b)=>a-b); if(s.length<3) return false;
+  if(CH.lenient) return chGuide(k,s);
   const root=k.c.root; let up=s;
   if(k.c.bass){ if(mod12(s[0]-k.c.bass.pc)!==0) return false; if(k.q.ct.includes(mod12(s[0]-root.pc))) up=s; else up=s.slice(1); }   // C/E: E is a chord tone anyway; C/D: read the chord above the D
   return evaluate(up,{root,q:k.q},{rootless:true,weird:false}).ok;
 }
+// A Journey run: the chord counts when its guide tones are there: the 3rd (or a sus chord's 4th or 2nd) and the 7th
+// (a °7's ♭♭7), or for a chord with no 7th the 3rd and the root or 5th. Anything else on top is welcome.
+function chGuide(k,s){ const root=k.c.root.pc, q=k.q;
+  if(k.c.bass&&mod12(s[0]-k.c.bass.pc)!==0) return false;
+  const has=iv=>s.some(m=>mod12(m-root)===iv), ct=q.ct, third=ct.find(x=>x===3||x===4)??ct.find(x=>x===5||x===2), sev=ct.find(x=>x===10||x===11)??(q.id==='dim7'?9:null);
+  if(third!=null&&!has(third)) return false;
+  return sev!=null?has(sev):has(0)||has(ct.find(x=>x>=6&&x<=8)??7); }
 function chNamed(k,notes){ for(const v of VOICINGS){ const t=vcIn(v,k.c.root.pc); if(vcGrade(t,notes).ok) return v; } return null; }
 function chTagMet(tag,k,notes,named){
   const s=[...new Set(notes)].sort((a,b)=>a-b), ivs=s.map(m=>mod12(m-k.c.root.pc));
@@ -197,20 +208,21 @@ function chOver(finished,quit){
   const played=R.hits.perfect+R.hits.good+R.hits.late, reached=played+R.hits.miss, acc=reached?played/reached:0,   // of the chords that came by
      key=R.song.id+':'+CHDATA.diff, prev=CHDATA.best[key]||0;
   const stars=!finished?0:acc>=0.95&&R.tagsMet>=played*0.8?3:acc>=0.85?2:1;
-  let jline=''; if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp'&&JR.cfg===R.song.id){ const k=R.song.key?R.song.key.pc:null;   // a Journey step: every chord that came by is an attempt
+  let jline=''; if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp'&&JR.song===R.song.id){ const k=R.song.key?R.song.key.pc:null;   // a Journey step: every chord that came by is an attempt
     for(let i=0;i<R.hits.perfect+R.hits.good;i++) jrAttempt(true,k); for(let i=0;i<R.hits.late+R.hits.miss;i++) jrAttempt(false,k); jline=jrEnd(!finished); }
-  if(R.score>prev) CHDATA.best[key]=R.score;
+  const made=String(R.song.id).startsWith('j:');   // a Journey groove's made-up progression: nothing to keep a best or stars for
+  if(R.score>prev&&!made) CHDATA.best[key]=R.score;
   const skulls=R.D.devil&&finished?(R.strikes===0?3:R.strikes<=1?2:1):0;
   if(R.D.devil){ if(skulls>(CHDATA.devil[R.song.id]||0)) CHDATA.devil[R.song.id]=skulls; }
-  else if(stars>(CHDATA.stars[R.song.id]||0)) CHDATA.stars[R.song.id]=stars;
+  else if(!made&&stars>(CHDATA.stars[R.song.id]||0)) CHDATA.stars[R.song.id]=stars;
   addXP(Math.round(R.score/80)+(finished?50:0)); saveCh();
   const names=Object.entries(R.named).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([id,k])=>`${gigAccHTML(VOICE[id].name)}${k>1?` ×${k}`:''}`);
   $('vcBody').innerHTML=`<h2>${finished?(R.D.devil?(skulls===3?'Flawless. The devil bows':'Survived the devil'):stars===3?'Standing ovation':'Song done'):quit?'Song stopped':'The band walked off'}</h2>
     <div class="results"><div><b>${R.score.toLocaleString()}</b>score</div><div><b>${played} of ${reached}</b>chords landed</div><div><b>${R.hits.perfect}</b>perfect</div><div><b>${R.best}</b>best combo</div><div><b>${R.tagsMet}</b>asks met</div></div>
-    ${R.D.devil?`<div class="stars eresults" style="margin:0"><span class="stars">${'💀'.repeat(Math.max(skulls,CHDATA.devil[R.song.id]||0))||'–'}</span></div><p class="fine">😈 💀 finish the song, 💀💀 with one strike at most, 💀💀💀 with none.</p>`:finished?`<div class="stars eresults" style="margin:0"><span class="stars">${starStr(Math.max(stars,CHDATA.stars[R.song.id]||0))}</span></div>`:''}
-    ${names.length?`<p>Named voicings you played: ${names.join(', ')}.</p>`:'<p>None of your voicings were ones from the library this time. Open a card in Voicings to pick up a named one.</p>'}
-    <p class="fine">★ finish the song. ★★ land 85% of the chords. ★★★ 95%, and meet the ask on most of them. Best on ${CH_DIFF[CHDATA.diff].name}: ${Math.max(prev,R.score).toLocaleString()}.</p>
-    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
+    ${jline?'':R.D.devil?`<div class="stars eresults" style="margin:0"><span class="stars">${'💀'.repeat(Math.max(skulls,CHDATA.devil[R.song.id]||0))||'–'}</span></div><p class="fine">😈 💀 finish the song, 💀💀 with one strike at most, 💀💀💀 with none.</p>`:finished?`<div class="stars eresults" style="margin:0"><span class="stars">${starStr(Math.max(stars,CHDATA.stars[R.song.id]||0))}</span></div>`:''}
+    ${jline?'':names.length?`<p>Named voicings you played: ${names.join(', ')}.</p>`:'<p>None of your voicings were ones from the library this time. Open a card in Voicings to pick up a named one.</p>'}
+    ${jline?'':`<p class="fine">★ finish the song. ★★ land 85% of the chords. ★★★ 95%, and meet the ask on most of them. Best on ${CH_DIFF[CHDATA.diff].name}: ${Math.max(prev,R.score).toLocaleString()}.</p>`}
+    ${jline?`<p>${trEsc(R.song.title)}${R.groove&&typeof JGROOVE_NAME!=='undefined'?`, ${JGROOVE_NAME[R.groove]}`:''}.</p><p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="arcagain"><b>${anyChord()} to go again${R.random?' (another random chart)':''}.</b></p>
     <div class="erow"><button class="go" id="chAgain">Again</button><button class="ghost" id="chMenu">${jline?'Back to the Journey':'Back to Voicings'}</button></div>`;
   if(jline) jNextAfter($('chAgain')); $('chAgain').onclick=jline?jAgain:()=>chStart(R.random?'random':R.song.id); $('chMenu').onclick=jline?()=>{ JR=null; chToMenu(); side='home'; renderMenu(); }:chToMenu;
   kbMarks={}; paintKeys();

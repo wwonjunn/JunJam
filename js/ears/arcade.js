@@ -316,7 +316,7 @@ function arcRender(){
 // Read your answer for this call. Returns the option id you played, or null while a bass line is still coming in.
 function arcRead(q,notes){
   const lo=Math.min(...notes);
-  if(q.gen==='degree'||q.gen==='interval'||q.gen==='over') return q.fromMidi(notes);
+  if(q.gen==='degree'||q.gen==='interval'||q.gen==='over'||q.gen==='cadmm') return q.fromMidi(notes);
   if(q.gen==='inversion'){ const iv=mod12(lo-q.keyPc); return {0:'0',3:'1',4:'1',7:'2'}[iv]??'x'; }
   if(q.gen==='chord'){ if(notes.length<3) return undefined; const root=defaultRoot(q.keyPc,Q[q.answer].minor);
     if(evaluate(notes,{root,q:Q[q.answer]},opts).ok) return q.answer;
