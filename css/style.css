@@ -1144,3 +1144,9 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .lclock.out i{background:var(--wrong);width:100%!important;opacity:.5}
 .chtip{margin:2px 0 6px}
 .arcask em.arctip{font-style:normal;opacity:.8}
+/* a Journey reading page */
+#jReadOv{position:fixed;inset:0;z-index:50;background:color-mix(in srgb, var(--bg) 94%, transparent);align-items:center}
+.jread{max-width:680px;max-height:88vh;overflow:auto;text-align:left;background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius,10px);padding:22px 24px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.jread p{color:var(--ink)}
+.jread p{line-height:1.6;margin:0 0 12px}
+.jrex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px}

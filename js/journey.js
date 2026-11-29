@@ -37,25 +37,29 @@ SYS_PROGS.jmin={name:'Minor ii–V–i',ch:[[2,'hdim'],[7,'dom7'],[0,'min7']]};
 const MAPC={min7:'min9',dom7:'dom13',maj7:'maj9'};
 const JUNITS=[
   {n:1,name:'Home key',blurb:'Triads in every key, where you are in the key, the bass under the chords, and the spread voicing.',steps:[
+    J('1:rdeg','K','Read: keys, home and scale degrees','Read',{read:'degrees'}),
     J('1:d15','H','Hear 1 and 5 of the key','Defend',{ears:[['j_d15','1 and 5','degree',{set:[0,7]},'degrees']]}),
     J('1:majCFG','P','Major triads: C, F and G','Drop',{drop:{qids:['maj'],keys:[0,5,7]}}),
     J('1:d135','H','Add the 3','Defend',{ears:['dg1']}),
     J('1:minADE','P','Minor triads: Am, Dm and Em','Drop',{drop:{items:[['min',9],['min',2],['min',4]]}}),
     J('1:l135','S','Up the triad: 1 3 5','Lines',{lines:'p_135'}),
+    J('1:rtri','K','Read: triads, and the six chords of a key','Read',{read:'triads'}),
     J('1:tri6c','P','The six chords of C major, mixed','Drop',{drop:{items:C6}}),
     J('1:d6','H','Add the 6','Defend',{ears:['dg2']}),
     J('1:majDEA','P','Major triads with a black key: D, E and A','Drop',{drop:{qids:['maj'],keys:[2,4,9]}}),
     J('1:l531','S','Down the triad, home: 5 3 1','Lines',{lines:'p_531'}),
+    J('1:rbass','K','Read: hearing the bass','Read',{read:'bass'}),
     J('1:b15','H','Bass: home and 5 (I to V, V to I)','Defend',{ears:[['j_b15','Bass: 1 and 5','bass',{fns:['I','V'],len:[2],seqs:[['I','V'],['V','I']],q:T,tip:'Just the lowest note: home, or 5 (sol)? Sing it.'},'progs']]}),
     J('1:majall','P','Major triads in all 12 keys','Drop',{drop:{qids:['maj'],keys:ALLKEYS}}),
-    J('1:minCFG','P','Minor triads with a black key: Cm, Fm and Gm','Drop',{drop:{qids:['min'],keys:[0,5,7]}}),
     J('1:b145','H','Bass: home to 4, or home to 5','Defend',{ears:[['j18','Bass: I to V, I to IV','bass',{fns:['I','IV','V'],len:[2],seqs:[['I','V'],['I','IV']],q:T,tip:'Just the lowest note. Sing it, then sing up from home to it: fa is 4, sol is 5.'},'progs']]}),
-    J('1:minall','P','Minor triads in all 12 keys','Drop',{drop:{qids:['min'],keys:ALLKEYS}}),
+    J('1:minCFG','P','Minor triads with a black key: Cm, Fm and Gm','Drop',{drop:{qids:['min'],keys:[0,5,7]}}),
     J('1:d2','H','Add the 2: the pentatonic','Defend',{ears:['dg3']}),
+    J('1:minall','P','Minor triads in all 12 keys','Drop',{drop:{qids:['min'],keys:ALLKEYS}}),
     J('1:l1235','S','Pentatonic up: 1 2 3 5','Lines',{lines:'p_1235'}),
     J('1:sabi','S','A pentatonic lick (3-5-6-1) in five keys','Lines',{lines:'sabi'}),
     J('1:triall','P','Major and minor, all 12 keys','Drop',{drop:{qids:['maj','min'],keys:ALLKEYS}}),
     J('1:mel2','S','Two-note phrases: hear, then play back','Defend',{ears:['ml1']}),
+    J('1:rinv','K','Read: inversions, and why the bass note changes','Read',{read:'inversions'}),
     J('1:inv1CFG','P','First inversion (3rd in the bass): C, F and G','Drop',{drop:{qids:['maj'],keys:[0,5,7],inv:3}}),
     J('1:lhook','S','A pop hook: 3 2 3 5 6 5','Lines',{lines:'o_hook'}),
     J('1:bIVV','H','Bass of I, IV and V: three chords','Defend',{ears:[['j19','Bass: I, IV and V','bass',{fns:['I','IV','V'],len:[3],focus:['IV','V'],q:T,tip:'Just the lowest note: sing each one and count up from home. Fa is 4, sol is 5.'},'progs']]}),
@@ -63,10 +67,12 @@ const JUNITS=[
     J('1:mel3','S','Three-note phrases','Defend',{ears:['ml2']}),
     J('1:lgosp','S','The pentatonic, straight down: 6 5 3 2 1','Lines',{lines:'gospdn'}),
     J('1:inv1all','P','First inversion, all 12 keys','Drop',{drop:{qids:['maj','min'],keys:ALLKEYS,inv:3}}),
+    J('1:rspread','K','Read: the spread voicing','Read',{read:'spread'}),
     J('1:spCFG','V','Spread voicing: C, F and G','Threads',{threads:JSYS('j1sp3','spread','Spread: C, F and G',{goal:'Root and 5th in the left hand, the triad up high in the right.',types:['maj'],keys:[0,5,7]})}),
     J('1:inv2CFG','P','Second inversion (5th in the bass): C, F and G','Drop',{drop:{qids:['maj'],keys:[0,5,7],inv:5}}),
     J('1:spADE','V','Spread: Am, Dm and Em','Threads',{threads:JSYS('j1spmin','spread','Spread: Am, Dm and Em',{goal:'The same spread on minor chords.',items:[['min',9],['min',2],['min',4]]})}),
     J('1:lmin','S','The minor triad, up and back','Lines',{lines:'p_minor'}),
+    J('1:rpop','K','Read: why I–V–vi–IV is everywhere','Read',{read:'pop4'}),
     J('1:b16','H','Bass: the 6 chord (VIm) joins','Defend',{ears:[['j_b16','Bass: I to vi, IV or V','bass',{fns:['I','IV','V','vi'],len:[2],seqs:[['I','vi'],['I','IV'],['I','V']],q:T,tip:'Just the lowest note. VIm is the 6 chord: la, a step and a half below home.'},'progs']]}),
     J('1:inv2c6','P','Second inversion: the six chords of C','Drop',{drop:{items:C6,inv:5}}),
     J('1:sp6c','V','Spread: the six chords of C','Threads',{threads:JSYS('j1sp6','spread','Spread: the six chords of C',{goal:'Spread on every chord of C major, mixed.',items:C6,n:12})}),
@@ -75,9 +81,9 @@ const JUNITS=[
     J('1:b16x3','H','Bass: three chords with the 6','Defend',{ears:[['j_b16x3','Bass: three chords with vi','bass',{fns:['I','IV','V','vi'],len:[3],seqs:[['I','V','vi'],['I','vi','IV'],['I','IV','V'],['vi','IV','V'],['I','vi','V']],q:T,tip:'Just the lowest note, one at a time. 6 is la, just under home.'},'progs']]}),
     J('1:spall','V','Spread: major and minor in all 12 keys','Threads',{threads:JSYS('j1spall','spread','Spread: major and minor, any key',{goal:'Spread on any major or minor triad.',types:['maj','min'],n:12})}),
     J('1:invmix','P','Root, 3rd or 5th in the bass, mixed','Drop',{drop:{qids:['maj','min'],keys:ALLKEYS,inv:'triad'}}),
-    J('1:lIV','S','Pentatonic over I to V','Lines',{lines:'p_IV'}),
     J('1:b1564','H','Bass of I–V–vi–IV: four chords','Defend',{ears:[['j110','Bass: I, V, vi, IV','bass',{fns:['I','IV','V','vi'],len:[4],focus:['vi'],q:T,tip:'Just the lowest note, one at a time. 6 sits a step and a half below home (la, just under do).'},'progs']]}),
     J('1:spIV','V','Spread: I to V, two chords, your own time','Threads',{threads:JSYS('j1spIV','spread','Spread: I to V',{goal:'Two chords, each moving as little as it can to the next.',prog:'jIV'})}),
+    J('1:lIV','S','Pentatonic over I to V','Lines',{lines:'p_IV'}),
     J('1:sp1564','V','Spread: I–V–vi–IV, your own time','Threads',{threads:JSYS('j1sp1564','spread','Spread: I–V–vi–IV, no band',{goal:'The four chords, smooth, in your own time.',prog:'pop'})}),
     J('1:l1564','S','Chord tones through I–V–vi–IV','Lines',{lines:'p_1564'}),
     J('1:sp1564s','V','Spread: I–V–vi–IV with the band, slow','Threads',{threads:JSYS('j1sp1564s','spread','Spread: I–V–vi–IV, slow band',{goal:'The band at a slow tempo: each chord on the 1.',prog:'pop',bpm:64})}),
@@ -85,6 +91,7 @@ const JUNITS=[
     J('1:sp1564b','V','Spread: I–V–vi–IV with the band at tempo','Threads',{threads:'p3'}),
     J('1:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:1}})]},
   {n:2,name:'Seventh chords and the major ii–V–I',blurb:'The three sevenths, the 4 and 7 of the key, guide tones, and the progression at the heart of jazz.',steps:[
+    J('2:rsev','K','Read: seventh chords, three flavours','Read',{read:'sevenths'}),
     J('2:emaj7','H','Major or maj7? Hear the 7 added','Defend',{ears:[['j_mm7','Major or maj7','chord',{set:['maj','maj7']},'chords']]}),
     J('2:maj7CFG','P','maj7: Cmaj7, Fmaj7 and Gmaj7','Drop',{drop:{qids:['maj7'],keys:[0,5,7]}}),
     J('2:lmaj7','S','Up the maj7: 1 3 5 7','Lines',{lines:'p_maj7up'}),
@@ -103,11 +110,14 @@ const JUNITS=[
     J('2:l5321','S','Coltrane 5-3-2-1','Lines',{lines:'c5321'}),
     J('2:b2','H','Bass: the 2 (IIm) joins','Defend',{ears:[['j_b2','Bass: I to ii, IV or V','bass',{fns:['I','ii','IV','V'],len:[2],seqs:[['I','ii'],['I','IV'],['I','V']],q:SV,tip:'Just the lowest note. IIm is the 2 chord: re, a step above home.'},'progs']]}),
     J('2:dom7all','P','7 in all 12 keys','Drop',{drop:{qids:['dom7'],keys:ALLKEYS}}),
+    J('2:rm7','K','Read: the minor 7th, ii, iii and vi','Read',{read:'minor7'}),
     J('2:min7all','P','m7 in all 12 keys','Drop',{drop:{qids:['min7'],keys:ALLKEYS}}),
     J('2:b2551','H','Bass: 2 to 5, then 5 to 1','Defend',{ears:[['j27','Bass: ii to V, V to I','bass',{fns:['ii','V','I'],len:[2],seqs:[['ii','V'],['V','I']],q:SV,tip:'Just the lowest note: sing it and find it on the keys. 2 is re; 5 is sol.'},'progs']]}),
     J('2:sevall','P','maj7, m7 and 7 mixed, all 12 keys','Drop',{drop:{qids:['maj7','min7','dom7'],keys:ALLKEYS}}),
     J('2:ov13','H','Over a chord: the root or the 3rd?','Defend',{ears:[['j_ov13','Root or 3rd, over the chord','over',{chords:{maj7:[0,4],min7:[0,3],dom7:[0,4]}},'over']]}),
+    J('2:rguide','K','Read: guide tones, the two notes that make the chord','Read',{read:'guide'}),
     J('2:gtmaj','V','Guide tones (3rd and 7th): maj7 in C, F and G','Threads',{threads:JSYS('j2gtmaj','guide','Guide tones: maj7 in C, F, G',{goal:'Root low; the 3rd and 7th on top. The two notes that make the chord.',types:['maj7'],keys:[0,5,7]})}),
+    J('2:r251','K','Read: ii–V–I, the cadence of jazz','Read',{read:'iiVI'}),
     J('2:b251','H','Bass of ii–V–I','Defend',{ears:[['j28','Bass: ii–V–I','bass',{fns:['ii','V','I','vi'],len:[3,4],seqs:[['ii','V','I'],['vi','ii','V','I'],['I','ii','V','I']],q:SV},'progs']]}),
     J('2:gt3','V','Guide tones: Cmaj7, Dm7 and G7','Threads',{threads:JSYS('j2gt3','guide','Guide tones: Cmaj7, Dm7, G7',{goal:'The 3rd and 7th of the three sevenths.',items:[['maj7',0],['min7',2],['dom7',7]]})}),
     J('2:ov37','H','Over a chord: the 3rd or the 7th?','Defend',{ears:[['j211','3rd or 7th, over the chord','over',{chords:{maj7:[4,11],min7:[3,10],dom7:[4,10]}},'over']]}),
@@ -127,9 +137,11 @@ const JUNITS=[
     J('2:comp251','U','Comp a ii–V–I with the band','Comp Hero',{comp:{groove:'one',on:'iiVI'}}),
     J('2:mellick45','H','Real licks by ear: four and five notes','Defend',{ears:['ml7']}),
     J('2:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:2}}),
+    J('2:lmaj7two','S','Chops: the maj7 over two octaves','Lines',{lines:'run_maj7two'}),
     J('2:satin','U','ii–Vs on a real chart: Satin Doll','Comp Hero',{comp:'b:satin-doll'}),
     J('2:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:2}})]},
   {n:3,name:'The minor ii–V–i',blurb:'One new chord (m7♭5), one new colour (♭9), and the minor key around them.',steps:[
+    J('3:rminor','K','Read: the minor key and the minor ii–V–i','Read',{read:'minor'}),
     J('3:em7b5','H','m7 or m7♭5?','Defend',{ears:[['j31','m7 or m7♭5','chord',{set:['min7','hdim']},'chords']]}),
     J('3:hd3','P','m7♭5 next to m7: D, A and E','Drop',{drop:{qids:['hdim','min7'],keys:[2,9,4]}}),
     J('3:lhd','S','The m7♭5 arpeggio, up and back','Lines',{lines:'o_hdimarp'}),
@@ -150,15 +162,21 @@ const JUNITS=[
     J('3:gtmin','V','Guide tones: minor ii–V–i, your own time','Threads',{threads:JSYS('j3gtmin','guide','Guide tones: minor ii–V–i, no band',{goal:'The same threads through the minor cadence.',prog:'jmin'})}),
     J('3:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:3}}),
     J('3:mix','P','Major and minor ii–Vs, mixed','Drop',{drop:{progs:['iiVI','iiVIm'],keys:ALLKEYS}}),
+    J('3:cbossa','U','Play a chart: Blue Bossa','Chart',{comp:'b:blue-bossa'}),
+    J('3:lharm','S','The harmonic minor run into i','Lines',{lines:'o_harmmin'}),
     J('3:gtminb','V','Guide tones: minor ii–V–i with the band','Threads',{threads:JSYS('j3gtminb','guide','Guide tones: minor ii–V–i, band',{goal:'With the band.',prog:'jmin',bpm:66})}),
-    J('3:gtroyal','V','Guide tones: the Royal Road, your own time','Threads',{threads:JSYS('j3gtroyal','guide','Guide tones: Royal Road, no band',{goal:'IV–V–iii–vi with the 3rd and 7th.',prog:'royal'})}),
     J('3:lick','S','A minor ii–V–i lick in five keys','Lines',{lines:'o_iiVim'}),
+    J('3:gtroyal','V','Guide tones: the Royal Road, your own time','Threads',{threads:JSYS('j3gtroyal','guide','Guide tones: Royal Road, no band',{goal:'IV–V–iii–vi with the 3rd and 7th.',prog:'royal'})}),
+    J('3:lsumm','S','Bechet on Summertime','Lines',{lines:'wj377_1'}),
     J('3:g4','V','Guide tones: minor ii–V–i and the Royal Road with the band','Threads',{threads:'g4'}),
     J('3:lcry2','S','Minor ii–V–i: the cry','Lines',{lines:'o_iiVimcry'}),
+    J('3:csumm','U','Play a chart: Summertime','Chart',{comp:'b:summertime'}),
     J('3:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:3}})]},
   {n:4,name:'Rhythm and feel',blurb:'The same chords, now in rhythm: where the band puts them.',steps:[
+    J('4:rcomp','K','Read: comping, where the chords go in time','Read',{read:'comp'}),
     J('4:one','R','Land each chord on beat 1','Groove',{comp:{groove:'one',on:'jazz'}}),
     J('4:13','R','On 1 and 3','Groove',{comp:{groove:'ballad',on:'jazz'}}),
+    J('4:lpent3','S','Chops: the pentatonic in threes (3 against 4)','Lines',{lines:'run_pent3'}),
     J('4:24','R','Short on 2 and 4','Groove',{comp:{groove:'two4',on:'jazz'}}),
     J('4:charl','R','The Charleston: 1 and the & of 2','Groove',{comp:{groove:'charleston',on:'jazz'}}),
     J('4:lcharl','S','A Charleston phrase: long, short','Lines',{lines:'p_charl'}),
@@ -176,9 +194,12 @@ const JUNITS=[
     J('4:bossa','R','Bossa: the two-bar pattern','Groove',{comp:{groove:'bossa',on:'bossa'}}),
     J('4:boss','U','Boss: a tune from the pool, in rhythm','Boss',{comp:{boss:4,groove:'pick'}})]},
   {n:5,name:'J-pop and borrowed chords',blurb:'♭VI, ♭VII, the minor iv, slash chords, sus and add9, the Royal Road and Just the Two of Us.',steps:[
+    J('5:rborrow','K','Read: borrowed chords','Read',{read:'borrow'}),
     J('5:blue','H','The ♭3 and ♭7 in a major key','Defend',{ears:['dg6']}),
+    J('5:lgosp5','S','5 6 ♭7 7 1: walking up into the root','Lines',{lines:'o_gosp5up'}),
     J('5:b6deg','H','The ♭6 too','Defend',{ears:['dg7']}),
     J('5:bb7','H','Bass: home to ♭VII, or home to V','Defend',{ears:[['j_bb7','Bass: I to ♭VII or V','bass',{fns:['I','V','bVII'],len:[2],seqs:[['I','bVII'],['I','V']],q:T,tip:'Just the lowest note. ♭VII is a whole step below home; V is sol.'},'progs']]}),
+    J('5:rslash','K','Read: slash chords','Read',{read:'slash'}),
     J('5:ivv3','P','IV over V: F/G, B♭/C and C/D','Drop',{drop:{items:[['maj_2',5],['maj_2',10],['maj_2',0]]}}),
     J('5:lslash','S','Over IV/V: 4 5 ♭7 1 9','Lines',{lines:'o_slashdom'}),
     J('5:bb6','H','Bass: home to ♭VI, or home to vi','Defend',{ears:[['j_bb6','Bass: I to ♭VI or vi','bass',{fns:['I','vi','bVI'],len:[2],seqs:[['I','bVI'],['I','vi']],q:T,tip:'Just the lowest note. ♭VI is a half step above 5; vi is a whole step above 5.'},'progs']]}),
@@ -189,34 +210,42 @@ const JUNITS=[
     J('5:lanime','S','A chorus pickup: 5 6 7 1 2 3','Lines',{lines:'o_anime'}),
     J('5:bborrow','H','Bass lines with ♭VI and ♭VII','Defend',{ears:['pr5']}),
     J('5:sus3','P','sus4 and sus2: C, F and G','Drop',{drop:{qids:['sus4','sus2'],keys:[0,5,7]}}),
+    J('5:lgosp6','S','Chops: gospel sixes, up','Lines',{lines:'run_gosp6up'}),
     J('5:add93','P','add9: C, F and G','Drop',{drop:{qids:['add9'],keys:[0,5,7]}}),
-    J('5:colall','P','add9, sus2 and sus4, all 12 keys','Drop',{drop:{qids:['add9','sus2','sus4'],keys:ALLKEYS}}),
     J('5:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:5}}),
+    J('5:colall','P','add9, sus2 and sus4, all 12 keys','Drop',{drop:{qids:['add9','sus2','sus4'],keys:ALLKEYS}}),
     J('5:miv','P','The minor iv and the backdoor','Drop',{drop:{progs:['minorIV','backdoor'],keys:ALLKEYS}}),
     J('5:livm','S','IV to iv: the 3rd drops','Lines',{lines:'o_ivminor'}),
     J('5:spcol3','V','Spread with sus4 and add9: C, F and G','Threads',{threads:JSYS('j5spcol3','spread','Spread: sus4 and add9',{goal:'The spread with the colour notes up top.',types:['sus4','add9'],keys:[0,5,7]})}),
+    J('5:lgospel','S','Chops: the gospel crush run','Lines',{lines:'run_gospel'}),
     J('5:spcol','V','Spread with colours, any key','Threads',{threads:'p2'}),
     J('5:b3','H','Bass with the 3 (IIIm): the Royal Road','Defend',{ears:['pr4']}),
+    J('5:rroyal','K','Read: the Royal Road and Just the Two of Us','Read',{read:'royal'}),
     J('5:royal','P','The Royal Road and Just the Two of Us','Drop',{drop:{progs:['royal','marusa'],keys:ALLKEYS}}),
     J('5:livv','S','IV to V: up the IV, onto the 3rd of V','Lines',{lines:'ivv'}),
     J('5:spjpop','V','Spread: the Royal Road, your own time','Threads',{threads:JSYS('j5spjpop','spread','Spread: Royal Road, no band',{goal:'IV–V–iii–vi with J-pop colours, smooth.',prog:'jpop'})}),
     J('5:name3','H','Royal Road, 1–5–6–4 or Komuro?','Defend',{ears:[['j_name3','Royal Road, 1–5–6–4 or Komuro','prog',{set:['royal','axis','komuro']},'progs']]}),
     J('5:p4','V','Spread: the Royal Road with the band','Threads',{threads:'p4'}),
+    J('5:cyoru','U','Play a chart: Yoru ni Kakeru','Chart',{comp:'b:yoru-ni-kakeru'}),
     J('5:lroyal','S','The Royal Road top line','Lines',{lines:'o_royal'}),
     J('5:name6','H','Name the progression: all six','Defend',{ears:[['j511','Name the J-pop progression','prog',{set:['royal','marusa','canon','komuro','axis','minorIV']},'progs']]}),
     J('5:ltwo','S','Just the Two of Us','Lines',{lines:'o_twoofus'}),
     J('5:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:5}})]},
   {n:6,name:'Turnarounds and secondary dominants',blurb:'The VI7 that leads to ii, the passing °7, the turnaround.',steps:[
+    J('6:rsec','K','Read: secondary dominants','Read',{read:'secdom'}),
     J('6:bturn','H','Bass of the turnarounds','Defend',{ears:[['j61','Bass: I–vi–ii–V and friends','bass',{fns:['I','ii','iii','IV','V','vi'],len:[4],seqs:[['I','vi','ii','V'],['I','IV','ii','V'],['iii','vi','ii','V'],['I','vi','IV','V']],q:SV},'progs']]}),
     J('6:dom3','P','9 and 7sus: G, C and F','Drop',{drop:{qids:['dom9','sus7'],keys:[7,0,5]}}),
     J('6:eturn','H','I–VI7–ii–V or III–VI–II–V?','Defend',{ears:[['j62','Which turnaround','prog',{set:['turnI','turnIII','iiVI']},'progs']]}),
     J('6:domall','P','7, 9 and 7sus in all 12 keys','Drop',{drop:{qids:['dom7','dom9','sus7'],keys:ALLKEYS}}),
+    J('6:lbebop','S','Bebop line into the 3rd','Lines',{lines:'run_bebop'}),
     J('6:turn3','P','I–VI7–ii–V and III–VI7–ii–V in C, F and G','Drop',{drop:{progs:['turnI','turnIII'],keys:[0,5,7]}}),
     J('6:lVI7','S','VI7 to ii: up the A7, down to the ♭3','Lines',{lines:'p_VI7'}),
     J('6:gtrhy','V','Guide tones: I–vi–ii–V, your own time','Threads',{threads:JSYS('j6gtrhy','guide','Guide tones: I–vi–ii–V, no band',{goal:'The turnaround with the 3rd and 7th.',prog:'rhythm'})}),
     J('6:lturn','S','Turnaround: two chord tones a chord','Lines',{lines:'p_turn'}),
     J('6:turnall','P','The turnarounds in all 12 keys','Drop',{drop:{progs:['turnI','turnIII'],keys:ALLKEYS}}),
+    J('6:cfly','U','Play a chart: Fly Me to the Moon','Chart',{comp:'b:fly-me-to-the-moon'}),
     J('6:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:6}}),
+    J('6:rdim','K','Read: diminished chords','Read',{read:'dim'}),
     J('6:dim3','P','°7: there are only three','Drop',{drop:{items:[['dim7',0],['dim7',1],['dim7',2]]}}),
     J('6:ldim','S','The °7, up and down','Lines',{lines:'o_dimarp'}),
     J('6:bdim','H','Bass: the ♯I° between I and ii','Defend',{ears:[['j_bdim','Bass: I–♯I°–ii–V','bass',{fns:['I','ii','IV','V','#Io','#IVo'],len:[4],seqs:[['I','#Io','ii','V'],['I','ii','V','I'],['IV','#IVo','I','V'],['IV','V','I','I']],tip:'Just the lowest note: does it climb by half steps (1, ♯1, 2) or jump?'},'progs']]}),
@@ -224,10 +253,13 @@ const JUNITS=[
     J('6:lturnR','S','A turn around the root, then up','Lines',{lines:'o_turnR'}),
     J('6:chrom','H','Bass lines with chromatic steps','Defend',{ears:['pr6']}),
     J('6:gtrhyb','V','Guide tones: I–vi–ii–V with the band','Threads',{threads:JSYS('j6gtrhyb','guide','Guide tones: I–vi–ii–V, band',{goal:'With the band.',prog:'rhythm',bpm:70})}),
+    J('6:lbebopm','S','Bebop scale down over a minor 7','Lines',{lines:'o_bebopmin'}),
     J('6:g5','V','Guide tones with a top line','Threads',{threads:'g5'}),
+    J('6:cjust','U','Play a chart: Just Friends','Chart',{comp:'b:just-friends'}),
     J('6:lick','S','I–vi–ii–V in one bar: a lick','Lines',{lines:'o_rhythm'}),
     J('6:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:6}})]},
   {n:7,name:'Colour, one note at a time',blurb:'The 9, the 13, the 11 on top of the guide tones.',steps:[
+    J('7:rten','K','Read: tensions, the 9, the 11 and the 13','Read',{read:'tension'}),
     J('7:ov2','H','Over maj7: the 9 and the 13','Defend',{ears:['ov2']}),
     J('7:sh9maj','V','Shell plus 9: maj9 in C, F and G','Threads',{threads:JSYS('j7sh9maj','shell','Shell plus 9: maj9',{goal:'Root and 7th low; the 3rd and 9 on top.',types:['maj9'],keys:[0,5,7]})}),
     J('7:lmaj9','S','Major 9 shimmer','Lines',{lines:'o_neomaj9'}),
@@ -244,70 +276,96 @@ const JUNITS=[
     J('7:s3own','V','ii–V–I with colours, your own time','Threads',{threads:JSYS('j7s3own','shell','ii–V–I with colours, no band',{goal:'Shells plus colour through a ii–V–I.',prog:'iiVI',map:MAPC})}),
     J('7:ch5','H','Pop colours by ear','Defend',{ears:['ch5']}),
     J('7:s3','V','ii–V–I with colours, with the band','Threads',{threads:'s3'}),
+    J('7:cmisty','U','Play a chart: Misty','Chart',{comp:'b:misty'}),
+    J('7:lthirds','S','Chops: thirds down the scale','Lines',{lines:'run_thirds'}),
     J('7:lick','S','A lick on the 9: 3 up to 9, down to 5','Lines',{lines:'arp39'}),
     J('7:s6','V','Voice to a top note','Threads',{threads:'s6'}),
+    J('7:cjones','U','Play a chart: Have You Met Miss Jones?','Chart',{comp:'b:have-you-met-miss-jones'}),
     J('7:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:7}})]},
   {n:8,name:'Melodies from the changes',blurb:'Approach notes, enclosures and arpeggios: guide tones made into lines.',steps:[
+    J('8:rlines','K','Read: making lines from chords','Read',{read:'lines'}),
     J('8:appr3','S','A chromatic step into the 3rd','Lines',{lines:'appr3'}),
     J('8:dg8','H','Every note, the ones between too','Defend',{ears:['dg8']}),
     J('8:encl3','S','Enclosure onto the 3rd','Lines',{lines:'encl3'}),
     J('8:enclR','S','Enclosure onto the root','Lines',{lines:'enclR'}),
-    J('8:ov7','H','Any note over any chord, by ear','Defend',{ears:['ov7']}),
-    J('8:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:8}}),
+    J('8:catrain','U','Play a chart: Take the A Train','Chart',{comp:'b:take-the-a-train'}),
     J('8:encl5','S','Enclosure onto the 5th','Lines',{lines:'o_encl5'}),
+    J('8:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:8}}),
     J('8:arpmin','S','♭3 up to 9: the minor arpeggio','Lines',{lines:'o_arp3min'}),
+    J('8:ov7','H','Any note over any chord, by ear','Defend',{ears:['ov7']}),
     J('8:thelick','S','The Lick','Lines',{lines:'thelick'}),
-    J('8:ml8','H','Real licks by ear: six notes','Defend',{ears:['ml8']}),
+    J('8:cattya','U','Play a chart: All the Things You Are','Chart',{comp:'b:all-the-things-you-are'}),
     J('8:c1235','S','Coltrane 1-2-3-5 on one chord','Lines',{lines:'c1235'}),
+    J('8:ml8','H','Real licks by ear: six notes','Defend',{ears:['ml8']}),
     J('8:c1235iiVI','S','Coltrane 1-2-3-5 through a ii–V–I','Lines',{lines:'c1235iiVI'}),
+    J('8:lparker','S','Parker on Out of Nowhere','Lines',{lines:'wj62_1'}),
     J('8:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:8}})]},
   {n:9,name:'Rootless',blurb:'Four notes, two forms: the band\'s left hand.',steps:[
+    J('9:rroot','K','Read: rootless voicings','Read',{read:'rootless'}),
     J('9:rAmaj','V','Rootless form A (3 5 7 9): maj9 in C, F and G','Threads',{threads:JSYS('j9rAmaj','rootless','Rootless A: maj9',{goal:'3, 5, 7, 9 from the bottom: no root.',types:['maj9'],keys:[0,5,7],only:'A'})}),
+    J('9:lkonitz','S','Konitz on All the Things You Are','Lines',{lines:'wj266_1'}),
     J('9:rA2','V','Form A: m9 and 13 in C, F and G','Threads',{threads:JSYS('j9rA2','rootless','Rootless A: m9 and 13',{goal:'Form A on m9, and on 13 (the 13 for the 5th).',types:['min9','dom13'],keys:[0,5,7],only:'A'})}),
     J('9:lenc','S','ii–V–I with an enclosure into the 3rd','Lines',{lines:'o_iiVenc'}),
     J('9:ch10','H','Hear a chord with no root','Defend',{ears:['ch10']}),
     J('9:er9','H','maj9, m9 or 13, rootless','Defend',{ears:[['j_r9','maj9, m9 or 13, rootless','chord',{set:['maj9','min9','dom13'],style:'rootless'},'chords']]}),
     J('9:rAall','V','Form A: maj9, m9 and 13 in any key','Threads',{threads:JSYS('j9rAall','rootless','Rootless A: any key',{goal:'Form A anywhere.',types:['maj9','min9','dom13'],only:'A',n:12})}),
+    J('9:lmetheny','S','Metheny on All the Things You Are','Lines',{lines:'wj342_3'}),
     J('9:rB','V','Form B (7 9 3 5): the same chords in C, F and G','Threads',{threads:JSYS('j9rB','rootless','Rootless B',{goal:'7, 9, 3, 5 from the bottom.',types:['maj9','min9','dom13'],keys:[0,5,7],only:'B'})}),
-    J('9:r1','V','A or B, any key','Threads',{threads:'r1'}),
     J('9:lbebop','S','Bebop dominant scale, down','Lines',{lines:'bebopdom'}),
+    J('9:r1','V','A or B, any key','Threads',{threads:'r1'}),
     J('9:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:9}}),
     J('9:r2own','V','ii–V–I: A, B, A, your own time','Threads',{threads:JSYS('j9r2own','rootless','ii–V–I rootless, no band',{goal:'ii A, V B, I A: each voice moves a step at most.',prog:'iiVI',map:MAPC})}),
     J('9:eprog','H','ii–V–I, a turnaround or the backdoor?','Defend',{ears:[['j_r9p','ii–V–I, turnarounds, backdoor','prog',{set:['iiVI','turnI','turnIII','backdoor']},'progs']]}),
     J('9:r2s','V','ii–V–I rootless with the band, slow','Threads',{threads:JSYS('j9r2s','rootless','ii–V–I rootless, slow band',{goal:'With the band, slowly.',prog:'iiVI',map:MAPC,bpm:64})}),
+    J('9:lliebman','S','Liebman on There Will Never Be Another You','Lines',{lines:'wj114_2'}),
     J('9:r2','V','ii–V–I rootless with the band at tempo','Threads',{threads:'r2'}),
+    J('9:csolar','U','Play a chart: Solar','Chart',{comp:'b:solar'}),
     J('9:lbebop6','S','Bebop major scale, down','Lines',{lines:'o_bebop6'}),
     J('9:r3','V','Rootless m7♭5, 6/9 and m6','Threads',{threads:JSYS('j9r3','rootless','Rootless: m7♭5, 6/9, m6',{goal:'The same idea on the other chords.',types:['hdim','six9','min6']})}),
+    J('9:lcascade','S','Chops: the minor pentatonic cascade','Lines',{lines:'run_mcascade'}),
     J('9:r5','V','Rootless to a top note','Threads',{threads:'r5'}),
+    J('9:cautumn','U','Play a chart: Autumn Leaves','Chart',{comp:'b:autumn-leaves'}),
     J('9:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:9}})]},
   {n:10,name:'Tension and substitutions',blurb:'Altered dominants, triads over the bass, the backdoor and the tritone sub.',steps:[
+    J('10:ralt','K','Read: altered dominants','Read',{read:'alt'}),
     J('10:ov6','H','♭9, ♯9 and ♭13 over a V','Defend',{ears:['ov6']}),
     J('10:shb9','V','Shell plus ♭9: G, C and D','Threads',{threads:JSYS('j10shb9','shell','Shell plus ♭9',{goal:'The ♭9 on top of the shell.',types:['d7b9'],keys:[7,0,2]})}),
     J('10:lp3b9','S','Parker: 3 up to ♭9','Lines',{lines:'p3b9'}),
     J('10:ch8','H','Dominant colours by ear','Defend',{ears:['ch8']}),
     J('10:shalt','V','Shell plus ♯9 and ♭13: G, C and D','Threads',{threads:JSYS('j10shalt','shell','Shell plus ♯9 and ♭13',{goal:'The other tense colours, only on dominants.',types:['d7s9','d7b13'],keys:[7,0,2]})}),
+    J('10:ldim2','S','Chops: diminished in twos','Lines',{lines:'run_dim2'}),
     J('10:s4','V','Altered shapes in any key','Threads',{threads:'s4'}),
     J('10:lalt','S','Altered: ♯9 to ♭9 to the 3rd','Lines',{lines:'o_altenc'}),
     J('10:alt3','P','7♭9, 7♯9 and alt: G, C and D','Drop',{drop:{qids:['d7b9','d7s9','alt'],keys:[7,0,2]}}),
+    J('10:laltup','S','Chops: the altered scale up','Lines',{lines:'run_altup'}),
     J('10:altall','P','Altered chords in all 12 keys','Drop',{drop:{qids:['alt','d7b9','d7s9'],keys:ALLKEYS}}),
+    J('10:cnowhere','U','Play a chart: Out of Nowhere','Chart',{comp:'b:out-of-nowhere'}),
     J('10:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:10}}),
     J('10:u1','V','Triads over the bass: major and minor colours','Threads',{threads:'u1'}),
+    J('10:ldimcell','S','Chops: diminished cells','Lines',{lines:'run_dim'}),
     J('10:u2','V','Triads over a dominant: upper structures','Threads',{threads:'u2'}),
     J('10:lback','S','The backdoor ii–V','Lines',{lines:'o_backdoor'}),
     J('10:r3','V','Rootless m7♭5, alt and 6/9','Threads',{threads:'r3'}),
+    J('10:ltriad','S','A triad pair over alt','Lines',{lines:'o_triadpair'}),
     J('10:r4own','V','Minor ii–V–i rootless, your own time','Threads',{threads:JSYS('j10r4own','rootless','Minor ii–V–i rootless, no band',{goal:'Rootless through the minor cadence.',prog:'miniiVi'})}),
+    J('10:lmobley','S','Mobley on Lady Bird','Lines',{lines:'wj179_1'}),
     J('10:r4','V','Minor ii–V–i rootless with the band','Threads',{threads:'r4'}),
+    J('10:clady','U','Play a chart: Lady Bird','Chart',{comp:'b:lady-bird'}),
+    J('10:rre','K','Read: the tritone sub and reharmonisation','Read',{read:'reharm'}),
     J('10:tri','S','The tritone sub: a lick','Lines',{lines:'o_tritoneii'}),
     J('10:altdn','S','The altered scale coming down','Lines',{lines:'altdn'}),
     J('10:ch9','H','Altered, and the line cliché, by ear','Defend',{ears:['ch9']}),
     J('10:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:10}})]},
   {n:11,name:'Playing a tune on your own',blurb:'Any chord tone in the bass, triads on top, the line cliché, the ballad.',steps:[
+    J('11:rsolo','K','Read: playing on your own','Read',{read:'solo'}),
     J('11:u3','V','sus: the J-pop IV over V','Threads',{threads:'u3'}),
     J('11:inv3','P','Sevenths with the 3rd in the bass','Drop',{drop:{qids:['maj7','min7','dom7'],keys:ALLKEYS,inv:3}}),
     J('11:lballad','S','A ballad resolve: 3 2 1, dip to the 7','Lines',{lines:'o_ballad'}),
     J('11:u4own','V','ii–V–I in triads, your own time','Threads',{threads:JSYS('j11u4own','upper','ii–V–I in triads, no band',{goal:'A whole ii–V–I with triads over the bass.',prog:['iiVI','miniiVi'],map:{min7:'min11',dom7:'d13b9',maj7:'maj9'}})}),
     J('11:inv5','P','Sevenths with the 5th in the bass','Drop',{drop:{qids:['maj7','min7','dom7'],keys:ALLKEYS,inv:5}}),
+    J('11:lrolls','S','Chops: the rolling triad climb','Lines',{lines:'run_rolls'}),
     J('11:u4','V','ii–V–I in triads with the band','Threads',{threads:'u4'}),
+    J('11:lfill','S','Chops: a six-note fill in threes','Lines',{lines:'o_gospfill'}),
     J('11:inv7','P','Sevenths with the 7th in the bass','Drop',{drop:{qids:['maj7','min7','dom7'],keys:ALLKEYS,inv:7}}),
     J('11:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:11}}),
     J('11:invany','P','Any chord tone in the bass','Drop',{drop:{qids:['maj7','min7','dom7'],keys:ALLKEYS,inv:'any'}}),
@@ -315,42 +373,59 @@ const JUNITS=[
     J('11:mmaj3','P','m(maj7) and m6: C, G and D','Drop',{drop:{items:[['mmaj7',0],['min6',7],['mmaj7',2],['min6',0],['mmaj7',7],['min6',2]]}}),
     J('11:ecl','H','m, m(maj7), m7 or m6?','Defend',{ears:[['j_cl','m, m(maj7), m7 or m6','chord',{set:['min','mmaj7','min7','min6']},'chords']]}),
     J('11:cliche','P','The minor line cliché','Drop',{drop:{progs:['cliche'],keys:ALLKEYS}}),
+    J('11:cmood','U','Play a chart: In a Sentimental Mood','Chart',{comp:'b:in-a-sentimental-mood'}),
     J('11:eminp','H','Minor ii–V–i, the minor iv, or the backdoor?','Defend',{ears:[['j_minp','Minor ii–V–i, minor iv, backdoor','prog',{set:['iiVIm','minorIV','backdoor']},'progs']]}),
     J('11:lcliche','S','The line cliché on top: 1 7 ♭7 6','Lines',{lines:'o_cliche'}),
     J('11:p5','V','Spread, to a top line','Threads',{threads:'p5'}),
     J('11:boss','U','Boss: a ballad from the pool','Boss',{comp:{boss:11}})]},
   {n:12,name:'Modal and modern sounds',blurb:'Dorian, Lydian, 4ths and sus.',steps:[
+    J('12:rmodal','K','Read: modes and modal tunes','Read',{read:'modal'}),
     J('12:dor','H','Dorian: the natural 6 in a minor key','Defend',{ears:[['j121','Dorian: 1 ♭3 5 6 ♭7','degree',{set:[0,3,7,9,10],minor:true},'degrees']]}),
     J('12:sw3','V','So What voicings: D, E and A','Threads',{threads:JSYS('j12sw3','fourths','So What: D, E, A',{goal:'Three 4ths and a 3rd.',types:['min11'],keys:[2,4,9]})}),
     J('12:l4ths','S','Stacked 4ths, back down','Lines',{lines:'o_neo4ths'}),
     J('12:ov5','H','Lydian: the ♯11','Defend',{ears:['ov5']}),
     J('12:llyd','S','Lydian sparkle','Lines',{lines:'o_lydian'}),
     J('12:f1','V','So What voicings in any key','Threads',{threads:'f1'}),
+    J('12:lcoleman','S','Coleman on Maiden Voyage','Lines',{lines:'wj171_1'}),
     J('12:ch4','H','Sus chords by ear','Defend',{ears:['ch4']}),
+    J('12:ltrane','S','Coltrane on Impressions','Lines',{lines:'wj224_1'}),
     J('12:mini','U','Mini-boss: one section of a tune','Mini-boss',{comp:{mini:12}}),
     J('12:f2','V','4ths on 6/9, sus and 13','Threads',{threads:'f2'}),
+    J('12:cmaiden','U','Play a chart: Maiden Voyage','Chart',{comp:'b:maiden-voyage'}),
     J('12:lsus','S','4ths over a sus chord','Lines',{lines:'o_susquart'}),
     J('12:f3own','V','A modal vamp in 4ths, your own time','Threads',{threads:JSYS('j12f3own','fourths','Modal vamp, no band',{goal:'The vamp in 4ths, in your own time.',prog:'modal'})}),
-    J('12:f3','V','A modal vamp in 4ths with the band','Threads',{threads:'f3'}),
     J('12:dor6','S','The Dorian 6','Lines',{lines:'o_dorian6'}),
+    J('12:f3','V','A modal vamp in 4ths with the band','Threads',{threads:'f3'}),
+    J('12:lmiles','S','Miles on So What','Lines',{lines:'wj323_1'}),
+    J('12:csowhat','U','Play a chart: So What','Chart',{comp:'b:so-what'}),
     J('12:mccoy','S','McCoy quartal cells','Lines',{lines:'mccoy'}),
+    J('12:ldor4','S','Chops: Dorian fours, up','Lines',{lines:'run_dorian4'}),
     J('12:boss','U','Boss: a tune from the pool','Boss',{comp:{boss:12}})]},
   {n:13,name:'The forms: blues and rhythm changes',blurb:'The two forms every jazz player knows.',steps:[
+    J('13:rblues','K','Read: the blues form','Read',{read:'blues'}),
     J('13:bl1','R','The 12-bar blues, each chord on 1','Groove',{comp:{groove:'one',on:'blues'}}),
+    J('13:cmonk','U','Play a chart: Blue Monk','Chart',{comp:'b:blue-monk'}),
     J('13:eblb','H','The blues bass: where does the IV come?','Defend',{ears:[['j_blb','The blues bass','bass',{fns:['I','IV','V'],len:[4],seqs:[['I','IV','I','I'],['I','IV','I','V'],['IV','IV','I','I'],['V','IV','I','V'],['I','I','I','I']],q:'blues',tip:'Just the lowest note: home, 4 or 5.'},'progs']]}),
     J('13:lb7','S','♭7 down to the blue 3rd','Lines',{lines:'o_b7blue'}),
     J('13:blue3','S','The blue third','Lines',{lines:'blue3'}),
     J('13:eovb','H','Over a 7: the blue ♭3, the 3 or the ♭7?','Defend',{ears:[['j_ovb','Blue ♭3, 3 or ♭7 over a 7','over',{chords:{dom7:[0,3,4,10]}},'over']]}),
     J('13:blch','R','The 12-bar blues, Charleston','Groove',{comp:{groove:'charleston',on:'blues'}}),
+    J('13:cnow','U','Play a chart: Now\'s the Time','Chart',{comp:'b:now-s-the-time'}),
     J('13:bldn','S','The blues scale coming down','Lines',{lines:'bluesdn'}),
     J('13:lbup','S','Blues scale climb','Lines',{lines:'o_bluesup'}),
     J('13:mini','U','Mini-boss: a blues chorus','Mini-boss',{comp:{mini:13}}),
     J('13:lIIV','S','I7 to IV7: the ♭7 into the 3rd','Lines',{lines:'o_IIV'}),
+    J('13:rrhythm','K','Read: rhythm changes','Read',{read:'rhythm'}),
     J('13:rA13','R','Rhythm changes A: each chord once','Groove',{comp:{groove:'ballad',on:'rhythmA'}}),
+    J('13:lbird','S','Parker on Billie\'s Bounce','Lines',{lines:'wj52_1'}),
     J('13:rAmix','R','Rhythm changes A, mixed comping','Groove',{comp:{groove:'mix',on:'rhythmA'}}),
+    J('13:lb5','S','Chops: the blues run with the ♭5','Lines',{lines:'run_blues5'}),
     J('13:br1','R','Rhythm changes bridge: each chord on 1','Groove',{comp:{groove:'one',on:'bridge'}}),
+    J('13:lrollins','S','Rollins on Tenor Madness','Lines',{lines:'wj387_1'}),
     J('13:brant','R','The bridge, with anticipations','Groove',{comp:{groove:'antic',on:'bridge'}}),
+    J('13:coleo','U','Play a chart: Oleo','Chart',{comp:'b:oleo'}),
     J('13:bturn','S','A blues turnaround line','Lines',{lines:'bturn'}),
+    J('13:lblues3','S','Chops: the blues scale in threes, down','Lines',{lines:'run_blues3'}),
     J('13:boss','U','Boss: a blues or rhythm changes tune','Boss',{comp:{boss:13}})]},
 ];
 // marks from before the stable ids (the first build numbered steps 1.1, 1.2…): moved to the same step's new id
@@ -414,7 +489,7 @@ function jrEnd(failed){ const R=JR; if(!R||R.ended) return ''; R.ended=true; con
   else if(!pass) line+=failed?' The run didn\'t finish, so no mark this time.':` Not this time: ${need}% to earn it.`;
   return line; }
 function jrAttempt(ok,key){ if(JR&&!JR.ended) JR.att.push({ok:!!ok,key:key==null?null:mod12(key)}); }
-const jMarkHTML=id=>{ const m=jMarks(id); return `<span class="jmk m${m}" title="${m?['','Gentle','Steady','Fluent'][m]+' done':'Not started'}${m<3?`; next: ${JTIER[m+1].name}`:''}">${jDots(m)}</span>`; };
+const jMarkHTML=id=>{ const m=jMarks(id); if(JSTEP[id]&&JSTEP[id].go.read) return `<span class="jmk m${m?3:0}" title="${m?'Read':'Not read yet'}">${m?'read':'○'}</span>`; return `<span class="jmk m${m}" title="${m?['','Gentle','Steady','Fluent'][m]+' done':'Not started'}${m<3?`; next: ${JTIER[m+1].name}`:''}">${jDots(m)}</span>`; };
 
 /* The next step, staggered: a step's three tiers are spread out, not played back to back. New steps come in at
    Gentle; a step comes back for Steady once two newer steps have been started since, and for Fluent once four have.
@@ -424,7 +499,7 @@ const JLAG={1:2,2:4};   // marks the step has → how many newer steps started b
 // "Newer" counts only steps you've started in the Journey (their first run), after this step's last tier was earned.
 function jNext(){ const P=JSTEPS.filter(s=>s.go), D=P.map(s=>JDATA.steps[s.id]), m=P.map(s=>jMarks(s.id)), last=JDATA.lastStep;
   const started=D.map(d=>d&&(d.first||d.last)||0), at=k=>D[k]&&(D[k].tierAt||D[k].last)||0;
-  const newer=k=>started.filter(f=>f&&f>at(k)).length;
+  const newer=k=>started.filter((f,i)=>f&&f>at(k)&&!P[i].go.read).length;   // (a reading page isn't a step that brings tiers back)
   // the frontier: the first step not started. A step started out of order, beyond it, waits until the path gets there.
   const F=started.findIndex(f=>!f), front=F<0?P.length:F;
   // behind the frontier, in path order: a step without its Gentle yet (a slipped first run), or a tier that's come due
@@ -508,6 +583,7 @@ function jStart(id,tier,o={}){ const st=JSTEP[id]; if(!st||!st.go) return; const
   if(g.drop){ mode='game'; hideOv(); start(); return; }
   if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,o.tut?{tut:true}:JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
   if(g.lines){ linesStart(g.lines); $('modetag').textContent=jTag(); return; }
+  if(g.read){ JR=null; jReadOpen(id); return; }
   if(g.comp){ const r=jCompResolve(g.comp); if(!r.song) return; JR.song=r.song.id; JR.groove=r.groove; chStart(r.song.id,{song:r.song,rhythm:r.rhythm,groove:r.groove}); return; }
 }
 // a new Journey run for the same step (Again, or a chord on the results): at the next tier if this run earned it
@@ -546,12 +622,12 @@ let jOpenUnit=null, jShowSteps=false;
    units, and the chosen unit's steps folded away until you open them. */
 function journeyHTML(){ const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
   const done=x=>x.steps.filter(s=>jMarks(s.id)>=3).length, dots=x=>x.steps.reduce((a,s)=>a+jMarks(s.id),0), CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*dots(CU)/(3*CU.steps.length)), nm=nx?jMarks(nx.id):0;
-  const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel'};
+  const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel',K:'Know'};
   return `<div class="journey">
     ${nx?`<button class="jhero" id="jNext" title="Three marks a step, each a run at a harder tier: Gentle (75% clean), Steady (85%), Fluent (90%, faster, two lives)">
       <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}${nm?` · back for ${JTIER[nm+1].name}`:''}</span>
       <span class="jh-t"><b>${nx.num}</b> ${gigAccHTML(nx.name)}</span>
-      <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} · <span class="jmk m${nm}">${jDots(nm)}</span> ${JTIER[nm+1].name} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
+      <span class="jh-m">${ang[nx.a]||''} · ${nx.go.read?'a page to read, a few minutes':`${nx.fmt} · <span class="jmk m${nm}">${jDots(nm)}</span> ${JTIER[nm+1].name}`} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
       <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps done</span></button>`:''}
     ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.num} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
     <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=dots(x)/(3*x.steps.length), live=x.steps.some(s=>s.go);
@@ -568,3 +644,22 @@ function journeyBind(){ const el=$('journey'); if(!el) return;
     if(b.dataset.jstep) jStart(b.dataset.jstep); }; }
 // the home screen was drawn before this file loaded: draw it again now, with the Journey on it
 if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') renderMenu();
+
+/* ---------------- reading pages ---------------- */
+function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; let ov=$('jReadOv');
+  if(!ov){ document.body.insertAdjacentHTML('beforeend','<div class="overlay" id="jReadOv" hidden><div class="card jread"></div></div>'); ov=$('jReadOv'); }
+  const card=ov.querySelector('.jread');
+  card.innerHTML=`<div class="fine">Journey ${st.num} · Read</div><h2>${gigAccHTML(R.t)}</h2>${R.p.map(x=>`<p>${gigAccHTML(x)}</p>`).join('')}
+    ${R.ex.length?`<div class="jrex"><span class="fine">Hear it:</span>${R.ex.map((e,i)=>`<button class="chip" data-jex="${i}">${gigAccHTML(e.l)}</button>`).join('')}</div>`:''}
+    <div class="erow"><button class="go" id="jReadOk">Got it: next step <kbd>Enter</kbd></button><button class="ghost" id="jReadBack">Back</button></div>`;
+  card.querySelectorAll('[data-jex]').forEach(b=>b.onclick=()=>jReadPlay(R.ex[+b.dataset.jex]));
+  const close=()=>{ ov.hidden=true; document.removeEventListener('keydown',key,true); };
+  const ok=()=>{ const s=jS(id), t=Date.now(); jMarks(id); s.m=3; s.first=s.first||t; s.last=t; s.tierAt=t; s.read=1; JDATA.lastStep=id; saveJ(); close(); renderMenu(); const n=jNext(); if(n) jStart(n.id); };
+  const key=e=>{ if(ov.hidden) return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  $('jReadOk').onclick=ok; $('jReadBack').onclick=close; document.addEventListener('keydown',key,true);
+  ov.hidden=false; $('jReadOk').focus({preventScroll:true}); card.scrollTop=0; }   // (open at the top, the button still takes Enter)
+// an example: a chord, chords one after another (seq), or notes one at a time (arp)
+function jReadPlay(e){ synth.init(); const bus=newBus(); if(!bus) return; const t=now()+0.05;
+  if(e.seq) e.seq.forEach((c,i)=>playChord(c,t+i*0.95,0.9,'epiano',bus,72));
+  else if(e.arp) e.n.forEach((m,i)=>tone(m,t+i*0.32,0.3,84,'epiano',bus));
+  else playChord(e.n,t,1.6,'epiano',bus,72); }

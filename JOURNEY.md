@@ -26,11 +26,25 @@ shapes and voice leading; both need time. So across the Journey:
 
 | Game | Builds | Target | Now |
 |---|---|---|---|
-| Defend (ears, melodies included) | hearing: degrees, bass lines, chord colours, a note's job over a chord | about 25% | 22% |
-| Lines | vocabulary: what you play when you improvise | 20–25% | 25% |
-| Threads | voicings and voice leading: comping | about 20% | 20% |
-| Drop | chord shapes in every key | 15–20%, heavier early | 17% |
-| Groove and tunes | time, comping in rhythm, whole tunes | 10–15% | 15% |
+| Defend (ears, melodies included) | hearing: degrees, bass lines, chord colours, a note's job over a chord | about 20–25% | 18% |
+| Lines | vocabulary: famous licks, chops (runs in threes and fours, rolling triads, bebop scales), lines from real solos | 25–30% | 28% |
+| Threads | voicings and voice leading: comping | about 15–20% | 16% |
+| Drop | chord shapes in every key | 15%, heavier early | 14% |
+| Groove, charts and bosses | time, comping in rhythm, whole tunes (more of them from Unit 3 on) | 15–20% | 17% |
+| Read | the why, in words, where playing alone can't teach it | 5–10% | 7% |
+
+Lines get harder from unit to unit: short cells and arpeggios early; chops (the pentatonic in threes, gospel runs,
+bebop scales, altered and diminished runs, Dorian fours, the blues scale in threes) and lines from famous solos on the
+pool's tunes (Parker, Rollins, Miles, Coltrane, Konitz, Mobley) later. They're also placed to break up runs of the
+same game: no three stages of one kind in a row.
+
+Reading pages (26) sit at the points where an idea needs words: keys and degrees, triads, inversions, the bass,
+I–V–vi–IV, the spread voicing, seventh chords, the minor 7th, guide tones, ii–V–I, the minor key, comping, borrowed
+chords, slash chords, the Royal Road, secondary dominants, diminished chords, tensions, making lines, rootless
+voicings, altered dominants, the tritone sub and reharmonisation, playing solo, modes, the blues, rhythm changes. Each
+has examples to hear and ends where the next stages pick it up (js/journey-reads.js).
+
+From Unit 3 on, each unit also has two or three Play a chart stages: a real tune from the hand-checked list.
 
 A unit's theme moves its own split (Unit 4 is rhythm, Unit 8 lines, Unit 9 voicings), but no unit has fewer than
 about 15% Lines or goes without ears. Lines climb a ladder inside each unit too: a short cell on one chord, a longer
