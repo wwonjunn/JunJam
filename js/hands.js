@@ -374,11 +374,11 @@ function gameOver(){ clearDraft();
   const trouble={}; Object.entries(G.escaped).forEach(([k,v])=>trouble[k]=(trouble[k]||0)+v*2); Object.entries(G.missed).forEach(([k,v])=>trouble[k]=(trouble[k]||0)+v);
   const top=Object.entries(trouble).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
   if(top.length) weak+=(weak?' ':'')+`Most missed: ${top.join(', ')}.`;
-  if(G.srs){ const nm=k=>{ const [qid,pc]=k.split(':'); return symText({root:defaultRoot(+pc,Q[qid].minor),q:Q[qid]}); };
+  if(G.srs&&G.tier.id!=='journey'){ const nm=k=>{ const [qid,pc]=k.split(':'); return symText({root:defaultRoot(+pc,Q[qid].minor),q:Q[qid]}); };
     const again=[...G.srs.learn.keys(),...G.srs.wait];
     if(G.srs.graduated.length) weak+=(weak?' ':'')+`Got these down: ${G.srs.graduated.map(nm).join(', ')} (they come back in a day or so to check).`;
     if(again.length) weak+=(weak?' ':'')+`Still learning: ${again.slice(0,6).map(nm).join(', ')}${again.length>6?'…':''}. They'll come back next run.`; }
-  if(!G.practice&&G.fireCleared) weak+=(weak?' ':'')+`🔥 chords cleared: ${G.fireCleared}.`;
+  if(!G.practice&&G.fireCleared&&G.tier.id!=='journey') weak+=(weak?' ':'')+`🔥 chords cleared: ${G.fireCleared}.`;
   if(!G.practice&&G.tier.id!=='journey'&&starsOf(stageN)<STAR_MAX) weak+=(weak?' ':'')+`Next star: ${STAR_GOALS[starsOf(stageN)]}`;
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') weak=jrEnd(G.kills<(jSet().n||16))+(weak?' '+weak:'');   // a Journey step: what this run did for its marks
   $('weak').textContent=weak;

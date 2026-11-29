@@ -243,10 +243,12 @@ const JLAG={1:2,2:4};   // marks the step has → how many newer steps started b
 function jNext(){ const P=JSTEPS.filter(s=>s.go), D=P.map(s=>JDATA.steps[s.id]), m=P.map(s=>jMarks(s.id)), last=JDATA.lastStep;
   const started=D.map(d=>d&&(d.first||d.last)||0), at=k=>D[k]&&(D[k].tierAt||D[k].last)||0;
   const newer=k=>started.filter(f=>f&&f>at(k)).length;
-  // started steps in path order: one that hasn't got its Gentle yet (a slipped first run), or a tier that's come due
-  const i=P.findIndex((s,k)=>started[k]&&m[k]<3&&(m[k]===0?true:newer(k)>=JLAG[m[k]]&&P[k].id!==last));
+  // the frontier: the first step not started. A step started out of order, beyond it, waits until the path gets there.
+  const F=started.findIndex(f=>!f), front=F<0?P.length:F;
+  // behind the frontier, in path order: a step without its Gentle yet (a slipped first run), or a tier that's come due
+  const i=P.findIndex((s,k)=>k<front&&m[k]<3&&(m[k]===0?true:newer(k)>=JLAG[m[k]]&&P[k].id!==last));
   if(i>=0) return P[i];
-  const j=started.findIndex(f=>!f); if(j>=0) return P[j];   // the next step not started yet
+  if(F>=0) return P[F];   // the next step not started yet
   let k=m.findIndex((x,q)=>x<3&&P[q].id!==last); if(k<0) k=m.findIndex(x=>x<3);   // the end of the path: whatever's left
   return k<0?null:P[k]; }
 // review: finished steps that have come due
