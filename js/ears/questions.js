@@ -19,18 +19,23 @@ const pcName=(m,minor)=>rootName(defaultRoot(mod12(m),minor));
 function timbreFor(p,chords=false){ return p.timbre==='random'?pickOne(chords?TIMBRES.filter(t=>t!=='mellow'):TIMBRES):'epiano'; }   // the pad blurs a stack of 4 or 5 notes into one hum: single notes and intervals only
 // A key (pitch class) for the question, leaning on the keys you're shakiest in.
 // Squared, because unlike Hands there's no per chord-in-key weight stacked on top.
-function pickKeyPc(){ return weightedPick([...Array(12).keys()].map(pc=>({pc,w:keyWeight(pc,'ears')**2}))).pc; }
+let earLastKey=null;   // never the key the last question was in
+function pickKeyPc(){ return earLastKey=weightedPick([...Array(12).keys()].filter(pc=>pc!==earLastKey).map(pc=>({pc,w:keyWeight(pc,'ears')**2}))).pc; }
 // Answers come from a shuffled deck: every option once, plus as many extra cards again chosen by weakness.
 // So each option shows up at least once every 2×(number of options) questions, and weak ones more often.
+// Never the same answer twice in a row (with only two options, never three in a row: strict turns would be a pattern).
 function answerFrom(opts,prefix,force,ctx={}){
   if(force && force.answer!==undefined) return String(force.answer);
-  const decks=ctx.decks||(ctx.decks={}), id=prefix+opts.join(',');
+  const decks=ctx.decks||(ctx.decks={}), id=prefix+opts.join(','), runs=ctx.runs||(ctx.runs={});
   if(!decks[id]||!decks[id].length){
     const deck=[...opts];
     for(let i=0;i<opts.length;i++) deck.push(weightedPick(opts.map(o=>({o,w:earWeight(prefix+o)}))).o);
     decks[id]=shuffled(deck);
   }
-  return String(decks[id].pop());
+  const d=decks[id], r=runs[id]||{a:null,n:0}, top=()=>String(d[d.length-1]);
+  if(d.length>1&&top()===r.a&&(opts.length>2||r.n>=2)){ const i=d.findLastIndex(x=>String(x)!==r.a); if(i>=0) [d[i],d[d.length-1]]=[d[d.length-1],d[i]]; }
+  if(top()===r.a&&opts.length>1&&(opts.length>2||r.n>=2)) d[d.length-1]=pickOne(opts.filter(o=>String(o)!==r.a));   // the deck's last card: swap it for another answer
+  const a=String(d.pop()); runs[id]=a===r.a?{a,n:r.n+1}:{a,n:1}; return a;
 }
 
 // Key-setting cadences: [chord tones above the tonic, bass note above the tonic] per chord.
@@ -231,7 +236,10 @@ function bassChords(seq,kpc){
   return chords; }
 GEN.bass=function(p,ctx,force){
   const lens=p.len||[3,4], tb=timbreFor(p,true);
-  const seq=force&&force.answer?String(force.answer).split('-'):bassMake(p,rint(lens[0],lens[lens.length-1]),Math.random()<0.8?p.focus:null);
+  let seq; if(force&&force.answer) seq=String(force.answer).split('-');
+  else if(p.seqs) seq=answerFrom(p.seqs.map(x=>x.join('-')),'bassq:',null,ctx).split('-');   // a fixed set of lines: a deck, never three alike in a row
+  else { for(let n=0;n<8;n++){ seq=bassMake(p,rint(lens[0],lens[lens.length-1]),Math.random()<0.8?p.focus:null); if(seq.join('-')!==ctx.lastSeq) break; } }   // never the same line twice in a row
+  ctx.lastSeq=seq.join('-');
   const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc);
   const voiced=voiceProg(chords), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
   // Classic: the progression and three others like it to choose from

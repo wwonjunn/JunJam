@@ -70,7 +70,7 @@ const NEXT_ORDER=['1','2','p:royal','p:axis','p:komuro','6','p:canon','p:marusa'
 const PATH_CHAPTERS=[['Foundations',2],['J-pop progressions',6],['Colour and motion',6],['Jazz',7],['Bosses',5]];
 function nextUp(){ for(let need=1;need<=STAR_MAX;need++){ const id=NEXT_ORDER.find(x=>starsOf(x)<need); if(id) return id; } return null; }
 function nextChords(){
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const q=Q[pickOne(JR.cfg.qids)], pc=pickOne(JR.cfg.keys); return [{root:defaultRoot(pc,q.minor),q}]; }   // a Journey step: its chords, its keys
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const c=jDraw('deck',JR.cfg.qids.flatMap(qid=>JR.cfg.keys.map(pc=>({qid,pc}))),(a,b)=>a.pc===b.pc), q=Q[c.qid]; return [{root:defaultRoot(c.pc,q.minor),q}]; }   // a Journey step: its chords in its keys, dealt from a shuffled deck (never the same root twice in a row)
   const st=stageN;
   // Smart mix: weak chord-in-key pairs come up more, and so does every chord in a shaky key
   const kw=opts.smart?[...Array(12).keys()].map(p=>keyWeight(p,'hands')):null;
@@ -158,7 +158,7 @@ function renderAhead(){
 const fallTime=()=>BEATS_PER_CHORD*60/G.bpm;
 
 function newGame(){
-  const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop', practice=!jr&&mode==='practice', tier=jr?{id:'journey',name:`Journey ${JR.step}`,bpm:80,step:4,cap:1,lives:3,mult:1}:tierOf(tierId);   // a Journey step: its own gentle start
+  const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop', practice=!jr&&mode==='practice', tier=jr?{id:'journey',name:jTag(),bpm:jSet().bpm||80,step:4,cap:1,lives:jSet().lives||3,mult:1}:tierOf(tierId);   // a Journey step: its tier's tempo and lives
   G={running:false,paused:false,practice,tier,bpm:tier.bpm,cap:practice?1:tier.cap,
      score:0,combo:0,maxCombo:0,wave:1,kills:0,lives:practice?Infinity:tier.lives,enemies:[],queue:[],
      cool:0.3,sinceSpawn:99,prev:null,attempts:0,fails:0,hints:0,best:null,escaped:{},missed:{},times:[],slow:[],
@@ -176,7 +176,7 @@ function start(){
   if(mode==='game' && !tierUnlocked(tier) && !(typeof JR!=='undefined'&&JR&&JR.fmt==='drop')) return;
   synth.init();
   store.set('stage',stageN); store.set('mode',mode); store.set('tier',tierId);
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.ended) JR={...JR,att:[],ended:false};   // Again on a Journey step: a new run of it
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.ended) return jAgain();   // Again on a Journey step: a new run of it, at the tier it's on now
   clearLane(); newGame(); if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') G.fireLvl=0; G.running=true;
   hideOv(); kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); $('verdict').className='verdict'; $('verdict').textContent='Play the lowest chord.'; $('chips').innerHTML=''; $('why').textContent=''; $('tags').textContent='';
   G.last=performance.now(); G.raf=requestAnimationFrame(tick); metro.start();
@@ -268,7 +268,7 @@ function submit(notes){
   if(!G.practice) res.total=Math.round(res.total*G.tier.mult);
   recordStat(e.t,'clear',(performance.now()-e.born)/1000,e.misses===0);
   G.score+=res.total; addXP(res.total/25); G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.kills++; if(e.misses===0) G.firstTry++; checkStars();
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&!JR.ended){ jrAttempt(e.misses===0&&!e.hinted,e.t.root.pc); if(G.kills>=16) setTimeout(()=>{ if(G.running) gameOver(); },500); }
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&!JR.ended){ jrAttempt(e.misses===0&&!e.hinted,e.t.root.pc); if(G.kills>=(jSet().n||16)) setTimeout(()=>{ if(G.running) gameOver(); },500); }
   const secs=(performance.now()-e.born)/1000;
   G.times.push(secs); G.slow.push({sym:symText(e.t),secs});
   if(G.srs){ const s2=(performance.now()-(e.targetAt||e.born))/1000, clean=e.misses===0&&!e.hinted;
@@ -379,12 +379,12 @@ function gameOver(){ clearDraft();
     if(again.length) weak+=(weak?' ':'')+`Still learning: ${again.slice(0,6).map(nm).join(', ')}${again.length>6?'…':''}. They'll come back next run.`; }
   if(!G.practice&&G.fireCleared) weak+=(weak?' ':'')+`🔥 chords cleared: ${G.fireCleared}.`;
   if(!G.practice&&G.tier.id!=='journey'&&starsOf(stageN)<STAR_MAX) weak+=(weak?' ':'')+`Next star: ${STAR_GOALS[starsOf(stageN)]}`;
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') weak=jrEnd(G.kills<16)+(weak?' '+weak:'');   // a Journey step: what this run did for its marks
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') weak=jrEnd(G.kills<(jSet().n||16))+(weak?' '+weak:'');   // a Journey step: what this run did for its marks
   $('weak').textContent=weak;
   if(!G.practice&&!newBest&&G.lives<=0) eggTitle($('overTitle'),EGG_CHORDS_OVER,1/30);
   const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop';   // a Journey step: Back to the Journey instead of Change stage and Progress
   $('menuBtn').textContent=jr?'Back to the Journey':'Change stage'; $('progBtn2').hidden=jr;
-  if(jr) jNextAfter($('againBtn')); else if($('jGoNext')) $('jGoNext').remove();
+  if(jr) jNextAfter($('againBtn')); else { if($('jGoNext')) $('jGoNext').remove(); if($('againBtn').dataset.txt) $('againBtn').textContent=$('againBtn').dataset.txt; }
   $('overOv').hidden=false; $('againBtn').focus(); G.overAt=performance.now();
   renderMenu();
 }

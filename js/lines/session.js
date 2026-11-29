@@ -120,13 +120,17 @@ function pickLineKeys(){
 function linesStart(id,rand=0){   // rand: the difficulty, when 🎲 picked it
   const lick=lickById(id); if(!lick) return;
   let keys=pickLineKeys(); if(lick.home) keys=[lick.home.pc,...keys.filter(k=>k!==lick.home.pc)].slice(0,keys.length);   // a lick from a transcription: learn it in its own key first
-  Object.assign(LINES,{active:true,lick,keys,round:0,clean:0,results:[],bus:null,xp:0,advance:0,plan:null,after:null,rand});
+  Object.assign(LINES,{active:true,lick,keys,round:0,clean:0,results:[],bus:null,xp:0,advance:0,plan:null,after:null,rand,clockT:0,deadline:0,limit:0});
+  LINES.lives=LINES.maxLives=linesJ()?jSet().lives||3:0;
   synth.init(); hideOv(); document.body.classList.add('nohud','linesmode'); document.body.classList.remove('menu');
   $('linesStage').hidden=false; $('lResults').hidden=true; $('lPlay').hidden=false;
   linesRound();
 }
+// a Journey step's lick: its tier's tempo, a clock on each new key, lives, and it ends after the five keys
+const linesJ=()=>typeof JR!=='undefined'&&!!JR&&JR.fmt==='lines'&&!!LINES.lick&&JR.cfg===LINES.lick.id&&!LINES.plan;
+const linesBpm=()=>linesJ()&&jSet().tempo||LDATA.tempo;
 // Keep going: past the five new keys, each round adds one more key (weighted like the rest, never the key just played)
-const linesLoops=()=>!LINES.plan&&!!LDATA.loop;
+const linesLoops=()=>!LINES.plan&&!!LDATA.loop&&!linesJ();
 function linesMoreKey(){ const last=LINES.keys[LINES.keys.length-1];
   LINES.keys.push(weightedPick([...Array(12).keys()].filter(x=>x!==last).map(pc=>({pc,w:keyWeight(pc,'hands')}))).pc); }
 function linesRound(){
@@ -137,18 +141,35 @@ function linesRound(){
   const inst=lickInstance(LINES.lick,ref);
   Object.assign(LINES,{inst,idx:0,offset:null,mistakes:0,revealed:linesLearnStep(),done:false});
   $('lMsg').textContent=''; $('lMsg').className='lmsg';
-  kbMarks={}; linesRender(); setTimeout(linesPlay,250);
+  kbMarks={}; linesClockStop(); linesRender();
+  setTimeout(()=>{ if(!LINES.active) return; const secs=linesPlay(); if(linesJ()&&!linesLearnStep()) linesClock(secs); },250);
 }
+// A Journey run: each new key has a clock that starts when the line has finished playing. Time up costs a life,
+// shows the line and plays it, and the run goes on to the next key (or ends, out of lives).
+function linesClock(secs){ const L=LINES, c=jSet(), r=L.round; L.limit=(secs*(c.slack||2)+(c.extra||4))*1000; L.deadline=performance.now()+secs*1000+L.limit;
+  clearInterval(L.clockT); L.clockT=setInterval(()=>{ if(!L.active||L.done||L.round!==r) return linesClockStop();
+    const left=L.deadline-performance.now(), bar=$('lClock'); if(bar) bar.firstElementChild.style.width=Math.max(0,Math.min(100,100*left/L.limit))+'%';
+    if(left<=0) linesTimeUp(); },100); }
+function linesClockStop(){ clearInterval(LINES.clockT); LINES.clockT=0; const bar=$('lClock'); if(bar) bar.firstElementChild.style.width='100%'; }
+function linesTimeUp(){ const L=LINES; linesClockStop(); if(L.done) return; L.done=true; L.lives--;
+  L.results.push({ref:L.keys[L.round],clean:false,mistakes:L.mistakes,revealed:false,timeout:true});
+  jrAttempt(false,L.keys[L.round]);
+  $('lMsg').textContent=`Time. Here it is.${L.lives>0?` ${L.lives} ${L.lives>1?'lives':'life'} left.`:' Out of lives.'}`; $('lMsg').className='lmsg no';
+  L.revealed=true; linesRender(); const secs=linesPlay(.35)||1.2; linesGlow(.35);
+  L.advance=setTimeout(L.lives>0?linesNext:()=>linesFinish(true),secs*1000+900); }
 // the step where the notes are shown and you learn the lick: the first key of a drill, or a practice step marked learn
 const linesLearnStep=()=>LINES.plan?!!LINES.plan[LINES.round].learn:LINES.round===0;
 function linesRender(){
   const L=LINES, inst=L.inst, learn=linesLearnStep(), step=L.plan?L.plan[L.round]:null;
   $('lTitle').textContent=L.lick.name; $('lFav').textContent=isFav(L.lick.id)?'♥':'♡'; $('lFav').title=isFav(L.lick.id)?'Remove from favourites':'Add to favourites';
   $('lCount').textContent=step?`${step.label} · ${L.round+1} of ${L.plan.length}`:learn?'Learn it':L.round<=TRANSFER_KEYS?`New key ${L.round} of ${TRANSFER_KEYS}`:`Key ${L.round} · keeps going`;
-  $('lLoop').hidden=!!L.plan; $('lLoop').setAttribute('aria-pressed',!!LDATA.loop);
+  $('lLoop').hidden=!!L.plan||linesJ(); $('lLoop').setAttribute('aria-pressed',!!LDATA.loop);
   $('lChords').textContent=inst.nochord?'Just the line, no chord':inst.chords.map(c=>symText(c)).join('  →  ');
   $('lSub').textContent=learn?'Listen, then play it back on your keyboard, anywhere on it. Any octave works.'+(L.lick.tip?' '+L.lick.tip:'')
     :'Same lick, new key. Play it without looking; press N if you need the notes.';
+  if(linesJ()){ $('lCount').textContent+=` · lives ${'●'.repeat(Math.max(0,L.lives))}${'○'.repeat(Math.max(0,L.maxLives-L.lives))}`;
+    if(!$('lClock')) $('lDots').insertAdjacentHTML('beforebegin','<div class="lclock" id="lClock"><i></i></div>'); $('lClock').hidden=learn||L.done; }
+  else if($('lClock')) $('lClock').remove();
   $('lDots').innerHTML=inst.notes.map((_,i)=>`<i class="${i<L.idx?'on':i===L.idx&&!L.done?'cur':''}"></i>`).join('');
   $('lStaff').innerHTML=L.revealed?lineStaffSVG(inst,L.idx,L.done):'<p class="fine">Notes hidden. Hear it with R, or press N to show them.</p>';
   $('lShow').hidden=L.revealed; $('lNext').hidden=!L.done;
@@ -255,7 +276,7 @@ function compUnder(c,ceil){
   return under.length>=2?under:out;
 }
 // Returns how many seconds the playback lasts
-function linesPlay(delay=.08){ if(!LINES.active) return 0; killBus(LINES.bus); LINES.bus=newBus(); if(!LINES.bus) return 0; const t0=now()+delay; return playLine(LINES.inst,LINES.lick,LINES.bus,t0,LDATA.tempo)-now(); }
+function linesPlay(delay=.08){ if(!LINES.active) return 0; killBus(LINES.bus); LINES.bus=newBus(); if(!LINES.bus) return 0; const t0=now()+delay; return playLine(LINES.inst,LINES.lick,LINES.bus,t0,linesBpm())-now(); }
 function linesNote(m){
   if(LINES.rec){ LINES.rec.notes.push({m,t:performance.now()}); const c=$('iCount'); if(c) c.textContent=`${LINES.rec.notes.length} notes`; return; }
   if(LINES.after){ if(held.size>=3){ const f=LINES.after; LINES.after=null; f(); } return; }   // the results: any chord carries on
@@ -276,7 +297,7 @@ function linesNote(m){
 }
 function linesRoundDone(){
   const L=LINES, learn=linesLearnStep(), clean=L.mistakes===0&&(learn||!L.revealed);
-  L.done=true; L.results.push({ref:L.plan?L.plan[L.round].key:L.keys[L.round],clean,mistakes:L.mistakes,revealed:!learn&&L.revealed,step:L.plan?L.plan[L.round]:null});
+  linesClockStop(); L.done=true; L.results.push({ref:L.plan?L.plan[L.round].key:L.keys[L.round],clean,mistakes:L.mistakes,revealed:!learn&&L.revealed,step:L.plan?L.plan[L.round]:null});
   if(!learn&&clean&&L.round<=TRANSFER_KEYS) L.clean++;   // stars count the first five new keys only
   if(!learn&&typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id) jrAttempt(clean,L.plan?null:L.keys[L.round]);
   L.xp+=10+(clean?10:0);
@@ -291,27 +312,27 @@ function linesRoundDone(){
   linesGlow(.35);
 }
 // as the line replays, each note on the staff lights up as it sounds (the replay is straight, as written: see playLine)
-function linesGlow(delay){ const L=LINES, r=L.round, spb=60/LDATA.tempo; if(feelReduce()) return;
+function linesGlow(delay){ const L=LINES, r=L.round, spb=60/linesBpm(); if(feelReduce()) return;
   L.inst.notes.forEach((n,i)=>setTimeout(()=>{ if(!L.active||!L.done||L.round!==r) return;
     document.querySelectorAll(`#lPlay ellipse[data-i="${i}"]`).forEach(e=>{ e.classList.remove('nglow'); void e.getBoundingClientRect(); e.classList.add('nglow'); }); },(delay+n.gat*spb)*1000)); }
-function linesNext(){ if(!LINES.active) return; if(!LINES.done) return; clearTimeout(LINES.advance); LINES.round++; if(!linesLoops()&&LINES.round>(LINES.plan?LINES.plan.length-1:TRANSFER_KEYS)) return linesFinish(false); linesRound(); }
+function linesNext(){ if(!LINES.active) return; if(!LINES.done) return; clearTimeout(LINES.advance); if(linesJ()&&LINES.lives<=0) return linesFinish(true); LINES.round++; if(!linesLoops()&&LINES.round>(LINES.plan?LINES.plan.length-1:TRANSFER_KEYS)) return linesFinish(false); linesRound(); }   // (a Journey lick out of lives: the run is over)
 // Stars for this lick from the first five new keys (kept if you've done better before); returns what this run earned
 function linesAward(){ const L=LINES, learned=L.results.length>0, finished=L.results.length>TRANSFER_KEYS;
   const stars=!learned?0:finished&&L.clean===TRANSFER_KEYS?3:finished&&L.clean>=4?2:1;
   if(stars>(LDATA.stars[L.lick.id]||0)){ LDATA.stars[L.lick.id]=stars; saveLines(); }
   return stars; }
 function linesFinish(quit){
-  const L=LINES; clearTimeout(L.advance); killBus(L.bus); L.active=false;
+  const L=LINES; clearTimeout(L.advance); linesClockStop(); killBus(L.bus); L.active=false;
   if(L.plan) return lpFinish(quit);   // a practice session has its own summary
   const learned=L.results.length>0, finished=L.results.length>TRANSFER_KEYS;
   const prev=LDATA.stars[L.lick.id]||0, stars=linesAward();
   addXP(L.xp); saveLines();
   const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id?jrEnd(quit&&!finished):'';
   $('lPlay').hidden=true; $('lResults').hidden=false;
-  const rows=L.results.map((r,i)=>`<li><b>${keyName(r.ref,false).replace(' major','')}</b><em class="${i===0?'lrn':r.clean?'ok':r.revealed?'meh':'no'}">${i===0?'learned':r.clean?'clean':r.revealed?'notes showing':`${r.mistakes} restart${r.mistakes>1?'s':''}`}</em></li>`).join('');
+  const rows=L.results.map((r,i)=>`<li><b>${keyName(r.ref,false).replace(' major','')}</b><em class="${i===0?'lrn':r.clean?'ok':r.timeout?'no':r.revealed?'meh':'no'}">${i===0?'learned':r.clean?'clean':r.timeout?'out of time':r.revealed?'notes showing':`${r.mistakes} restart${r.mistakes>1?'s':''}`}</em></li>`).join('');
   $('lResults').innerHTML=`<h2>${quit&&!finished?'Session ended':stars===3?'Perfect transfer':'Lick done'}</h2>${learned?`<div class="stars">${starStr(Math.max(stars,prev))}</div>`:''}
     <ul class="lkeys">${rows}</ul>${L.results.length>1+TRANSFER_KEYS?`<p>${L.results.length-1} keys, ${L.results.slice(1).filter(r=>r.clean).length} clean.</p>`:''}<p>+${L.xp} XP.${stars<3&&learned?` Next star: ${stars<2?'four of the five new keys clean.':'all five new keys clean.'}`:''}</p>
-    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">Back to Lines</button>`;
+    ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">${jline?'Back to the Journey':'Back to Lines'}</button>`;
   const rand=L.rand, next=()=>linesRandom(rand);   // a random lick: a chord brings another of the same difficulty
   if(jline) jNextAfter($('lAgain')); $('lAgain').onclick=jline?jAgain:()=>linesStart(L.lick.id,rand); $('lBack').onclick=jline?()=>{ JR=null; linesToMenu(); side='home'; renderMenu(); }:linesToMenu; $('lAgain').focus();
   if(rand){ $('lAgain').insertAdjacentHTML('beforebegin',`<button class="go" id="lRand">🎲 Another ${LDIFF[rand]}</button>`); $('lAgain').className='ghost'; $('lRand').onclick=next; $('lRand').focus(); $('lResults').querySelector('.fine:last-of-type').textContent=`${anyChord()} for another ${LDIFF[rand]} one.`; }
@@ -319,7 +340,7 @@ function linesFinish(quit){
   if(!quit&&stars===3) eggTitle($('lResults').querySelector('h2'),EGG_LINES_WIN,1/30);
 }
 function linesToMenu(){
-  LINES.active=false; LINES.after=null; killBus(LINES.bus); clearTimeout(LINES.advance);
+  LINES.active=false; LINES.after=null; killBus(LINES.bus); clearTimeout(LINES.advance); linesClockStop();
   $('linesStage').hidden=true; document.body.classList.remove('linesmode');
   side='lines'; $('startOv').hidden=false; document.body.classList.add('menu'); kbMarks={}; paintKeys(); renderMenu();
 }

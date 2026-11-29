@@ -223,7 +223,8 @@ function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new S
 /* The demo (watch and copy, or the shown warm-up) comes on a level's first run, until it has a star; after that the
    run starts straight in, and W (or "Again with the demo") brings it back. */
 function sysStart(lid,o={}){ vcStop(); clearDraft(); const lv=SYS_LEVEL[lid], w=sysWorldOf(lid), tut=o.tut??!sysStars(lid), deck=sysDeck(lv,w.id,tut); if(lv.top) sysTopLine(deck);
-  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
+  Object.assign(VC,{active:true,mode:'sys',lv,w,deck,i:0,woven:[],lives:SYS_LIVES,maxLives:SYS_LIVES,bpmCap:null,clock:0,score:0,combo:0,best:0,clean:0,counted:0,backs:0,bpm:lv.bpm?lv.bpm-12:null,pend:null,glides:[],found:[],countIn:false,fumbles:{},tried:false,mistakes:0,solved:false,t0:performance.now()});
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='threads'&&JR.cfg===lid){ const c=jSet(); VC.lives=VC.maxLives=c.lives||SYS_LIVES; if(lv.bpm){ VC.bpm=lv.bpm+(c.bpm||0); VC.bpmCap=VC.bpm+12; } else VC.clock=c.clock||0; }   // a Journey step at its tier
   VC.tut=tut; vcShow(); sysRound();
   if(!tut) sysMsg(`Goal: ${lv.goal||''} No demo this time, since you've played this level. ${lv.prog?'Press W to watch one any time before the band comes in.':'H shows a voicing on the keys.'}`,''); }
 // Space: pause the band (and Space again: back in, with a count-in from the chord you're on). − and =: slower, faster.
@@ -241,7 +242,7 @@ function sysWatchAgain(){ const R=VC, c=sysCur(); if(R.mode!=='sys'||!R.lv.prog|
 function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur();
   if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. The next chord is shown beside it and lights up on the 4th click: move then. A bar that goes by without it costs a life. Before each new key there\'s a free bar. Space pauses, − and = change the tempo.',''); } else sysRound(); }
 const sysCur=()=>VC.deck[VC.i];
-function sysRound(){ const R=VC; R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
+function sysRound(){ const R=VC; R.rt0=performance.now(); R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
   const c=sysCur();
   if(c&&c.watch){ const pv=sysPrevSame(c), r=pv?sysBestMove(c,pv.notes):(()=>{ const x=sysRealize(c.forms[0],c.rpc); return {lh:x.lh,rh:x.rh,P:[...x.lh,...x.rh]}; })(), t=sysT(r.lh,r.rh,c.rpc,c.qid);
     vcHintKeys(t); vcStaff(t); setTimeout(()=>{ if(VC.mode==='sys'&&sysCur()===c&&!VC.solved) vcPlay(t); },250);
@@ -340,14 +341,14 @@ function sysNotes(notes){ const R=VC; if(R.mode==='sysintro') return sysIntroNot
   // landed
   R.solved=true; const prev=R.woven.filter(x=>x.notes).slice(-1)[0], up=n=>c.sys==='rootless'?n:n.slice(1);
   let glide=null; if(prev&&R.lv.prog&&R.woven[R.woven.length-1]===prev&&prev.c.pid===c.pid){ const a=up(res.P), b=up(prev.notes); glide=a.reduce((s,m)=>s+Math.min(...b.map(x=>Math.abs(x-m))),0)/a.length; R.glides.push(glide); }
-  const first=R.mistakes===0&&!R.shown, free=c.warm||c.catchup; if(!free){ R.counted++; if(first) R.clean++; if(typeof JR!=='undefined'&&JR&&JR.fmt==='threads') jrAttempt(first,c.rpc); }
+  const slow=R.clock&&!R.lv.bpm&&performance.now()-R.rt0>R.clock*1000, first=R.mistakes===0&&!R.shown&&!slow, free=c.warm||c.catchup; if(!free){ R.counted++; if(first) R.clean++; if(typeof JR!=='undefined'&&JR&&JR.fmt==='threads') jrAttempt(first,c.rpc); }   // (a Journey tier with no band: a chord that took too long isn't clean)
   if(first) sysClean(c); else if(!free) sysBack(c);
-  if(R.band&&first) R.bpm=Math.min(R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
+  if(R.band&&first) R.bpm=Math.min(R.bpmCap||R.lv.bpm+12,R.bpm+3);   // the band picks up as you land them clean
   R.combo=first?R.combo+1:0; R.best=Math.max(R.best,R.combo);
   const pts=Math.round((100+(first?50:0)+(glide!=null?Math.max(0,4-glide)*25:0))*(1+Math.min(R.combo,20)*.1)); R.score+=pts;
   R.woven.push({c,notes:res.P,glide});
   const named=VOICINGS.find(v=>v.qid===c.qid&&vcGrade(vcIn(v,c.rpc),res.P).ok)||VOICINGS.find(v=>vcGrade(vcIn(v,c.rpc),res.P).ok&&vqOf(v.qid)&&vqOf(v.qid).ct.join()===vqOf(c.qid).ct.join());
-  let msg=first?'Clean.':'Got it.'; if(glide!=null) msg+=` Glide ${glide.toFixed(1)}: ${glide<=1?'silk':glide<=2?'smooth':glide<=4?'fine':'a leap'}.`;
+  let msg=first?'Clean.':slow&&R.mistakes===0&&!R.shown?`Right, but over ${R.clock} seconds: not clean yet.`:'Got it.'; if(glide!=null) msg+=` Glide ${glide.toFixed(1)}: ${glide<=1?'silk':glide<=2?'smooth':glide<=4?'fine':'a leap'}.`;
   if(named&&!VCDATA.sys.found[named.id]){ VCDATA.sys.found[named.id]=Date.now(); R.found.push(named); msg+=` New pattern: ${named.name}.`; }
   else if(named) msg+=` That's ${named.name}.`;
   { const tt=sysT(res.P,[],c.rpc,c.qid), labs=res.P.map(m=>vcLab(tt,m)); msg=`${res.P.map(m=>vcSpell(tt,m).name).join(' ')} = ${labs.join(' ')}. `+msg;
@@ -394,7 +395,7 @@ function sysRender(){ const R=VC, c=sysCur(); if(!c) return; const q=vqOf(c.qid)
   const colTxt=c.sys==='shell'&&SYS_COL[c.qid]&&SYS_COL[c.qid].length>1&&c.top==null?`colour: ${SYS_COL[c.qid].map(x=>q.lab[x]||SYS_IV[x]||BASE_LABEL[x]).join(' or ')}`:'';
   const tri=c.sys==='upper'&&SYS_UPPER[c.qid]?`the ${SYS_UPPER[c.qid].n} triad`:'';
   const f0=c.forms[0], labs=a=>a.map(x=>mod12(x)===0?'1':q.lab[mod12(x)]||BASE_LABEL[mod12(x)]).join(' '), cue=sysStars(R.lv.id)<2&&!c.watch&&f0?(c.sys==='guide'?`L ${labs(f0.lh)} · R ${labs(f0.rh)}, either order`:`e.g. ${f0.one?labs(f0.lh):`L ${labs(f0.lh)} · R ${labs(f0.rh)}`}`):'';
-  $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
+  $('vcBody').innerHTML=`<div class="etop"><span class="etitle">${w.name} · ${gigAccHTML(R.lv.name)}</span><span>${Math.min(R.i+1,R.deck.length)} of ${R.deck.length}</span><span title="Right first try, no hint. Stars: 80% clean is ★★, 95% is ★★★">Clean <b>${R.counted?`${R.clean}/${R.counted}`:'warm-up'}</b></span><span title="Clean chords in a row">Streak <b>${R.combo}</b></span>${R.lv.prog?`<span title="How far each note moved from the chord before, on average, in semitones. 2 or less is smooth (gold threads); ★★★ needs it">Glide <b>${R.glides.length?(R.glides.reduce((a,b)=>a+b,0)/R.glides.length).toFixed(1):'–'}</b></span>`:''}${R.lv.bpm?`<span class="lives" title="Lives: a chord the band plays past before you land it costs one">${[...Array(R.maxLives||SYS_LIVES)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span>`:''}</div>
     <div class="sysask"><b>${gigAccHTML(vcSym(t))}</b><span class="syst">${w.name}</span>${colTxt?`<em>${gigAccHTML(colTxt)}</em>`:''}${tri?`<em>${gigAccHTML(tri)}</em>`:''}${c.top!=null?`<em class="systop">top note: ${gigAccHTML(vcSpell(t,60+mod12(c.rpc+c.top-60)).name)} (the ${gigAccHTML(q.lab[mod12(c.top)]||BASE_LABEL[mod12(c.top)]||'')})</em>`:''}${c.prog?`<em>${gigAccHTML(c.prog)}, in ${gigAccHTML(keyName(c.key,0))}</em>`:''}${cue?`<em class="syscue">${gigAccHTML(cue)}</em>`:''}${c.watch?'<em>watch and copy</em>':c.phase==='free'?'<em>your turn, no clock</em>':c.phase==='band'?'<em>with the band</em>':c.warm?'<em>warm-up</em>':''}${c.back?'<em>back again</em>':''}${R.band?`<span class="sysbeat" id="sysBeat"><i class="one"></i><i></i><i></i><i></i></span>`:''}${(()=>{ const nx=R.deck[R.i+1]; return nx&&R.lv.prog?`<em class="sysnext" id="sysNext">next: ${gigAccHTML(symText({root:defaultRoot(nx.rpc,vqOf(nx.qid).minor),q:vqOf(nx.qid)}))}</em>`:''; })()}<span class="sysbtns"><button class="ghost" id="sysRule">Goal &amp; rule</button>${R.lv.prog&&!R.band?'<button class="ghost" id="sysWatch">Watch it (W)</button>':''}<button class="ghost" id="sysHint">Show one way (H)</button><button class="ghost" id="sysEnd">End</button></span></div>
     ${sysWeave()}
     <div class="lmsg" id="sysMsg">${R.countIn?'Count-in…':R.i===0&&!R.woven.length?`Goal: ${gigAccHTML(R.lv.goal||'')}`:''}</div>
@@ -408,7 +409,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
   const stars=quit&&!done?0:R.lives<=0?(n>=R.deck.length*.5?1:0):clean>=.95&&(!prog||g==null||g<=2)?3:clean>=.8?2:1;
   const lid=R.lv.id; if(stars>sysStars(lid)) VCDATA.sys.stars[lid]=stars; if(R.score>(VCDATA.sys.best[lid]||0)) VCDATA.sys.best[lid]=R.score; saveVc();
   R.mode='sysdone'; const nxt=SYS_LEVELS[R.w.id][SYS_LEVELS[R.w.id].findIndex(l=>l.id===lid)+1];
-  const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='threads'&&JR.cfg===lid?jrEnd(quit&&!done):'';   // a Journey step: its marks
+  const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='threads'&&JR.cfg===lid?jrEnd(!done||R.lives<=0):'';   // a Journey step: its marks (none from a run that stopped or ran out of lives)
   R.after=jline?jAgain:()=>sysStart(stars>=2&&nxt?nxt.id:lid);
   $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
     <p>${R.lives<=0?'Out of lives.':quit&&!done?'Ended early.':'Done.'} <b>Clean: ${R.clean} of ${R.counted}</b> (${R.counted?Math.round(100*R.clean/R.counted):0}%, right first try with no hint; this sets the stars). Longest streak ${R.best}.${R.backs?` ${R.backs} chord${R.backs>1?'s':''} came back for another go.`:''}${g!=null?` <b>Glide ${g.toFixed(1)}</b>: each note moved ${g.toFixed(1)} semitones on average from the chord before (${g<=1.5?'very smooth':g<=2?'smooth':'some leaps: aim for 2 or less'}).`:''} <span class="fine">Score ${R.score.toLocaleString()} (clean chords, smooth moves and streaks together; your best is kept).</span></p>

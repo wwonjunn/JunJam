@@ -1,13 +1,9 @@
 /* The Journey: one learning game in units, each one musical idea, in small steps (see the syllabus doc). A step is
    one new thing, played in one of the existing games with exact settings: Defend (the Ears game), Drop (the Chords
    game), Threads, Lines, Comp Hero. Each game reports every attempt (right first time or not, and in which key)
-   while a Journey run is on (JR), and the step earns three marks:
-     1 Cleared  : a run finished
-     2 Reliable : clean in at least 6 different keys (or all the step's keys, if fewer), and 80% of the last 20 clean
-                (20 attempts: at least two runs, so one lucky run can't do it)
-     3 Kept     : still 80% clean when it comes back on a later day
-   Reliable is what the path recommends moving on from; nothing is locked (the soft path, as everywhere in Jun Jam).
-   Units 1 and 2 are playable now; the rest of the map is listed, coming in the next build phase. */
+   while a Journey run is on (JR). A step has three marks, and each one is a finished run at a harder tier than the
+   last (see JTIER): Gentle, Steady, Fluent. The path moves on once a step has all three. Nothing is locked (the
+   soft path, as everywhere in Jun Jam). Units 1 and 2 are playable now; the rest of the map is listed. */
 
 let JDATA=store.get('journey',{steps:{},v:1});
 const saveJ=()=>store.set('journey',JDATA);
@@ -66,53 +62,86 @@ JUNITS.forEach(u=>{ u.steps=u.steps.map((s,i)=>typeof s==='string'?{id:`${u.n}.$
 const JSTEPS=JUNITS.flatMap(u=>u.steps.map(s=>({...s,unit:u.n})));
 const JSTEP=Object.fromEntries(JSTEPS.map(s=>[s.id,s]));
 
-/* ---------------- marks ---------------- */
-const jS=id=>JDATA.steps[id]||(JDATA.steps[id]={hist:[],keys:[]});
+/* ---------------- marks: three tiers, each harder than the one before ----------------
+   Every step is played at three tiers, and each mark is a finished run at the next one, clean enough:
+     ●   Gentle : a slow start, three lives, the help on (the home note lit on the keys, a roomy clock). 75% clean.
+     ●●  Steady : the normal tempo, three lives. 85% clean.
+     ●●● Fluent : fast, two lives, less help (no lit keys, a tight clock, longer runs). 90% clean.
+   Every run already crosses keys (a new key each call, a deck of all the step's keys, five keys for a lick), so a
+   mark can't come from one comfortable key. With ●●● the step is done and the path moves on; it then comes back for
+   review at Fluent a day later, then 3, 7, 21 and 60 days on, and a run that slips brings it back the next day. */
+const JTIER=[null,{name:'Gentle',need:0.75},{name:'Steady',need:0.85},{name:'Fluent',need:0.9}];
+// what each tier means in each game
+const JSET={
+  ears:[null,{bpm:64,climb:1,cap:84,target:12,lives:3,lights:1},{bpm:80,climb:2,cap:112,target:16,lives:3,lights:1},{bpm:96,climb:2,cap:132,target:20,lives:2,lights:0}],
+  drop:[null,{bpm:80,n:16,lives:3},{bpm:108,n:16,lives:3},{bpm:136,n:20,lives:2}],
+  threads:[null,{bpm:-16,lives:3,clock:0},{bpm:0,lives:3,clock:6},{bpm:12,lives:2,clock:4}],   // clock: seconds a chord may take, on a level with no band
+  lines:[null,{tempo:70,slack:3,extra:6,lives:3},{tempo:100,slack:2,extra:4,lives:3},{tempo:130,slack:1.4,extra:2.5,lives:2}],
+  comp:[null,{diff:'easy'},{diff:'normal'},{diff:'hard'}]};
+const jSet=()=>JR&&JSET[JR.fmt]?JSET[JR.fmt][JR.tier]||{}:{};
+const jTag=()=>JR?`Journey ${JR.step} · ${JTIER[JR.tier].name}`:'';
+const jDots=m=>'●'.repeat(m)+'○'.repeat(3-m);
+// a tier in a few words, for the results screen
+function jTierWhat(fmt,t){ const c=(JSET[fmt]||[])[t]||{};
+  return fmt==='ears'?`from ♩${c.bpm}, ${c.target} calls, ${c.lives} lives${c.lights?'':', no lit keys'}`:fmt==='drop'?`♩${c.bpm}, ${c.n} chords, ${c.lives} lives`
+    :fmt==='threads'?(JR&&SYS_LEVEL[JR.cfg]&&!SYS_LEVEL[JR.cfg].bpm?`each chord in ${c.clock} seconds`:`the band ${c.bpm<0?`${-c.bpm} slower`:c.bpm>0?`${c.bpm} faster`:'at tempo'}, ${c.lives} lives`):fmt==='lines'?`♩${c.tempo}, a ${t===3?'tight':'shorter'} clock, ${c.lives} lives`
+    :fmt==='comp'?`on ${({easy:'Easy',normal:'Normal',hard:'Hard'})[c.diff]}`:''; }
+const JDAY=864e5;
+// marks: s.m, 0 to 3. Older saves had Cleared / Reliable / Kept, all earned at what is now the Gentle tier
+const jS=id=>JDATA.steps[id]||(JDATA.steps[id]={hist:[],m:0});
+const jMarks=id=>{ const s=JDATA.steps[id]; if(!s) return 0; if(s.m==null) s.m=s.kept?2:s.reliable||s.cleared?1:0; return s.m; };
 const jDay=t=>new Date(t).toDateString();
-const jMarks=id=>{ const s=JDATA.steps[id]; return !s?0:s.kept?3:s.reliable?2:s.cleared?1:0; };
-const jKeysNeeded=st=>{ const g=st.go||{}; return g.comp?1:Math.min(6,g.drop?g.drop.keys.length:6); };   // a real chart is in its own key
-// one run's attempts → the marks
-function jrEnd(quit){ const R=JR; if(!R||R.ended) return ''; R.ended=true; const st=JSTEP[R.step], s=jS(R.step), att=R.att, now=Date.now();
-  const ok=att.filter(a=>a.ok).length, wasMarks=jMarks(R.step);
-  s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40);
-  att.forEach(a=>{ if(a.ok&&a.key!=null&&!s.keys.includes(a.key)) s.keys.push(a.key); });
-  if(att.length&&(!quit||att.length>=8)&&!s.cleared) s.cleared=now;
-  const last=s.hist.slice(-20), rate=last.length?last.reduce((a,b)=>a+b,0)/last.length:0;
-  if(s.cleared&&!s.reliable&&s.keys.length>=jKeysNeeded(st)&&last.length>=20&&rate>=0.8) s.reliable=now;
-  else if(s.reliable&&!s.kept&&jDay(now)!==jDay(s.reliable)&&att.length>=6&&ok/att.length>=0.8) s.kept=now;
-  s.last=now; saveJ();
-  const m=jMarks(R.step), names=['','Cleared','Reliable','Kept'];
-  const need=jKeysNeeded(st);
-  let line=`Journey ${R.step}: ${ok} of ${att.length} clean. Clean in ${Math.min(s.keys.length,need)} of the ${need} keys needed; your last ${last.length} attempts ${Math.round(rate*100)}% clean (Reliable needs 20 attempts at 80%).`;
-  if(m>wasMarks) line+=` ${'●'.repeat(m)}${'○'.repeat(3-m)} ${names[m]}!`+(m===2?` Next: ${(jNext()||{}).id||'the next unit'}.`:'');
+const jIsDue=id=>{ const s=JDATA.steps[id]; return !!s&&jMarks(id)===3&&!!s.due&&Date.now()>=new Date(jDay(s.due)).getTime(); };
+// one run's attempts → the marks. failed: quit early or out of lives (no mark from that)
+function jrEnd(failed){ const R=JR; if(!R||R.ended) return ''; R.ended=true; const s=jS(R.step), att=R.att, now=Date.now(), t=R.tier, T=JTIER[t];
+  const ok=att.filter(a=>a.ok).length, rate=att.length?ok/att.length:0, was=jMarks(R.step), review=jIsDue(R.step);
+  const pass=!failed&&att.length>=4&&rate>=T.need-1e-9, need=Math.round(T.need*100);
+  s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40); s.last=now;
+  if(pass&&t>was){ s.m=t; if(t===3){ s.gap=1; s.due=now+JDAY; } }
+  else if(review&&t===3){ const G=[1,3,7,21,60]; s.gap=pass?G[Math.min(G.length-1,G.indexOf(s.gap||1)+1)]:1; s.due=now+s.gap*JDAY; }
+  saveJ();
+  let line=`Journey ${R.step}, ${T.name}: ${ok} of ${att.length} clean (${Math.round(rate*100)}%; ${T.name} needs ${need}% and a finished run).`;
+  if(pass&&t>was) line+=` ${jDots(t)} ${T.name}!`+(t<3?` Next: ${JTIER[t+1].name}, ${jTierWhat(R.fmt,t+1)}.`:` The step is done. It comes back for review tomorrow. Next: ${(jNext()||{}).id||'the next unit'}.`);
+  else if(review) line+=pass?` Review passed: back in ${s.gap} days.`:' Review slipped: back tomorrow.';
+  else if(!pass) line+=failed?' The run didn\'t finish, so no mark this time.':` Not this time: ${need}% to earn it.`;
   return line; }
 function jrAttempt(ok,key){ if(JR&&!JR.ended) JR.att.push({ok:!!ok,key:key==null?null:mod12(key)}); }
-const jMarkHTML=id=>{ const m=jMarks(id); return `<span class="jmk m${m}" title="${['Not started','Cleared','Reliable','Kept'][m]}">${'●'.repeat(m)}${'○'.repeat(3-m)}</span>`; };
+const jMarkHTML=id=>{ const m=jMarks(id); return `<span class="jmk m${m}" title="${m?['','Gentle','Steady','Fluent'][m]+' done':'Not started'}${m<3?`; next: ${JTIER[m+1].name}`:''}">${jDots(m)}</span>`; };
 
-// the next step: the first playable step that isn't Reliable yet
-const jNext=()=>JSTEPS.find(s=>s.go&&jMarks(s.id)<2)||null;
-// review: Reliable steps not yet Kept, from an earlier day
-const jDue=()=>JSTEPS.filter(s=>{ const d=JDATA.steps[s.id]; return d&&d.reliable&&!d.kept&&jDay(d.reliable)!==jDay(Date.now()); });
+// the next step: the first playable step without all three marks
+const jNext=()=>JSTEPS.find(s=>s.go&&jMarks(s.id)<3)||null;
+// review: finished steps that have come due
+const jDue=()=>JSTEPS.filter(s=>jIsDue(s.id));
 
 /* ---------------- launching a step ---------------- */
-function jStart(id){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go;
-  JR={step:id,fmt:Object.keys(g)[0],cfg:g[Object.keys(g)[0]],att:[],ended:false};
+// tier: by default the next mark to earn (Fluent again once it has all three)
+function jStart(id,tier){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go, fmt=Object.keys(g)[0];
+  JR={step:id,fmt,cfg:g[fmt],tier:tier||Math.min(3,jMarks(id)+1),att:[],ended:false};
   if(g.ears){ JR.levels=g.ears.map(x=>typeof x==='string'?arcLv(x):jLv(...x)); arcStart('journey'); return; }
   if(g.drop){ mode='game'; hideOv(); start(); return; }
-  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads); $('modetag').textContent=`Journey ${id}`; return; }
-  if(g.lines){ linesStart(g.lines); $('modetag').textContent=`Journey ${id}`; return; }
+  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
+  if(g.lines){ linesStart(g.lines); $('modetag').textContent=jTag(); return; }
   if(g.comp){ chStart(g.comp); return; }
 }
-// a new Journey run for the same step (Again, or a chord on the results)
+// a new Journey run for the same step (Again, or a chord on the results): at the next tier if this run earned it
 function jAgain(){ if(JR) jStart(JR.step); }
+// Draw from a shuffled deck held on the run, never the same thing (by same) twice in a row
+function jDraw(name,items,same){ const R=JR; let d=R[name]; if(!d||!d.length) d=R[name]=shuffled(items);
+  const last=R[name+'Last'];
+  if(last!=null&&same(d[d.length-1],last)){ let i=d.findLastIndex(x=>!same(x,last)); if(i<0){ d.unshift(...shuffled(items)); i=d.findLastIndex(x=>!same(x,last)); }   // only alike left: the next deck goes under it
+    if(i>=0) [d[i],d[d.length-1]]=[d[d.length-1],d[i]]; }
+  return R[name+'Last']=d.pop(); }
 
-// on a results screen: once the step is Reliable, a button straight to the next step (before Again)
-function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!JR||!anchor) return; const n=jMarks(JR.step)>=2?jNext():null; if(!n||n.id===JR.step) return;
+// on a results screen: the Again button says which tier it plays; with all three marks, a button to the next step
+function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!JR||!anchor) return; const m=jMarks(JR.step), nt=Math.min(3,m+1);
+  if(anchor.dataset.txt==null) anchor.dataset.txt=anchor.textContent;
+  anchor.textContent=nt>JR.tier?`Next: ${JTIER[nt].name} ${jDots(m)}`:`Again${m<3?`: ${JTIER[nt].name}`:''}`;
+  const n=m>=3?jNext():null; if(!n||n.id===JR.step) return;
   anchor.insertAdjacentHTML('beforebegin',`<button class="go" id="jGoNext">Next step: ${n.id} ${gigAccHTML(n.name)}</button>`);
   $('jGoNext').onclick=()=>{ goHome(); jStart(n.id); }; }
 
 /* ---------------- carrying today's progress over (once) ---------------- */
-function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=id=>{ jS(id).cleared=jS(id).cleared||Date.now(); };
+function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=id=>{ const x=jS(id); jMarks(id); x.m=Math.max(x.m,1); };
   try{
     const r=w=>(ARCDATA.reach&&ARCDATA.reach[w])||0;
     if(r('degrees')>=1) c('1.1'); if(r('degrees')>=2) c('1.2'); if(r('degrees')>=3) c('1.3'); if(r('degrees')>=4) c('2.3'); if(r('degrees')>=5) c('2.4');
@@ -128,16 +157,16 @@ let jOpenUnit=null, jShowSteps=false;
 /* The home screen's Journey: one Continue card (the next step and its unit's progress), a slim strip of the 13
    units, and the chosen unit's steps folded away until you open them. */
 function journeyHTML(){ jCarry(); const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
-  const done=x=>x.steps.filter(s=>jMarks(s.id)>=2).length, CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*done(CU)/CU.steps.length);
+  const done=x=>x.steps.filter(s=>jMarks(s.id)>=3).length, dots=x=>x.steps.reduce((a,s)=>a+jMarks(s.id),0), CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*dots(CU)/(3*CU.steps.length)), nm=nx?jMarks(nx.id):0;
   const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Vary'};
   return `<div class="journey">
-    ${nx?`<button class="jhero" id="jNext" title="Clean in 6 keys and 80% of your last 20 attempts makes a step Reliable; come back another day to Keep it">
+    ${nx?`<button class="jhero" id="jNext" title="Three marks a step, each a run at a harder tier: Gentle (75% clean), Steady (85%), Fluent (90%, faster, two lives)">
       <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}</span>
       <span class="jh-t"><b>${nx.id}</b> ${gigAccHTML(nx.name)}</span>
-      <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
-      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps Reliable</span></button>`:''}
+      <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} · <span class="jmk m${nm}">${jDots(nm)}</span> ${JTIER[nm+1].name} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
+      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps done</span></button>`:''}
     ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.id} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
-    <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=d/x.steps.length, live=x.steps.some(s=>s.go);
+    <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=dots(x)/(3*x.steps.length), live=x.steps.some(s=>s.go);
       return `<button class="jpill${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length}${live?'':' · coming soon'}" style="--f:${f}"><span>${x.n}</span></button>`; }).join('')}
       <button class="jall" id="jAll">${jShowSteps?'Hide steps':`Unit ${u} steps`}</button></div>
     ${jShowSteps?`<div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span></div>

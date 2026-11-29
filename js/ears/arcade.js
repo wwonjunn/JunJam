@@ -229,13 +229,13 @@ function arcStart(world,fromRung=null){
   const pick=world.startsWith('pick:')?world.slice(5):null, jour=world==='journey'&&typeof JR!=='undefined'&&JR&&JR.levels;
   const kind=jour?'journey':pick?'pick':world==='final'?'final':devil?'devil':world==='daily'||world==='weekly'?world:'world', id=kind==='daily'?arcDay():kind==='weekly'?arcWeek():null;
   Object.assign(ARC,{active:true,mode:'run',kind,world,maxLives:devil?1:ARC_LIVES,q:null,done:true,open:Infinity,mon:null,spell:0,rung:0,rungOk:0,lives:devil?1:ARC_LIVES,score:0,combo:0,n:0,right:0,kills:0,misses:0,bpm:kind==='weekly'?84:72,ctx:{},again:[],missed:{},xp:0,top:0,rng:null,waveId:id});
-  if(jour){ ARC.pool=JR.levels; ARC.stretch=[]; ARC.target=16; }
+  if(jour){ const c=jSet(); ARC.pool=JR.levels; ARC.stretch=[]; ARC.target=c.target||16; ARC.bpm=c.bpm||72; ARC.lives=ARC.maxLives=c.lives||ARC_LIVES; }   // a Journey step at its tier
   else if(pick){ ARC.pool=[arcPickLevel(pick)]; ARC.stretch=[]; ARC.target=Infinity; ARC.bpm=ARCDATA.pick.bpm; ARC.pickWhat=pick; ARC.stat={}; }
   else if(devil){ ARC.pool=arcRungs(world).filter(l=>!l.boss); ARC.stretch=[]; ARC.target=Infinity; }
   else if(kind==='final'){ ARC.pool=ARC_WORLDS.flatMap(w=>arcRungs(w).filter(l=>!l.boss)); ARC.stretch=[]; ARC.target=Infinity; ARC.bossNext={...ARC_BOSS.final,kind:'final',pool:ARC.pool}; }
   else if(kind!=='world'){ ARC.rng=arcRng(arcSeed(kind+id)); const w=arcWavePool(kind,ARC.rng); ARC.pool=w.pool; ARC.stretch=w.stretch;
     ARC.target=kind==='daily'?ARC_DAILY:ARC_WEEKLY; ARC.practice=kind==='daily'&&!!ARCDATA.daily[id]; }
-  $('modetag').textContent=kind==='journey'?`Journey ${JR.step}`:kind==='pick'?'Ears: Pick your own':kind==='final'?'Ears: 😈 Final boss':devil?'Ears: 😈 Devil':kind==='daily'?'Ears: Daily wave':kind==='weekly'?'Ears: Weekly boss':'Ears: Call & Response';
+  $('modetag').textContent=kind==='journey'?jTag():kind==='pick'?'Ears: Pick your own':kind==='final'?'Ears: 😈 Final boss':devil?'Ears: 😈 Devil':kind==='daily'?'Ears: Daily wave':kind==='weekly'?'Ears: Weekly boss':'Ears: Call & Response';
   hideOv(); document.body.classList.add('nohud','earsmode'); document.body.classList.remove('menu'); $('arcStage').hidden=false;
   $('arcBody').innerHTML='<div id="arcHead"></div><canvas class="arccv" id="arcCv"></canvas><div id="arcInfo"></div>';
   arcFxStart($('arcCv')); arcFxTheme(0);
@@ -292,8 +292,8 @@ function arcCall(){
   R.mon.segs=arcNeed(q); R.mon.left=R.mon.segs;
   R.walk={x0:R.mon.x,t0:spawn,t1:R.close};   // it waits (out of sight, or where a brute stands) until then
   arcRender(); if(R.kind==='devil'||R.kind==='final') arcFxTheme(3); else if(R.kind==='world') arcFxTheme(Math.floor(R.rung/Math.max(1,arcRungs(R.world).length/4))); else arcFxTheme(Math.floor(4*R.kills/R.target));
-  kbMarks={}; const ref=arcRef(q), refPc=ref?ref.pc:q.keyPc;   // light the note you measure from, in every octave
-  if(refPc!=null) for(const m in keyEls) if(mod12(+m-refPc)===0) kbMarks[m]='k-root'; if(ref&&ref.midi) kbMarks[ref.midi]='k-chord'; paintKeys();
+  kbMarks={}; const ref=arcRef(q), refPc=ref?ref.pc:q.keyPc, lit=!(R.kind==='journey'&&jSet().lights===0);   // light the note you measure from, in every octave (not at a Journey step's Fluent tier)
+  if(lit&&refPc!=null) for(const m in keyEls) if(mod12(+m-refPc)===0) kbMarks[m]='k-root'; if(lit&&ref&&ref.midi) kbMarks[ref.midi]='k-chord'; paintKeys();
   R.tick=setInterval(()=>{ const t=now(), W=R.walk;
     if(t>=W.t0) R.mon.x=Math.max(0,W.x0*(W.t1-t)/(W.t1-W.t0));
     const ph=$('arcPhase'); if(ph) ph.textContent=t<R.open?'Listen…':'Your turn';
@@ -304,7 +304,7 @@ function arcRender(){
   const key=q.gen==='degree'?q.sub.match(/Key of ([^.]+)/)?.[1]:arcIsBass(q.gen)?q.reveal.text.match(/ in ([A-G][♭♯]? (?:major|minor))/)?.[1]:null;
   const ref=arcRef(q);
   const head=$('arcHead'), info=$('arcInfo'); if(!head) return;
-  head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':R.kind==='journey'?`Journey ${JR?JR.step:''}`:arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
+  head.innerHTML=`<div class="etop"><span class="etitle">${R.kind==='pick'?'Pick your own':R.kind==='final'?'😈 Final boss':R.kind==='devil'?`😈 Devil: ${arcWorld(R.world).name}`:R.kind==='daily'?`Daily wave${R.practice?' (practice)':''}`:R.kind==='weekly'?'Weekly boss':R.kind==='journey'?jTag():arcWorld(R.world).name}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>♩ = ${R.bpm}</span><span class="lives">${[...Array(ARC.maxLives)].map((_,k)=>`<i${k<R.lives?'':' class="gone"'}></i>`).join('')}</span></div>
     <div class="arcladder">${R.kind==='world'?rungs.map((l,i)=>`<i class="${i<R.rung?'done':i===R.rung?'cur':''}" title="${l.name}"></i>`).join(''):(R.kind==='final'?`<b class="arccount">Every world</b>`:R.kind==='pick'?`<b class="arccount">${R.right} right</b>`:R.kind==='devil'?`<b class="arccount">${R.kills} down · ${'💀'.repeat(ARC_DEVIL.filter(k=>R.kills>=k).length)||'next 💀 at 10'}</b>`:`<b class="arccount">${Math.min(R.kills+1,R.target)} of ${R.target}</b>`)}${R.kind==='world'&&R.rung>0&&R.fresh&&arcRungs(R.world)[R.rung].gen!=='melody'?`<span class="arcfresh">New: ${R.fresh.map(id=>`<b class="${(R.freshOk[id]||0)>=ARC_NEW_OK?'in':''}">${gigAccHTML(arcAnsLabel(arcRungs(R.world)[R.rung],id))} ${'●'.repeat(Math.min(ARC_NEW_OK,R.freshOk[id]||0))}${'○'.repeat(Math.max(0,ARC_NEW_OK-(R.freshOk[id]||0)))}</b>`).join(' ')}</span>`:''}<span>${R.kind!=='world'&&lv.world?lv.world.name+': ':''}${R.kind==='world'&&lv.id!==rungs[R.rung].id?`${gigAccHTML(rungs[R.rung].name)} · this one from ${gigAccHTML(lv.name)}`:gigAccHTML(lv.name)}${q.stretch?' · stretch':''}${q.review?' · back again':''}</span></div>
     <div class="arcask"><span id="arcPhase">Listen…</span><b>${ARC_ASK[q.gen]}</b>${key?`<em>Key of ${gigAccHTML(key)}</em>`:''}${ref?`<em>${gigAccHTML(ref.label)}</em>`:''}${arcIsBass(q.gen)?`<em>${q.roots.length} chords</em>`:q.gen==='melody'?`<em>${q.mel.length} notes</em>`:''}</div>${q.gen==='chord'&&document.body.classList.contains('nomidi')?'<p class="fine">Clicking the keys? Pick the notes, then press Enter.</p>':''}
 `;
@@ -363,7 +363,7 @@ function arcHit(notes){
   arcFxHit({notes,kill:!!kill,fire,brute:R.mon.brute,pts,quick:left>0.6,combo:R.combo});
   if(kill){ R.mon=null; R.kills++; } else R.mon.x=Math.min(1,R.mon.x+(boss?0.18:0.3));   // a brute (or a boss) only staggers back
   if(R.kind==='journey') jrAttempt(true,R.q.keyPc);
-  R.right++; if(!boss) R.rungOk++; R.xp+=3; if(R.kind!=='pick') R.bpm=Math.min(R.kind==='world'?132:150,R.bpm+2);   // Pick your own keeps the speed you chose
+  R.right++; if(!boss) R.rungOk++; R.xp+=3; if(R.kind==='journey'){ const c=jSet(); R.bpm=Math.min(c.cap||150,R.bpm+(c.climb||2)); } else if(R.kind!=='pick') R.bpm=Math.min(R.kind==='world'?132:150,R.bpm+2);   // Pick your own keeps the speed you chose
   if(R.kind==='world'&&!boss){ R.recent.push(1); if(R.fresh&&R.fresh.includes(R.q.answer)&&R.q.lv.id===arcRungs(R.world)[R.rung].id) R.freshOk[R.q.answer]=(R.freshOk[R.q.answer]||0)+1; }
   arcPickStat(true);
   earRecord(R.q.item,true,null); if(R.q.keyPc!=null) keyRecord(R.q.keyPc,true,null);

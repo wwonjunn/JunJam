@@ -1138,3 +1138,6 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 #homePane .mode .ms{margin-top:6px;font-size:13px}
 @media (max-width:560px){ .jstep{grid-template-columns:36px 1fr auto} .jstep .jf{display:none} .jh-t{font-size:22px} }
 #jGoNext{margin:0 8px 10px 0}
+/* a Journey lick's clock on each new key */
+.lclock{height:4px;border-radius:2px;background:var(--line-strong);overflow:hidden;margin:8px 0 2px;max-width:420px}
+.lclock i{display:block;height:100%;width:100%;background:var(--brass);transition:width .1s linear}
