@@ -1149,4 +1149,35 @@ html:root .trtransport .ghost[aria-pressed="true"] .fine{color:inherit;opacity:.
 .jread{max-width:680px;max-height:88vh;overflow:auto;text-align:left;background:var(--panel);border:1px solid var(--line-strong);border-radius:var(--radius,10px);padding:22px 24px;box-shadow:0 18px 50px rgba(0,0,0,.25)}
 .jread p{color:var(--ink)}
 .jread p{line-height:1.6;margin:0 0 12px}
-.jrex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px}
+.jrex{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 16px}
+.jrexh{margin-top:6px}
+/* reading-page figures */
+.jfig{margin:6px 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;overflow-x:auto}
+.jfig figcaption,.jkbs figcaption{font-size:13px;color:var(--muted);line-height:1.35}
+.jfig.play{cursor:pointer;border:1px solid var(--line-strong);border-radius:8px;padding:10px 12px;background:color-mix(in srgb, var(--panel) 70%, var(--bg));transition:border-color .15s,transform .15s}
+.jfig.play:hover{border-color:var(--brass)}
+.jfig.play.hit{animation:jfighit .35s ease-out}
+@keyframes jfighit{0%{transform:scale(.985)}100%{transform:scale(1)}}
+.jplay{color:var(--brass);white-space:nowrap}
+.jex{margin:0}
+.jkbs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.jkbs figure{margin:0;display:flex;flex-direction:column;gap:4px}
+.jarw{color:var(--muted);font-size:16px}
+.jkb,.jcirc,.jvl{display:block;max-width:100%;height:auto}
+.jrhy{display:flex;flex-direction:column;gap:6px;width:100%;max-width:520px}
+.jrr{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center;font-size:13px;color:var(--ink)}
+.jrc{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px}
+.jrc i{height:18px;border-radius:2px;background:var(--line)}
+.jrc i.on{background:var(--line-strong)}
+.jrc i.bar{box-shadow:inset 2px 0 0 var(--muted)}
+.jrc i.h{background:color-mix(in srgb, var(--brass) 55%, transparent)}
+.jrc i.h.s{background:var(--brass)}
+.jrl b{font-size:11px;color:var(--muted);text-align:center;font-weight:500}
+.jgrid{display:flex;flex-direction:column;gap:4px;width:100%;max-width:560px}
+.jgr{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.jgb{border:1px solid var(--line-strong);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.jgb b{font-family:var(--cond, sans-serif);font-size:15px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jgb span{font-size:11px;color:var(--brass)}
+@media (prefers-reduced-motion: reduce){.jfig.play.hit{animation:none}}
+.jrr.play{cursor:pointer;border-radius:6px;padding:2px 4px}.jrr.play:hover{background:var(--line)}
+.jkbs .jfig.jone{margin:0;padding:8px 10px}

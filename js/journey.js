@@ -649,10 +649,11 @@ if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') ren
 function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; let ov=$('jReadOv');
   if(!ov){ document.body.insertAdjacentHTML('beforeend','<div class="overlay" id="jReadOv" hidden><div class="card jread"></div></div>'); ov=$('jReadOv'); }
   const card=ov.querySelector('.jread');
-  card.innerHTML=`<div class="fine">Journey ${st.num} · Read</div><h2>${gigAccHTML(R.t)}</h2>${R.p.map(x=>`<p>${gigAccHTML(x)}</p>`).join('')}
-    ${R.ex.length?`<div class="jrex"><span class="fine">Hear it:</span>${R.ex.map((e,i)=>`<button class="chip" data-jex="${i}">${gigAccHTML(e.l)}</button>`).join('')}</div>`:''}
+  JFIGPLAY={};   // the page's figures: text, diagrams (jFigHTML), then the examples as keyboards to tap
+  card.innerHTML=`<div class="fine">Journey ${st.num} · Read</div><h2>${gigAccHTML(R.t)}</h2>${R.p.map(x=>typeof x==='string'?`<p>${gigAccHTML(x)}</p>`:jFigHTML(x)).join('')}
+    ${R.ex.length?`<div class="fine jrexh">Hear it: tap a keyboard</div><div class="jrex">${R.ex.map(jExHTML).join('')}</div>`:''}
     <div class="erow"><button class="go" id="jReadOk">Got it: next step <kbd>Enter</kbd></button><button class="ghost" id="jReadBack">Back</button></div>`;
-  card.querySelectorAll('[data-jex]').forEach(b=>b.onclick=()=>jReadPlay(R.ex[+b.dataset.jex]));
+  card.querySelectorAll('[data-jfig]').forEach(b=>b.onclick=()=>{ const e=JFIGPLAY[b.dataset.jfig]; if(!e) return; jReadPlay(e); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
   const close=()=>{ ov.hidden=true; document.removeEventListener('keydown',key,true); };
   const ok=()=>{ const s=jS(id), t=Date.now(); jMarks(id); s.m=3; s.first=s.first||t; s.last=t; s.tierAt=t; s.read=1; JDATA.lastStep=id; saveJ(); close(); renderMenu(); const n=jNext(); if(n) jStart(n.id); };
   const key=e=>{ if(ov.hidden) return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); ok(); } else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
@@ -660,6 +661,9 @@ function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; 
   ov.hidden=false; $('jReadOk').focus({preventScroll:true}); card.scrollTop=0; }   // (open at the top, the button still takes Enter)
 // an example: a chord, chords one after another (seq), or notes one at a time (arp)
 function jReadPlay(e){ synth.init(); const bus=newBus(); if(!bus) return; const t=now()+0.05;
+  if(e.hits){ const spb=0.55, len=(e.bars||1)*4, reps=e.bars>1?1:2;   // a rhythm: a click on every beat, the chord on every hit, twice round
+    for(let r=0;r<reps;r++){ const t0=t+r*len*spb; for(let b=0;b<len;b++) tone(84,t0+b*spb,0.05,b%4?40:60,'epiano',bus);
+      e.hits.forEach(([s,d])=>playChord([48,52,55,59],t0+s*spb,Math.max(0.15,d*spb*0.9),'epiano',bus,76)); } return; }
   if(e.seq) e.seq.forEach((c,i)=>playChord(c,t+i*0.95,0.9,'epiano',bus,72));
   else if(e.arp) e.n.forEach((m,i)=>tone(m,t+i*0.32,0.3,84,'epiano',bus));
   else playChord(e.n,t,1.6,'epiano',bus,72); }
