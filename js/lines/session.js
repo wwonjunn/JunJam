@@ -330,8 +330,8 @@ function linesFinish(quit){
   const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id?jrEnd(quit&&!finished):'';
   $('lPlay').hidden=true; $('lResults').hidden=false;
   const rows=L.results.map((r,i)=>`<li><b>${keyName(r.ref,false).replace(' major','')}</b><em class="${i===0?'lrn':r.clean?'ok':r.timeout?'no':r.revealed?'meh':'no'}">${i===0?'learned':r.clean?'clean':r.timeout?'out of time':r.revealed?'notes showing':`${r.mistakes} restart${r.mistakes>1?'s':''}`}</em></li>`).join('');
-  $('lResults').innerHTML=`<h2>${quit&&!finished?'Session ended':stars===3?'Perfect transfer':'Lick done'}</h2>${learned?`<div class="stars">${starStr(Math.max(stars,prev))}</div>`:''}
-    <ul class="lkeys">${rows}</ul>${L.results.length>1+TRANSFER_KEYS?`<p>${L.results.length-1} keys, ${L.results.slice(1).filter(r=>r.clean).length} clean.</p>`:''}<p>+${L.xp} XP.${stars<3&&learned?` Next star: ${stars<2?'four of the five new keys clean.':'all five new keys clean.'}`:''}</p>
+  $('lResults').innerHTML=`<h2>${quit&&!finished?'Session ended':jline?'Step run done':stars===3?'Perfect transfer':'Lick done'}</h2>${learned&&!jline?`<div class="stars">${starStr(Math.max(stars,prev))}</div>`:''}
+    <ul class="lkeys">${rows}</ul>${L.results.length>1+TRANSFER_KEYS?`<p>${L.results.length-1} keys, ${L.results.slice(1).filter(r=>r.clean).length} clean.</p>`:''}<p>+${L.xp} XP.${stars<3&&learned&&!jline?` Next star: ${stars<2?'four of the five new keys clean.':'all five new keys clean.'}`:''}</p>
     ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}<p class="fine">${anyChord()} to go again.</p><button class="go" id="lAgain">Again</button><button class="ghost" id="lBack">${jline?'Back to the Journey':'Back to Lines'}</button>`;
   const rand=L.rand, next=()=>linesRandom(rand);   // a random lick: a chord brings another of the same difficulty
   if(jline) jNextAfter($('lAgain')); $('lAgain').onclick=jline?jAgain:()=>linesStart(L.lick.id,rand); $('lBack').onclick=jline?()=>{ JR=null; linesToMenu(); side='home'; renderMenu(); }:linesToMenu; ($('jGoNext')||$('lAgain')).focus();

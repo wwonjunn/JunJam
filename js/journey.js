@@ -560,17 +560,18 @@ function jGrooveSong(on,key){ const P=JON[on], minor=on==='bossa', nm=s=>rootNam
   if(on==='rhythmA') bars=[...Array(8)].map((_,i)=>i===4?`${nm(0)}7 ${nm(0)}7`:i===5?`${nm(5)}7 ${nm(6)}°7`:i%2?`${nm(2)}m7 ${nm(7)}7`:`${nm(0)}6 ${nm(9)}7`);   // I–vi–ii–V, then I7–IV7–♯IV°7
   const text=`title: ${({iiVI:'ii–V–I',jazz:'ii–V–I and a turnaround',bossa:'A minor bossa',pop:'The Royal Road and 1–5–6–4',blues:'A 12-bar blues',rhythmA:'Rhythm changes, A',bridge:'Rhythm changes, the bridge'})[on]} in ${keyName(key,minor)}\ntempo: ${P.tempo}\nkey: ${nm(0)}${minor?'m':''}\n[A]\n${bars.join(' | ')} |`;
   const s=gigParse(text,''); s.id='j:'+on; return s; }
+// a pop chart repeats its choruses: played in the Journey, each section once (no intro or outro), about 32 bars
+function jTrimPop(base){ if(!/Pop|J-pop|Funk/.test(base.genre||'')) return base; const bars=n=>(base.sections.find(x=>x.name===n)||{bars:[]}).bars.length, form=[]; let tot=0;
+  for(const x of base.form){ if(form.includes(x)||/intro|outro|interlude/i.test(x)) continue; form.push(x); tot+=bars(x); if(tot>=32) break; }
+  return form.length?{...base,form}:base; }
 // a comp step's settings → the song and the groove for this run
 function jCompResolve(c){
-  if(typeof c==='string') return {song:gigById(c)};
+  if(typeof c==='string'){ const b=gigById(c); return {song:b&&jTrimPop(b)}; }   // a named chart: a pop one plays each section once, like a boss
   const gname=c.groove==='pick'?pickOne(['charleston','antic','mix','two4']):c.groove;
   if(c.on){ const k=pickOne([0,2,3,5,7,8,10].filter(x=>x!==JDATA.lastGrooveKey)); JDATA.lastGrooveKey=k; return {song:jGrooveSong(c.on,k),rhythm:JGROOVE[gname],groove:gname}; }
   const n=c.boss||c.mini, base=jPoolPick(c.boss===4||c.mini===4?3.5:n); if(!base) return {song:null};
   let song=base;
-  // a pop chart repeats its choruses: a boss plays each section once (no intro or outro), about 32 bars
-  if(c.boss&&/Pop|J-pop|Funk/.test(base.genre||'')){ const bars=n=>(base.sections.find(x=>x.name===n)||{bars:[]}).bars.length, form=[]; let tot=0;
-    for(const x of base.form){ if(form.includes(x)||/intro|outro|interlude/i.test(x)) continue; form.push(x); tot+=bars(x); if(tot>=32) break; }
-    if(form.length) song={...base,form}; }
+  if(c.boss) song=jTrimPop(base);
   if(c.mini){ const sec=base.form.find(x=>!/intro|outro/i.test(x))||base.form[0]; song={...base,form:[sec],title:`${base.title} (${sec})`}; }
   const pop=/Pop|J-pop|Funk/.test(base.genre||''), g=c.groove==='pick'?(pop?pickOne(['ballad','push']):gname):gname;
   return {song,rhythm:g?JGROOVE[g]:null,groove:g}; }
