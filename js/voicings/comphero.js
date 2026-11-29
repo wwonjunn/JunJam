@@ -45,7 +45,10 @@ function chStart(id,o={}){   // o: a song to play instead of a chart by id, and 
   const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; const q=Q[ch.c.qid]; if(!q) return;
     cards.push({bi,beat,dur,c:ch.c,q,sym:rootName(ch.c.root)+ch.c.suf+(ch.c.bass?'/'+rootName(ch.c.bass):''),state:'up'}); };
   if(o.rhythm){ const at=b=>{ for(const bar of tl) for(const ch of bar.chords) if(b>=ch.at&&b<ch.at+ch.dur) return ch; return null; };   // a groove: the chord sounding at each hit of the pattern (or the next bar's, for an anticipation)
-    tl.forEach((bar,bi)=>o.rhythm[bi%o.rhythm.length].forEach(([b,d,nx])=>{ const ch=at(bar.beat+(nx?song.beats:b)); if(nx&&bi===tl.length-1) return; card(bi,ch,bar.beat+b,d); })); }
+    tl.forEach((bar,bi)=>o.rhythm[bi%o.rhythm.length].forEach(([b,d,nx])=>{ const ch=at(bar.beat+(nx?song.beats:b)); if(nx&&bi===tl.length-1) return; card(bi,ch,bar.beat+b,d); }));
+    // a chord change the pattern would skip (three chords in a bar, say) gets its own card where it starts
+    tl.forEach((bar,bi)=>bar.chords.forEach(ch=>{ if(!ch.c) return; const hit=cards.some(k=>k.c===ch.c&&k.beat>=ch.at-1&&k.beat<ch.at+ch.dur); if(!hit&&!cards.some(k=>Math.abs(k.beat-ch.at)<0.5)) card(bi,ch,ch.at,Math.min(ch.dur,1.5)); }));   // (an anticipation, up to a beat early, counts as the chord's card)
+    cards.sort((a,b)=>a.beat-b.beat); }
   else tl.forEach((bar,bi)=>bar.chords.forEach(ch=>card(bi,ch,ch.at,ch.dur)));
   const t0=now()+2*song.beats*spb+0.3;   // two bars of count-in
   cards.forEach((k,i)=>{ k.t=t0+k.beat*spb; k.end=k.t+k.dur*spb; k.tag=chPickTag(k,D,i);
@@ -95,7 +98,7 @@ function chPal(){
 }
 function chSize(){ const R=CH; if(!R.cv) return; R.pal=chPal(); const r=R.cv.getBoundingClientRect(), d=Math.min(2,devicePixelRatio||1); R.dpr=d; R.cw=r.width; R.W=Math.max(300,r.width); R.H=Math.max(140,r.height); R.cv.width=R.W*d; R.cv.height=R.H*d; }
 function chHead(){ const R=CH, h=$('chHead'); if(!h) return; const n=R.cards.length, done=R.cards.filter(c=>c.state!=='up'&&c.state!=='on').length;
-  h.innerHTML=`<div class="etop"><span class="etitle">${trEsc(R.song.title)}</span><span>${R.D.name}${R.groove&&typeof JGROOVE_NAME!=='undefined'?` · ${JGROOVE_NAME[R.groove]}`:''} · ♩ = ${R.bpm}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>${done} of ${n}</span></div>
+  h.innerHTML=`<div class="etop"><span class="etitle">${trEsc(R.song.title)}</span><span>${R.D.name}${R.groove&&typeof JGROOVE_NAME!=='undefined'?` · ${JGROOVE_NAME[R.groove]}`:''} · ♩ = ${R.bpm}</span><span>Score <b>${R.score.toLocaleString()}</b></span><span>Combo <b>${R.combo}</b></span><span>${done} of ${n}</span></div>${R.groove&&typeof JGROOVE_TIP!=='undefined'?`<p class="fine chtip">${JGROOVE_TIP[R.groove]}</p>`:''}
     ${R.D.devil?`<div class="chmeter"><span>Strikes</span><b class="chstrikes">${'✖'.repeat(R.strikes)}${'○'.repeat(3-R.strikes)}</b></div>`:`<div class="chmeter"><span>Band</span><i style="width:${Math.round(R.meter*100)}%" class="${R.meter<0.25?'low':R.meter>0.8?'high':''}"></i></div>`}`; }
 function chStrike(){ const R=CH; if(R.mode!=='run') return; R.strikes++; R.shake=10; chHead(); if(R.strikes>=3) chOver(false); }
 
@@ -114,8 +117,12 @@ function chValid(k,notes){
 function chGuide(k,s){ const root=k.c.root.pc, q=k.q;
   if(k.c.bass&&mod12(s[0]-k.c.bass.pc)!==0) return false;
   const has=iv=>s.some(m=>mod12(m-root)===iv), ct=q.ct, third=ct.find(x=>x===3||x===4)??ct.find(x=>x===5||x===2), sev=ct.find(x=>x===10||x===11)??(q.id==='dim7'?9:null);
-  if(third!=null&&!has(third)) return false;
-  return sev!=null?has(sev):has(0)||has(ct.find(x=>x>=6&&x<=8)??7); }
+  const guide=(third==null||has(third))&&(sev!=null?has(sev):has(0)||has(ct.find(x=>x>=6&&x<=8)??7));
+  if(guide) return true;
+  // modal chords: a voicing in 4ths (the So What chord, E A D G B over D) can leave out the 3rd and 7th. Four or more
+  // notes, every one a chord tone or tension of the chord, counts
+  if(['min7','min9','min11','sus7','sus4','sus2','six9'].includes(q.id)){ const ok=new Set([...ct,...q.req,...q.ext]); return new Set(s.map(m=>mod12(m))).size>=4&&s.every(m=>ok.has(mod12(m-root))); }
+  return false; }
 function chNamed(k,notes){ for(const v of VOICINGS){ const t=vcIn(v,k.c.root.pc); if(vcGrade(t,notes).ok) return v; } return null; }
 function chTagMet(tag,k,notes,named){
   const s=[...new Set(notes)].sort((a,b)=>a-b), ivs=s.map(m=>mod12(m-k.c.root.pc));

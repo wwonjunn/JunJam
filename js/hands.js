@@ -70,7 +70,7 @@ const NEXT_ORDER=['1','2','p:royal','p:axis','p:komuro','6','p:canon','p:marusa'
 const PATH_CHAPTERS=[['Foundations',2],['J-pop progressions',6],['Colour and motion',6],['Jazz',7],['Bosses',5]];
 function nextUp(){ for(let need=1;need<=STAR_MAX;need++){ const id=NEXT_ORDER.find(x=>starsOf(x)<need); if(id) return id; } return null; }
 function nextChords(){
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.cfg.progs){ const c=jDraw('pdeck',JR.cfg.progs.flatMap(p=>JR.cfg.keys.map(key=>({p,key}))),(a,b)=>a.key===b.key), P=PROG[c.p], label=`${P.short} in ${keyName(c.key,!!P.minor)}`; return progChords(P,c.key,jPlain).map(x=>({...x,prog:label})); }   // a Journey step on progressions: a whole one at a time, a new key each time
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.cfg.progs){ const c=jDraw('pdeck',JR.cfg.progs.flatMap(p=>JR.cfg.keys.map(key=>({p,key}))),(a,b)=>a.key===b.key), P=PROG[c.p], label=`${P.short} in ${keyName(c.key,!!P.minor)}`; return progChords(P,c.key,jPlain).map((x,i,a)=>({...x,prog:label,last:i===a.length-1})); }   // a Journey step on progressions: a whole one at a time, a new key each time
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const c=jDraw('deck',JR.cfg.qids.flatMap(qid=>JR.cfg.keys.map(pc=>({qid,pc}))),(a,b)=>a.pc===b.pc), q=Q[c.qid]; return [{root:defaultRoot(c.pc,q.minor),q}]; }   // a Journey step: its chords in its keys, dealt from a shuffled deck (never the same root twice in a row)
   const st=stageN;
   // Smart mix: weak chord-in-key pairs come up more, and so does every chord in a shaky key
@@ -114,7 +114,7 @@ function lifeChord(c){
   t.fire=fireFor(t,3); return t;
 }
 function withReq(c){
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:c.rn||null,prog:c.prog||null,req:null,review:false};   // a Journey step: one thing at a time, no requests or life chords
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:c.rn||null,prog:c.prog||null,last:!!c.last,req:null,review:false};   // a Journey step: one thing at a time, no requests or life chords
     if(JR.cfg.inv==='any') t.fire=fireFor(t,3); else if(JR.cfg.inv){ const iv=JR.cfg.inv===3?c.q.ct.find(x=>x===3||x===4):c.q.ct.find(x=>x>=6&&x<=8); if(iv!=null) t.fire={k:JR.cfg.inv,iv,name:spellNote(60+mod12(c.root.pc+iv),c.root,c.q).name}; }
     return t; }
   if(G&&!G.practice&&G.kills>=4&&Math.random()<1/LIFE_EVERY) return lifeChord(c);
@@ -269,7 +269,7 @@ function submit(notes){
   if(!G.practice) res.total=Math.round(res.total*G.tier.mult);
   recordStat(e.t,'clear',(performance.now()-e.born)/1000,e.misses===0);
   G.score+=res.total; addXP(res.total/25); G.combo++; G.maxCombo=Math.max(G.maxCombo,G.combo); G.kills++; if(e.misses===0) G.firstTry++; checkStars();
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&!JR.ended){ jrAttempt(e.misses===0&&!e.hinted,e.t.root.pc); if(G.kills>=(jSet().n||16)) setTimeout(()=>{ if(G.running) gameOver(); },500); }
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&!JR.ended){ jrAttempt(e.misses===0&&!e.hinted,e.t.root.pc); if(G.kills>=(jSet().n||16)&&(!JR.cfg.progs||e.t.last)) setTimeout(()=>{ if(G.running) gameOver(); },500); }   // (a progression step ends on a progression's last chord)
   const secs=(performance.now()-e.born)/1000;
   G.times.push(secs); G.slow.push({sym:symText(e.t),secs});
   if(G.srs){ const s2=(performance.now()-(e.targetAt||e.born))/1000, clean=e.misses===0&&!e.hinted;
@@ -361,7 +361,7 @@ function gameOver(){ clearDraft();
     const bests=store.get('best2',{}), k=bestKey(G.tier.id,stageN), prevBest=bests[k]||0;
     if(G.score>prevBest){bests[k]=G.score; store.set('best2',bests); newBest=G.score>0;}
   }
-  $('overTitle').textContent=G.practice?'Practice session':newBest?'New best':'Run over';
+  $('overTitle').textContent=G.practice?'Practice session':G.tier.id==='journey'?(G.kills>=(jSet().n||16)?'Step run done':G.lives<=0?'Out of lives':'Run ended'):newBest?'New best':'Run over';
   $('results').innerHTML=G.practice
     ? `<div><b>${G.kills}</b>chords played</div><div><b>${acc}%</b>of attempts correct</div><div><b>${avg}s</b>average per chord</div>`
     : `<div><b>${G.score.toLocaleString()}</b>score</div><div><b>${G.kills}</b>chords cleared</div><div><b>${acc}%</b>of attempts correct</div><div><b>${G.bpm}</b>tempo reached</div><div><b>${G.maxCombo}</b>best combo</div><div><b class="stars">${starStr(starsOf(stageN),STAR_MAX)}</b>stars here</div>`;

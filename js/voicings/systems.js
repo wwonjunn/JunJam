@@ -242,7 +242,12 @@ function sysWatchAgain(){ const R=VC, c=sysCur(); if(R.mode!=='sys'||!R.lv.prog|
 function sysAdvance(){ const R=VC; R.i++; if(R.i>=R.deck.length) return sysEnd(); const c=sysCur();
   if(c.phase==='band'&&!R.band){ sysBand(); sysRound(); sysMsg('The band comes in. Count-in: 4 clicks. Then each chord lasts one bar (4 clicks): play it on the 1, when the name changes, and hold it. The next chord is shown beside it and lights up on the 4th click: move then. A bar that goes by without it costs a life. Before each new key there\'s a free bar. Space pauses, − and = change the tempo.',''); } else sysRound(); }
 const sysCur=()=>VC.deck[VC.i];
-function sysRound(){ const R=VC; R.rt0=performance.now(); R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
+// A Journey tier's clock on a level with no band: a bar under the header that runs down for each chord
+function sysClockTick(){ const R=VC; if(R.mode!=='sys'||!R.clock||R.lv.bpm){ clearInterval(R.clockT); R.clockT=0; return; }
+  let bar=$('sysClock'); const top=$('vcBody')&&$('vcBody').querySelector('.etop'); if(!bar&&top){ top.insertAdjacentHTML('afterend','<div class="lclock" id="sysClock"><i></i></div>'); bar=$('sysClock'); } if(!bar) return;
+  const c=sysCur(); bar.hidden=!!(c&&(c.warm||c.catchup));   // the warm-up chords don't count: no clock on them
+  const left=R.solved?bar.dataset.left||1:Math.max(0,1-(performance.now()-R.rt0)/(R.clock*1000)); bar.dataset.left=left; bar.firstElementChild.style.width=(100*left)+'%'; bar.classList.toggle('out',left<=0); }
+function sysRound(){ const R=VC; R.rt0=performance.now(); if(R.clock&&!R.lv.bpm&&!R.clockT) R.clockT=setInterval(sysClockTick,100); R.tried=false; R.mistakes=0; R.solved=false; R.shown=false; R.pend=null; kbMarks={}; paintKeys(); $('staff').innerHTML=staffSVG([],[]); sysRender();
   const c=sysCur();
   if(c&&c.watch){ const pv=sysPrevSame(c), r=pv?sysBestMove(c,pv.notes):(()=>{ const x=sysRealize(c.forms[0],c.rpc); return {lh:x.lh,rh:x.rh,P:[...x.lh,...x.rh]}; })(), t=sysT(r.lh,r.rh,c.rpc,c.qid);
     vcHintKeys(t); vcStaff(t); setTimeout(()=>{ if(VC.mode==='sys'&&sysCur()===c&&!VC.solved) vcPlay(t); },250);
@@ -419,7 +424,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
     <div class="erow"><button class="go" id="sysAgain">${jline?'Again':stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
-  if(jline) jNextAfter($('sysAgain')); $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=()=>sysStart(lid,{tut:true}); $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
+  if(jline) jNextAfter($('sysAgain')); $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=jline?()=>jStart(JR.step,undefined,{tut:true}):()=>sysStart(lid,{tut:true}); if(jline){ $('sysRetry').hidden=true; $('sysMenu').textContent='Back to the Journey'; }   // a Journey run: one Again (the tier button), the demo run still counts $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
   $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
 
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */

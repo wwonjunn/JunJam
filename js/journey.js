@@ -72,7 +72,7 @@ const JUNITS=[
     J('4.2','R','Short on 2 and 4','Groove',{comp:{groove:'two4',on:'jazz'}}),
     J('4.3','R','The Charleston: 1 and the & of 2','Groove',{comp:{groove:'charleston',on:'jazz'}}),
     J('4.4','R','Anticipation: the next chord on the & of 4','Groove',{comp:{groove:'antic',on:'jazz'}}),
-    J('4.5','U','Mini-boss: one section, Charleston','Mini-boss',{comp:{mini:4,groove:'charleston'}}),
+    J('4.5','U','Mini-boss: one section, in rhythm','Mini-boss',{comp:{mini:4,groove:'pick'}}),
     J('4.6','R','Mix the three, bar by bar','Groove',{comp:{groove:'mix',on:'jazz'}}),
     J('4.7','R','Bossa: the two-bar pattern','Groove',{comp:{groove:'bossa',on:'bossa'}}),
     J('4.8','R','Pop ballad: chords on 1 and 3','Groove',{comp:{groove:'ballad',on:'pop'}}),
@@ -264,6 +264,9 @@ const JGROOVE={
   one:[[[0,4]]], two4:[[[1,1],[3,1]]], charleston:[[[0,1.5],[1.5,2.5]]], antic:[[[1,1],[3.5,1.5,1]],[[1.5,1],[3.5,1.5,1]]],
   bossa:[[[0,1.5],[1.5,1.5],[3,1]],[[1,1.5],[2.5,1.5]]], ballad:[[[0,2],[2,2]]], push:[[[1.5,1],[2.5,1],[3.5,1.5,1]],[[1,0.5],[1.5,1],[2.5,1],[3.5,1.5,1]]]};
 JGROOVE.mix=[JGROOVE.two4[0],JGROOVE.charleston[0],JGROOVE.antic[0],JGROOVE.charleston[0]];
+const JGROOVE_TIP={one:'Each chord once, on 1. Hold it.',two4:'Short, on 2 and 4. Nothing on 1 or 3.',charleston:'On 1, then the & of 2: long, short.',
+  antic:'Next chord early, on the & of 4; again on 2.',mix:'A new pattern each bar: read the cards.',bossa:'1, & of 2, 4 · then 2, & of 3.',
+  ballad:'On 1 and 3. Let them ring.',push:'On the &s; the next chord on the & of 4.'};
 const JGROOVE_NAME={one:'on 1',two4:'2 and 4',charleston:'Charleston',antic:'anticipations',mix:'mixed',bossa:'bossa',ballad:'1 and 3',push:'J-pop push'};
 // the progressions a groove step is played on: [semitones above the key, chord suffix] a bar, in a new key each run
 const JON={
@@ -284,17 +287,22 @@ function jCompResolve(c){
   const gname=c.groove==='pick'?pickOne(['charleston','antic','mix','two4']):c.groove;
   if(c.on){ const k=pickOne([0,2,3,5,7,8,10].filter(x=>x!==JDATA.lastGrooveKey)); JDATA.lastGrooveKey=k; return {song:jGrooveSong(c.on,k),rhythm:JGROOVE[gname],groove:gname}; }
   const n=c.boss||c.mini, base=jPoolPick(c.boss===4||c.mini===4?3.5:n); if(!base) return {song:null};
-  let song=base; if(c.mini){ const sec=base.form.find(x=>!/intro|outro/i.test(x))||base.form[0]; song={...base,form:[sec],title:`${base.title} (${sec})`}; }
+  let song=base;
+  // a pop chart repeats its choruses: a boss plays each section once (no intro or outro), about 32 bars
+  if(c.boss&&/Pop|J-pop|Funk/.test(base.genre||'')){ const bars=n=>(base.sections.find(x=>x.name===n)||{bars:[]}).bars.length, form=[]; let tot=0;
+    for(const x of base.form){ if(form.includes(x)||/intro|outro|interlude/i.test(x)) continue; form.push(x); tot+=bars(x); if(tot>=32) break; }
+    if(form.length) song={...base,form}; }
+  if(c.mini){ const sec=base.form.find(x=>!/intro|outro/i.test(x))||base.form[0]; song={...base,form:[sec],title:`${base.title} (${sec})`}; }
   const pop=/Pop|J-pop|Funk/.test(base.genre||''), g=c.groove==='pick'?(pop?pickOne(['ballad','push']):gname):gname;
   return {song,rhythm:g?JGROOVE[g]:null,groove:g}; }
 
 /* ---------------- launching a step ---------------- */
 // tier: by default the next mark to earn (Fluent again once it has all three)
-function jStart(id,tier){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go, fmt=Object.keys(g)[0];
+function jStart(id,tier,o={}){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go, fmt=Object.keys(g)[0];   // o.tut: Threads with its demo
   JR={step:id,fmt,cfg:g[fmt],tier:tier||Math.min(3,jMarks(id)+1),att:[],ended:false};
   if(g.ears){ JR.levels=g.ears.map(x=>typeof x==='string'?arcLv(x):jLv(...x)); arcStart('journey'); return; }
   if(g.drop){ mode='game'; hideOv(); start(); return; }
-  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
+  if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,o.tut?{tut:true}:JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
   if(g.lines){ linesStart(g.lines); $('modetag').textContent=jTag(); return; }
   if(g.comp){ const r=jCompResolve(g.comp); if(!r.song) return; JR.song=r.song.id; JR.groove=r.groove; chStart(r.song.id,{song:r.song,rhythm:r.rhythm,groove:r.groove}); return; }
 }

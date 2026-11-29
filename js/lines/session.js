@@ -346,7 +346,7 @@ function linesToMenu(){
 }
 function linesKey(e){
   if(!LINES.active) return false;
-  if(e.key==='Escape'){ LINES.results.length?linesFinish(true):linesToMenu(); return true; }
+  if(e.key==='Escape'){ if(LINES.results.length) linesFinish(true); else if(linesJ()){ linesToMenu(); JR=null; side='home'; renderMenu(); } else linesToMenu(); return true; }   // (a Journey lick left before its first key: back to the Journey)
   if(!$('lResults').hidden) return false;
   if(e.key==='r'||e.key==='R'){ linesPlay(); return true; }
   if(e.key==='n'||e.key==='N'){ LINES.revealed=true; linesRender(); return true; }

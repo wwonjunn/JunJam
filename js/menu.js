@@ -97,7 +97,7 @@ $('lFav').onclick=()=>{ if(LINES.lick){ toggleFav(LINES.lick.id); linesRender();
 $('lShow').onclick=()=>{ LINES.revealed=true; linesRender(); };
 $('lNext').onclick=()=>linesNext();
 $('lLoop').onclick=()=>linesLoopToggle();
-$('lQuit').onclick=()=>LINES.results.length?linesFinish(true):linesToMenu();
+$('lQuit').onclick=()=>linesKey({key:'Escape'});   // the same as Esc (a Journey lick goes back to the Journey)
 bindLinesPane(); bindReharmPane(); bindVoicingsPane();
 /* ---------- getting home: the logo, and the browser's Back button ----------
    Leaving the home screen adds one history step, so Back brings you home instead of off the page. */
