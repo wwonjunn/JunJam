@@ -393,7 +393,7 @@ function vcToMenu(){ clearDraft();
 function vcKey(e){
   const R=VC; if(!R.active) return false;
   if(/^sys/.test(R.mode||'')){   // Threads
-    if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):vcToMenu(); return true; }
+    if(e.key==='Escape'){ R.mode==='sys'?sysEnd(true):typeof JR!=='undefined'&&JR&&JR.fmt==='threads'?jHome(vcToMenu):vcToMenu(); return true; }
     if((e.key==='h'||e.key==='H')&&R.mode==='sys'&&!qKeys()){ sysShow(); return true; }   // in computer-keys mode H is a note: use the button
     if(e.key===' '&&R.mode==='sys'){ if(sysPause()){ e.preventDefault(); return true; } }
     if((e.key==='-'||e.key==='=')&&R.mode==='sys'&&!qKeys()){ if(sysTempo(e.key==='-'?-4:4)) return true; }

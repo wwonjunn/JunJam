@@ -231,7 +231,7 @@ function tick(now){
   G.raf=requestAnimationFrame(tick);
 }
 function submit(notes){
-  if(G&&!$('overOv').hidden&&new Set(notes.map(mod12)).size>=3&&performance.now()-(G.overAt||0)>1000){ start(); return; }   // any chord goes again (not one still held from the run)
+  if(G&&!$('overOv').hidden&&new Set(notes.map(mod12)).size>=3&&performance.now()-(G.overAt||0)>1000){ if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') jFollow(); else start(); return; }   // any chord goes again (not one still held from the run)
   if(!G||!G.running){ showAnalysis(null,null,null,notes); return; }
   if(!G.enemies.length) return;
   const e=G.enemies[0];
@@ -364,7 +364,7 @@ function gameOver(){ clearDraft();
   $('overTitle').textContent=G.practice?'Practice session':G.tier.id==='journey'?(G.kills>=(jSet().n||16)?'Step run done':G.lives<=0?'Out of lives':'Run ended'):newBest?'New best':'Run over';
   $('results').innerHTML=G.practice
     ? `<div><b>${G.kills}</b>chords played</div><div><b>${acc}%</b>of attempts correct</div><div><b>${avg}s</b>average per chord</div>`
-    : `<div><b>${G.score.toLocaleString()}</b>score</div><div><b>${G.kills}</b>chords cleared</div><div><b>${acc}%</b>of attempts correct</div><div><b>${G.bpm}</b>tempo reached</div><div><b>${G.maxCombo}</b>best combo</div><div><b class="stars">${starStr(starsOf(stageN),STAR_MAX)}</b>stars here</div>`;
+    : `<div><b>${G.score.toLocaleString()}</b>score</div><div><b>${G.kills}</b>chords cleared</div><div><b>${acc}%</b>of attempts correct</div><div><b>${G.bpm}</b>tempo reached</div><div><b>${G.maxCombo}</b>best combo</div>${G.tier.id==='journey'?'':`<div><b class="stars">${starStr(starsOf(stageN),STAR_MAX)}</b>stars here</div>`}`;
   $('bestV').innerHTML=G.best?`<div class="sym">${G.best.sym}</div><div>${G.best.notes.join(' ')}, worth ${G.best.total}${G.best.tags.length?`. ${G.best.tags.join(', ')}.`:''}</div>`:'<div>No chords cleared this time.</div>';
   let weak='';
   if(G.practice){
@@ -386,7 +386,7 @@ function gameOver(){ clearDraft();
   const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='drop';   // a Journey step: Back to the Journey instead of Change stage and Progress
   $('menuBtn').textContent=jr?'Back to the Journey':'Change stage'; $('progBtn2').hidden=jr;
   if(jr) jNextAfter($('againBtn')); else { if($('jGoNext')) $('jGoNext').remove(); if($('againBtn').dataset.txt) $('againBtn').textContent=$('againBtn').dataset.txt; }
-  $('overOv').hidden=false; $('againBtn').focus(); G.overAt=performance.now();
+  $('overOv').hidden=false; ($('jGoNext')||$('againBtn')).focus(); G.overAt=performance.now();   // (a Journey run: the path's next step has the focus)
   renderMenu();
 }
 

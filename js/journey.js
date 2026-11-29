@@ -2,7 +2,7 @@
    one new thing, played in one of the existing games with exact settings: Defend (the Ears game), Drop (the Chords
    game), Threads, Lines, Comp Hero (and Groove: Comp Hero with the chords on a comping rhythm). Each game reports every attempt (right first time or not, and in which key)
    while a Journey run is on (JR). A step has three marks, and each one is a finished run at a harder tier than the
-   last (see JTIER): Gentle, Steady, Fluent. The path moves on once a step has all three. Nothing is locked (the
+   last (see JTIER): Gentle, Steady, Fluent, spread out along the path rather than played back to back. Nothing is locked (the
    soft path, as everywhere in Jun Jam). All 13 units are playable. Grooves (Comp Hero with the chords on a rhythm), mini-bosses and bosses are below. */
 
 let JDATA=store.get('journey',{steps:{},v:1});
@@ -189,7 +189,8 @@ const JSTEP=Object.fromEntries(JSTEPS.map(s=>[s.id,s]));
      ●●  Steady : the normal tempo, three lives. 85% clean.
      ●●● Fluent : fast, two lives, less help (no lit keys, a tight clock, longer runs). 90% clean.
    Every run already crosses keys (a new key each call, a deck of all the step's keys, five keys for a lick), so a
-   mark can't come from one comfortable key. With ●●● the step is done and the path moves on; it then comes back for
+   mark can't come from one comfortable key. The tiers are spread out along the path (see jNext): Gentle when a step
+   is new, Steady a couple of steps later, Fluent a few after that. With ●●● the step is done; it then comes back for
    review at Fluent a day later, then 3, 7, 21 and 60 days on, and a run that slips brings it back the next day. */
 const JTIER=[null,{name:'Gentle',need:0.75},{name:'Steady',need:0.85},{name:'Fluent',need:0.9}];
 // what each tier means in each game
@@ -217,20 +218,29 @@ const jIsDue=id=>{ const s=JDATA.steps[id]; return !!s&&jMarks(id)===3&&!!s.due&
 function jrEnd(failed){ const R=JR; if(!R||R.ended) return ''; R.ended=true; const s=jS(R.step), att=R.att, now=Date.now(), t=R.tier, T=JTIER[t];
   const ok=att.filter(a=>a.ok).length, rate=att.length?ok/att.length:0, was=jMarks(R.step), review=jIsDue(R.step);
   const pass=!failed&&att.length>=4&&rate>=T.need-1e-9, need=Math.round(T.need*100);
-  s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40); s.last=now;
+  s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40); s.last=now; JDATA.lastStep=R.step; R.passed=pass;
   if(pass&&t>was){ s.m=t; if(t===3){ s.gap=1; s.due=now+JDAY; } }
   else if(review&&t===3){ const G=[1,3,7,21,60]; s.gap=pass?G[Math.min(G.length-1,G.indexOf(s.gap||1)+1)]:1; s.due=now+s.gap*JDAY; }
   saveJ();
   let line=`Journey ${R.step}, ${T.name}: ${ok} of ${att.length} clean (${Math.round(rate*100)}%; ${T.name} needs ${need}% and a finished run).`;
-  if(pass&&t>was) line+=` ${jDots(t)} ${T.name}!`+(t<3?` Next: ${JTIER[t+1].name}, ${jTierWhat(R.fmt,t+1)}.`:` The step is done. It comes back for review tomorrow. Next: ${(jNext()||{}).id||'the next unit'}.`);
+  if(pass&&t>was) line+=` ${jDots(t)} ${T.name}!`+(t<3?` ${JTIER[t+1].name} (${jTierWhat(R.fmt,t+1)}) comes back after ${JLAG[t]} newer steps.`:' The step is done; it comes back for review tomorrow.');
   else if(review) line+=pass?` Review passed: back in ${s.gap} days.`:' Review slipped: back tomorrow.';
   else if(!pass) line+=failed?' The run didn\'t finish, so no mark this time.':` Not this time: ${need}% to earn it.`;
   return line; }
 function jrAttempt(ok,key){ if(JR&&!JR.ended) JR.att.push({ok:!!ok,key:key==null?null:mod12(key)}); }
 const jMarkHTML=id=>{ const m=jMarks(id); return `<span class="jmk m${m}" title="${m?['','Gentle','Steady','Fluent'][m]+' done':'Not started'}${m<3?`; next: ${JTIER[m+1].name}`:''}">${jDots(m)}</span>`; };
 
-// the next step: the first playable step without all three marks
-const jNext=()=>JSTEPS.find(s=>s.go&&jMarks(s.id)<3)||null;
+/* The next step, staggered: a step's three tiers are spread out, not played back to back. New steps come in at
+   Gentle; a step comes back for Steady once two newer steps have been started since, and for Fluent once four have.
+   What's due back comes first (the oldest first), then the next new step. A tier that slipped isn't offered again
+   straight away: something else comes between, then it's back. */
+const JLAG={1:2,2:4};   // marks the step has → how many newer steps started before its next tier is due
+function jNext(){ const P=JSTEPS.filter(s=>s.go), m=P.map(s=>jMarks(s.id)), last=JDATA.lastStep;
+  const newer=i=>m.slice(i+1).filter(x=>x>=1).length, notJust=i=>P[i].id!==last;
+  for(const want of [2,1]){ const i=P.findIndex((s,k)=>m[k]===want&&newer(k)>=JLAG[want]&&notJust(k)); if(i>=0) return P[i]; }   // due back: Fluent first, then Steady
+  let i=m.findIndex(x=>x===0); if(i>=0) return P[i];   // the next new step
+  i=m.findIndex((x,k)=>x<3&&notJust(k)); if(i<0) i=m.findIndex(x=>x<3);   // the end of the path: whatever's left
+  return i<0?null:P[i]; }
 // review: finished steps that have come due
 const jDue=()=>JSTEPS.filter(s=>jIsDue(s.id));
 
@@ -320,12 +330,20 @@ function jDraw(name,items,same){ const R=JR; let d=R[name]; if(!d||!d.length) d=
   return R[name+'Last']=d.pop(); }
 
 // on a results screen: the Again button says which tier it plays; with all three marks, a button to the next step
+// leaving a Journey run's results (Back, or Esc): the home screen and the Journey
+function jHome(toMenu){ JR=null; toMenu(); side='home'; renderMenu(); }
+// After a passed run, Enter or a chord follows the path to what it recommends next; after one that slipped, it's Again
+function jFollow(){ const n=JR&&JR.passed?jNext():null; if(n&&n.id!==JR.step){ goHome(); jStart(n.id); } else jAgain(); }
+// on a results screen: the path's next step first (after a pass), then Again, which says which tier it plays
 function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!JR||!anchor) return; const m=jMarks(JR.step), nt=Math.min(3,m+1);
   if(anchor.dataset.txt==null) anchor.dataset.txt=anchor.textContent;
-  anchor.textContent=nt>JR.tier?`Next: ${JTIER[nt].name} ${jDots(m)}`:`Again${m<3?`: ${JTIER[nt].name}`:''}`;
-  const n=m>=3?jNext():null; if(!n||n.id===JR.step) return;
-  anchor.insertAdjacentHTML('beforebegin',`<button class="go" id="jGoNext">Next step: ${n.id} ${gigAccHTML(n.name)}</button>`);
-  $('jGoNext').onclick=()=>{ goHome(); jStart(n.id); }; }
+  anchor.textContent=nt>JR.tier?`Straight on to ${JTIER[nt].name}`:`Again${m<3||JR.tier===3?`: ${JTIER[JR.tier].name}`:''}`;
+  const n=JR.passed?jNext():null, box=anchor.closest('.card,#arcBody,#vcBody,#lResults')||document;
+  box.querySelectorAll('p').forEach(p=>{ if(/to go again/.test(p.textContent)&&!p.querySelector('button')) p.innerHTML=p.innerHTML.replace(/to go again[^<.]*/,n&&n.id!==JR.step?`for the next step`:'to go again'); });
+  if(!n||n.id===JR.step) return;
+  anchor.insertAdjacentHTML('beforebegin',`<button class="go" id="jGoNext">Next: ${n.id} ${gigAccHTML(n.name)} · ${JTIER[Math.min(3,jMarks(n.id)+1)].name}</button>`);
+  anchor.classList.replace('go','ghost');
+  $('jGoNext').onclick=()=>{ goHome(); jStart(n.id); }; $('jGoNext').focus(); }
 
 /* ---------------- carrying today's progress over (once) ---------------- */
 function jCarry(){ if(JDATA.carried) return; JDATA.carried=Date.now(); const c=id=>{ const x=jS(id); jMarks(id); x.m=Math.max(x.m,1); };
@@ -348,7 +366,7 @@ function journeyHTML(){ jCarry(); const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit
   const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel'};
   return `<div class="journey">
     ${nx?`<button class="jhero" id="jNext" title="Three marks a step, each a run at a harder tier: Gentle (75% clean), Steady (85%), Fluent (90%, faster, two lives)">
-      <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}</span>
+      <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}${nm?` · back for ${JTIER[nm+1].name}`:''}</span>
       <span class="jh-t"><b>${nx.id}</b> ${gigAccHTML(nx.name)}</span>
       <span class="jh-m">${ang[nx.a]||''} · ${nx.fmt} · <span class="jmk m${nm}">${jDots(nm)}</span> ${JTIER[nm+1].name} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
       <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps done</span></button>`:''}

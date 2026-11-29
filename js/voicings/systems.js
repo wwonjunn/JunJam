@@ -415,7 +415,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
   const lid=R.lv.id; if(stars>sysStars(lid)) VCDATA.sys.stars[lid]=stars; if(R.score>(VCDATA.sys.best[lid]||0)) VCDATA.sys.best[lid]=R.score; saveVc();
   R.mode='sysdone'; const nxt=SYS_LEVELS[R.w.id][SYS_LEVELS[R.w.id].findIndex(l=>l.id===lid)+1];
   const jline=typeof JR!=='undefined'&&JR&&JR.fmt==='threads'&&JR.cfg===lid?jrEnd(!done||R.lives<=0):'';   // a Journey step: its marks (none from a run that stopped or ran out of lives)
-  R.after=jline?jAgain:()=>sysStart(stars>=2&&nxt?nxt.id:lid);
+  R.after=jline?jFollow:()=>sysStart(stars>=2&&nxt?nxt.id:lid);
   $('vcBody').innerHTML=`<div class="card sysres"><div class="etop"><span class="etitle">${R.w.name} · ${gigAccHTML(R.lv.name)}</span><span>${starStr(stars)}</span></div>
     <p>${R.lives<=0?'Out of lives.':quit&&!done?'Ended early.':'Done.'} <b>Clean: ${R.clean} of ${R.counted}</b> (${R.counted?Math.round(100*R.clean/R.counted):0}%, right first try with no hint; this sets the stars). Longest streak ${R.best}.${R.backs?` ${R.backs} chord${R.backs>1?'s':''} came back for another go.`:''}${g!=null?` <b>Glide ${g.toFixed(1)}</b>: each note moved ${g.toFixed(1)} semitones on average from the chord before (${g<=1.5?'very smooth':g<=2?'smooth':'some leaps: aim for 2 or less'}).`:''} <span class="fine">Score ${R.score.toLocaleString()} (clean chords, smooth moves and streaks together; your best is kept).</span></p>
     ${jline?`<p><b>${gigAccHTML(jline)}</b></p>`:''}
@@ -424,7 +424,7 @@ function sysEnd(quit){ const R=VC; if(R.mode!=='sys') return; clearInterval(R.ba
     <div class="weavefull">${sysWeave(true)}</div>${prog?'<p class="fine">Your voice leading: each line is one note moving to the next chord. Gold is held or a step, faint is a 3rd, dashed is a leap.</p>':''}
     <p class="fine">★ finish. ★★ 80% clean (right first try, no hint). ★★★ 95% clean${prog?', with an average glide of 2 or less':''}.</p>
     <div class="erow"><button class="go" id="sysAgain">${jline?'Again':stars>=2&&nxt?`Next: ${gigAccHTML(nxt.name)}`:'Again'} (${anyChord()})</button><button class="ghost" id="sysRetry">Again</button><button class="ghost" id="sysRetryTut">Again with the demo</button><button class="ghost" id="sysMenu">Back</button></div></div>`;
-  if(jline) jNextAfter($('sysAgain')); $('sysAgain').onclick=R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=jline?()=>jStart(JR.step,undefined,{tut:true}):()=>sysStart(lid,{tut:true}); if(jline){ $('sysRetry').hidden=true; $('sysMenu').textContent='Back to the Journey'; }   // a Journey run: one Again (the tier button), the demo run still counts $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
+  if(jline) jNextAfter($('sysAgain')); $('sysAgain').onclick=jline?jAgain:R.after; $('sysRetry').onclick=()=>sysStart(lid,{tut:false}); $('sysRetryTut').onclick=jline?()=>jStart(JR.step,undefined,{tut:true}):()=>sysStart(lid,{tut:true}); if(jline){ $('sysRetry').hidden=true; $('sysMenu').textContent='Back to the Journey'; }   // a Journey run: one Again (the tier button), the demo run still counts $('sysMenu').onclick=jline?()=>{ JR=null; vcToMenu(); side='home'; renderMenu(); }:vcToMenu;
   $('verdict').className='verdict'; $('verdict').textContent=starStr(stars); }
 
 /* ---------------- the pane: worlds, and the Vocabulary book ---------------- */

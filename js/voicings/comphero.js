@@ -139,7 +139,7 @@ function chTagMet(tag,k,notes,named){
 function chMove(prev,notes){ if(!prev) return null; return notes.reduce((a,m)=>a+Math.min(...prev.map(p=>Math.abs(p-m))),0)/notes.length; }
 function chNotes(notes){
   const R=CH; if(!R.active) return;
-  if(R.mode==='over'){ if(notes.length>=3){ if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp') jAgain(); else chStart(R.random?'random':R.song.id); } return; }   // any chord: play it again (a new random chart, if it was random)
+  if(R.mode==='over'){ if(notes.length>=3){ if(typeof JR!=='undefined'&&JR&&JR.fmt==='comp') jFollow(); else chStart(R.random?'random':R.song.id); } return; }   // any chord: play it again (a new random chart, if it was random)
   if(R.mode!=='run') return;
   const at=now()-CH_SETTLE, beat=R.spb;
   // the card you're aiming at: the first one not yet played whose window (half a beat early to its end) holds this moment
@@ -237,4 +237,4 @@ function chOver(finished,quit){
 }
 function chToMenu(){ chStop(); CH.active=false; clearDraft(); $('voiceStage').hidden=true; document.body.classList.remove('vcmode');
   side='voicings'; $('startOv').hidden=false; document.body.classList.add('menu'); kbMarks={}; paintKeys(); renderMenu(); }
-function chKey(e){ if(!CH.active) return false; if(e.key==='Escape'){ CH.mode==='run'?chOver(false,true):chToMenu(); return true; } return false; }
+function chKey(e){ if(!CH.active) return false; if(e.key==='Escape'){ CH.mode==='run'?chOver(false,true):typeof JR!=='undefined'&&JR&&JR.fmt==='comp'?jHome(chToMenu):chToMenu(); return true; } return false; }

@@ -341,7 +341,7 @@ function arcSeqNote(m){
 }
 function arcNotes(notes){
   const R=ARC; if(!R.active) return;
-  if(R.mode==='over'){ if(notes.length>=3){ if(R.kind==='journey') jAgain(); else arcStart(arcAgainId()); } return; }   // any chord: go again
+  if(R.mode==='over'){ if(notes.length>=3){ if(R.kind==='journey') jFollow(); else arcStart(arcAgainId()); } return; }   // any chord: go again
   if(R.mode!=='run'||R.done||!R.q||!R.mon||now()<R.open) return;
   const q=R.q;
   if(arcSeq()){ notes.forEach(arcSeqNote); return; }   // (from Enter after clicking; MIDI notes come in one by one)
@@ -492,7 +492,7 @@ function arcToMenu(){ arcStop(); arcFxStop(); ARC.active=false; clearDraft(); $(
   side='ears'; $('startOv').hidden=false; document.body.classList.add('menu'); kbMarks={}; paintKeys(); renderMenu(); }
 function arcKey(e){
   if(!ARC.active) return false;
-  if(e.key==='Escape'){ ARC.mode==='run'?arcOver(true):arcToMenu(); return true; }
+  if(e.key==='Escape'){ ARC.mode==='run'?arcOver(true):ARC.kind==='journey'?jHome(arcToMenu):arcToMenu(); return true; }
   return false;
 }
 earsMigrate();   // after everything it reads is defined
