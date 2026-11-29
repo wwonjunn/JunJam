@@ -1,0 +1,171 @@
+# The Journey: the step-by-step audit
+
+Every stage of the first build was checked against one question: *has the player already done something that makes
+this jump easy?* A stage asks for a mix of things: a sound to recognise, a hand shape, a number of keys, how many
+chords move, and whether a band keeps time. A stage is fair only if all but one of those were met before. Where more
+than one was new, stages were added in between.
+
+The ladder every skill climbs, one rung at a time:
+
+1. **Hear it** on its own (one new sound).
+2. **Shape it** on one chord type, in three friendly keys (C, F, G, or the chords of C major), with a demo the first time.
+3. **More keys**: a black-key group first where the shapes change (D, E, A), then all 12.
+4. **More chords**: two chords moving, then the whole progression, in your own time.
+5. **Time**: the band slow, then at tempo.
+6. **Use it**: one section of a tune (mini-boss), then the whole tune (boss).
+
+Each stage still has three tiers (Gentle, Steady, Fluent), spread out along the path rather than played back to back.
+
+Notation below: **old** = the first build's stage, **needs** = what it asks for, **had** = what came before it,
+**added** = the new stages that close the gap. Stage numbers are the new ones.
+
+---
+
+## Unit 1: Home key (14 stages → 38)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 1.1 Hear 1, 3 and 5 | three degrees at once | nothing | Too many at once for a first stage. **Added 1.1 Hear 1 and 5**; 1, 3 and 5 becomes 1.3. |
+| 1.2 Add the 6 | one new degree | 1, 3, 5 | Fair (now 1.6). |
+| 1.3 Add the 2 | one new degree | 1, 3, 5, 6 | Fair (now 1.13). |
+| 1.4 Major and minor triads, 3 keys | two shapes, the Drop game | nothing | Two shapes and a new game at once. **Added 1.2 major: C, F, G; 1.4 minor: Am, Dm, Em; 1.5 the six chords of C, mixed.** |
+| 1.5 Triads in all 12 keys | black-key shapes, both qualities | white keys only | Black keys change the hand shape. **Added 1.7 major with a black key (D, E, A), 1.9 major all 12, 1.10 minor with a black key (Cm, Fm, Gm), 1.12 minor all 12**; both mixed is 1.14. |
+| 1.6 First inversion, all keys | a new bass note, 12 keys, both qualities | root position | **Added 1.16 first inversion in C, F, G; 1.18 the six chords of C**; all 12 is 1.20. |
+| 1.7 Second inversion, all keys | the same jump again | first inversion | **Added 1.22 in C, F, G; 1.25 the six chords of C**; all 12 is 1.27. **Added 1.30 root, 3rd or 5th mixed.** |
+| 1.8 Bass: I to V, I to IV | listening to the bass under chords, the 4 | degrees in a melody only | The bass is a new place to listen. **Added 1.8 bass: 1 and 5 only** (I–V, V–I: only degrees already known). |
+| 1.9 Bass of I–IV–V | three chords | two chords | Fair (now 1.17). |
+| 1.10 Bass of I–V–vi–IV | the 6 chord (new), four chords, chords coloured (maj7, add9, 7sus) and labelled VIm unexplained | I, IV, V in three chords | Three new things. **Added 1.24 the 6 chord in two-chord lines; 1.28 three chords with the 6.** Unit 1 bass lines now use plain triads; the tips say what VIm is. |
+| 1.11 Spread voicing on I–V–vi–IV with the band | a new hand shape, four chords moving, the band | no spread at all | The worst cliff. **Added 1.21 spread on C, F, G; 1.23 Am, Dm, Em; 1.26 the six chords of C; 1.29 any key; 1.33 I to V, two chords, no band; 1.34 I–V–vi–IV, no band; 1.35 with the band slow (♩64)**; at tempo is 1.37. |
+| 1.12 Three-note phrases | melody dictation | pentatonic degrees | **Added 1.15 two-note phrases**; three notes is 1.19. |
+| 1.13 3-5-6-1 lick | the Lines game, four notes | three-note phrases | Fair (now 1.31). |
+| 1.14 Let It Be | comping a whole tune with the band | the band only at the very end | **Added 1.36 mini-boss: one section**, after the band at a slow tempo. |
+
+## Unit 2: Seventh chords and the major ii–V–I (15 → 36)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 2.1 maj7 or 7? | the 7th as a sound | triads only | **Added 2.1 major or maj7?** (the 7th added to a chord you know); maj7 or 7 is 2.3. |
+| 2.2 Three sevenths | m7 | maj7, 7 | Fair (now 2.7). |
+| 2.3, 2.4 The 7 and the 4 | one degree each | the pentatonic | Fair (2.5, 2.9). |
+| 2.5 maj7, m7, 7 in 3 keys | three new shapes at once | triads | **Added 2.2 maj7 in C, F, G; 2.4 7: G7, C7, F7; 2.6 m7: Dm7, Em7, Am7; 2.8 the sevenths of C major, mixed.** |
+| 2.6 All 12 keys | three shapes in 12 keys | 3 keys | **Added 2.10 maj7, 2.12 7, 2.13 m7, each in all 12**; mixed is 2.15. |
+| 2.7 Bass ii to V, V to I | the 2 in the bass | I, IV, V, vi | **Added 2.11 the 2 joins (I to ii, IV or V).** Unit 2 bass lines use plain sevenths. |
+| 2.8 Bass of ii–V–I | three chords | two | Fair (2.18). |
+| 2.9 Guide tones, any chord, any key | a new system, three types, 12 keys | full chords | **Added 2.17 guide tones on maj7 in C, F, G; 2.19 Cmaj7, Dm7, G7**; any key is 2.21. |
+| 2.10 Guide tones through ii–V–I with the band | a progression and the band | single chords | **Added 2.23 V to I, no band; 2.25 ii–V–I, no band; 2.28 with the band slow (♩60)**; at tempo is 2.29. |
+| 2.11 3rd or 7th over the chord | hearing a note's job over a chord | degrees in a key | **Added 2.16 root or 3rd over the chord**; 3rd or 7th is 2.20. |
+| 2.12 ii–V–I lick (9 notes) | a long swung line | one 4-note lick | **Added 2.22 a one-chord lick (3 up to 9 and back); 2.26 the guide-tone line through ii–V–I** (moved from Unit 8); the arpeggio lick is 2.31. |
+| 2.13 Lick fragments by ear | 4–5 notes, chromatic | 3-note pentatonic phrases | **Added 2.24 four notes with leaps; 2.27 7 and 4 pulling home; 2.30 real licks, three notes**; four and five notes is 2.33. |
+| 2.14 Satin Doll | ii–Vs two to a bar with the band | Drop and Threads only | **Added 2.32 comp a ii–V–I with the band (one chord a bar); 2.34 mini-boss.** |
+
+## Unit 3: The minor ii–V–i (13 → 21)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 3.1, 3.2 m7♭5 and 7♭9 by ear | one new colour each | m7, 7 | Fair (3.1, 3.5). |
+| 3.3 Minor key: ♭3, ♭6, ♭7 | a minor tonic and three new degrees | major keys only | **Added 3.3 minor key: 1, ♭3, 5; 3.7 add ♭7**; add ♭6 is 3.9. |
+| 3.4, 3.5 m7♭5 in 3 keys, then 12 | fair | m7 everywhere | Kept (3.2, 3.4). |
+| 3.6 7♭9 in all 12 | a new shape in 12 keys at once | 7 | **Added 3.6 7♭9 in G, D, A**; all 12 is 3.8. |
+| 3.7 Minor ii–V–i in all 12 | a progression in Drop | the chords alone | **Added 3.10 in Cm, Gm, Dm**; all 12 is 3.12. |
+| 3.10 Guide tones, minor ii–V–i and Royal Road, band | m7♭5 guide tones (three notes), two progressions, band | major ii–V–I guide tones | **Added 3.11 guide tones on m7♭5; 3.14 minor ii–V–i, no band; 3.17 with the band; 3.18 the Royal Road, no band**; both with the band is 3.20. |
+| 3.9, 3.11, 3.12 | fair | | Kept. |
+
+## Unit 4: Rhythm and feel (10 → 14)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 4.2 Short on 2 and 4 | hitting off the main beats | only beat 1 | **Added 4.2 on 1 and 3** first. |
+| 4.4 Anticipation (& of 4, then 2) | a syncopation that crosses the bar line, plus a second hit | the Charleston | **Added 4.5 the & of 4 only.** |
+| 4.9 J-pop push | three syncopations a bar | ballad on 1 and 3 | **Added 4.10 pop: the & of 4 into the next bar.** |
+| 4.7 Bossa (two bars) | a two-bar pattern | one-bar patterns | **Added 4.12 the first bar alone.** |
+
+## Unit 5: J-pop and borrowed chords (12 → 24)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 5.1 Bass with ♭VI and ♭VII | two borrowed degrees, long lines | diatonic bass only | **Added 5.1 ♭3 and ♭7 by ear; 5.2 the ♭6; 5.3 I to ♭VII or V; 5.5 I to ♭VI or vi**; long lines are 5.9. |
+| 5.4 Slash chords | IV/V is a new shape | I/3 and I/5 are inversions | **Added 5.4 IV/V in three keys.** |
+| 5.5 Slash chords by ear | hearing the bass under a triad | bass lines | **Added 5.7 which note is in the bass.** |
+| 5.6 add9, sus2, sus4 in all 12 | three shapes in 12 keys | none | **Added 5.10 sus4 and sus2 in C, F, G; 5.11 add9 in C, F, G.** |
+| 5.8 Spread on the Royal Road, band | spread with colours, a progression, band | spread on triads | **Added 5.15 spread with sus4 and add9 in C, F, G; 5.16 colours any key; 5.19 the Royal Road, no band.** |
+| 5.11 Name the progression (six) | the 3 in the bass, six choices | bass with 1, 2, 4, 5, 6 | **Added 5.17 bass with the 3; 5.20 three choices first.** |
+
+## Unit 6: Turnarounds and secondary dominants (10 → 16)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 6.3 7, 9, 7sus in all 12 | two new shapes in 12 keys | 7 | **Added 6.2 9 and 7sus in G, C, F.** |
+| 6.4 Turnarounds in all 12 | progressions | the chords | **Added 6.5 in C, F, G.** |
+| 6.6 The passing °7 | a °7 shape, never played | none | **Added 6.9 the three °7 chords.** |
+| 6.7 Chromatic bass by ear | half-step bass motion | diatonic bass | **Added 6.10 the ♯I° between I and ii.** |
+| 6.8 Guide tones with a top line | I–vi–ii–V guide tones, the top note given | ii–V–I guide tones | **Added 6.6 I–vi–ii–V, no band; 6.13 with the band.** |
+
+## Unit 7: Colour (12 → 15)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 7.4 Shell plus 9, any key | a new system, three types, 12 keys | guide tones | **Added 7.2 maj9 in C, F, G; 7.4 m9 and 9 in C, F, G.** |
+| 7.9 ii–V–I with colours, band | colour shells moving, band | single chords | **Added 7.10 the same, no band.** |
+
+## Unit 8: Melodies from the changes (11 → 13)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 8.1 Guide-tone line | | | Moved to Unit 2, where guide tones are learnt. |
+| Chromatic licks | notes between the scale notes | the major scale | **Added 8.2 every note by ear.** |
+| 8.10 Coltrane 1-2-3-5 through ii–V–I (12 notes) | the cell, three chords | one-chord licks | **Added 8.11 the cell on one chord.** Also 8.7 enclosure onto the 5th. |
+
+## Unit 9: Rootless (8 → 13)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 9.1 Forms A and B, three types, any key | two new forms, three types, 12 keys | shells | **Added 9.1 form A on maj9 in C, F, G; 9.2 form A on m9 and 13; 9.4 form A any key; 9.5 form B in C, F, G**; A or B anywhere is 9.6. |
+| 9.2 ii–V–I rootless, band | a progression and the band | single chords | **Added 9.8 no band; 9.9 slow band.** |
+| 9.5 m7♭5, alt and 6/9 rootless | alt, not taught until Unit 10 | | Replaced by **9.11 m7♭5, 6/9 and m6**; the alt level moves to Unit 10. |
+| 9.6 Minor ii–V–i rootless | an altered V | | Moved to Unit 10, after altered chords. |
+
+## Unit 10: Tension and substitutions (10 → 17)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 10.2 Altered shapes | ♭9, ♯9, ♭13 in shells, any key | the ♭9 as a chord | **Added 10.2 shell plus ♭9 in G, C, D; 10.4 ♯9 and ♭13 in G, C, D.** |
+| 10.4 Altered chords in all 12 | new shapes | | **Added 10.6 in G, C, D.** |
+| 10.6 Upper structures | the triad-over-bass system, never introduced (its first level sat in Unit 11) | | **10.9 triads over the bass: major and minor colours** comes first. |
+| From Unit 9 | | | **10.11 rootless m7♭5, alt, 6/9; 10.12 minor ii–V–i rootless, no band; 10.13 with the band.** |
+
+## Unit 11: Playing a tune on your own (8 → 12)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 11.5 Sevenths, any chord tone in the bass | three bass notes at once | triad inversions | **Added 11.2 the 3rd, 11.4 the 5th, 11.6 the 7th in the bass**; any is 11.8. |
+| 11.6 The line cliché | m(maj7) and m6, never played | | **Added 11.9 m(maj7) and m6 in C, G, D.** |
+| 11.3 ii–V–I in triads, band | a progression and the band | single chords | **Added 11.3 no band.** |
+
+## Unit 12: Modal and modern (10 → 12)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 12.3 So What, any key | a new system in 12 keys | | **Added 12.2 So What in D, E, A.** |
+| 12.7 Modal vamp, band | a progression in 4ths and the band | | **Added 12.8 no band.** |
+| 12.9 McCoy cells (harder) before the Dorian 6 (easier) | | | Order swapped: the Dorian 6 first. |
+
+## Unit 13: Blues and rhythm changes (9 → 11)
+
+| Old stage | Needs | Had before | Verdict and stages added |
+|---|---|---|---|
+| 13.1 Blue notes by ear | | | Moved to Unit 5, where ♭3 and ♭7 are first needed. |
+| 13.2 12-bar blues, Charleston | a new 12-bar form, comped in rhythm | the Charleston on ii–V–Is | **Added 13.1 the blues, each chord on 1.** |
+| 13.6 Rhythm changes A, mixed comping | two chords a bar, fast | | **Added 13.6 each chord once.** |
+| 13.7 The bridge, anticipations | the cycle of dominants | | **Added 13.8 each chord on 1.** |
+
+---
+
+## What the games gained for this
+
+- **Drop:** a set chord list (C, Dm, Em, F, G, Am), root, 3rd or 5th in the bass mixed, the 7th in the bass.
+- **Ears:** bass lines in plain triads or plain sevenths (no colours in Units 1 and 2); new two-chord lines.
+- **Threads:** levels made for the Journey: only some keys, a set chord list, rootless form A or B alone, two-chord
+  progressions, progressions with no band or a slow band.
+- **Groove:** the & of 4 alone, the first bossa bar alone, a plain ii–V–I to comp on.
+
+Marks are kept by a fixed id for each stage, so stages can be added in between later without moving anyone's marks.

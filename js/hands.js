@@ -71,7 +71,7 @@ const PATH_CHAPTERS=[['Foundations',2],['J-pop progressions',6],['Colour and mot
 function nextUp(){ for(let need=1;need<=STAR_MAX;need++){ const id=NEXT_ORDER.find(x=>starsOf(x)<need); if(id) return id; } return null; }
 function nextChords(){
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.cfg.progs){ const c=jDraw('pdeck',JR.cfg.progs.flatMap(p=>JR.cfg.keys.map(key=>({p,key}))),(a,b)=>a.key===b.key), P=PROG[c.p], label=`${P.short} in ${keyName(c.key,!!P.minor)}`; return progChords(P,c.key,jPlain).map((x,i,a)=>({...x,prog:label,last:i===a.length-1})); }   // a Journey step on progressions: a whole one at a time, a new key each time
-  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const c=jDraw('deck',JR.cfg.qids.flatMap(qid=>JR.cfg.keys.map(pc=>({qid,pc}))),(a,b)=>a.pc===b.pc), q=Q[c.qid]; return [{root:defaultRoot(c.pc,q.minor),q}]; }   // a Journey step: its chords in its keys, dealt from a shuffled deck (never the same root twice in a row)
+  if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const c=jDraw('deck',JR.cfg.items?JR.cfg.items.map(([qid,pc])=>({qid,pc})):JR.cfg.qids.flatMap(qid=>JR.cfg.keys.map(pc=>({qid,pc}))),(a,b)=>a.pc===b.pc), q=Q[c.qid]; return [{root:defaultRoot(c.pc,q.minor),q}]; }   // a Journey step: its chords in its keys, dealt from a shuffled deck (never the same root twice in a row)
   const st=stageN;
   // Smart mix: weak chord-in-key pairs come up more, and so does every chord in a shaky key
   const kw=opts.smart?[...Array(12).keys()].map(p=>keyWeight(p,'hands')):null;
@@ -115,7 +115,8 @@ function lifeChord(c){
 }
 function withReq(c){
   if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop'){ const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:c.rn||null,prog:c.prog||null,last:!!c.last,req:null,review:false};   // a Journey step: one thing at a time, no requests or life chords
-    if(JR.cfg.inv==='any') t.fire=fireFor(t,3); else if(JR.cfg.inv){ const iv=JR.cfg.inv===3?c.q.ct.find(x=>x===3||x===4):c.q.ct.find(x=>x>=6&&x<=8); if(iv!=null) t.fire={k:JR.cfg.inv,iv,name:spellNote(60+mod12(c.root.pc+iv),c.root,c.q).name}; }
+    if(JR.cfg.inv==='any') t.fire=fireFor(t,3); else if(JR.cfg.inv){ const k=JR.cfg.inv==='triad'?pickOne([0,3,5]):JR.cfg.inv;   // 'triad': root position, the 3rd or the 5th in the bass, mixed
+      const iv=k===3?c.q.ct.find(x=>x===3||x===4):k===5?c.q.ct.find(x=>x>=6&&x<=8):k===7?(c.q.ct.find(x=>x===10||x===11)??(c.q.id==='dim7'?9:null)):null; if(iv!=null) t.fire={k,iv,name:spellNote(60+mod12(c.root.pc+iv),c.root,c.q).name}; }
     return t; }
   if(G&&!G.practice&&G.kills>=4&&Math.random()<1/LIFE_EVERY) return lifeChord(c);
   const t={root:c.root,q:c.q,suf:pickSuf(c.q),rn:c.rn||null,prog:c.prog||null,req:null,review:!!c.review};

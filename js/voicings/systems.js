@@ -121,7 +121,7 @@ const SYS_LEVELS={
     L('f3','Modal',{goal:'A modal vamp in 4ths with the band.',prog:'modal',n:12,bpm:84})],
 };
 const SYS_LEVEL=Object.fromEntries(Object.values(SYS_LEVELS).flat().map(l=>[l.id,l]));
-const sysWorldOf=lid=>SYS.find(s=>SYS_LEVELS[s.id].some(l=>l.id===lid));
+const sysWorldOf=lid=>SYS.find(s=>SYS_LEVELS[s.id].some(l=>l.id===lid))||SYSB[(SYS_LEVEL[lid]||{}).world];   // (the Journey's own levels name their system)
 VCDATA.sys=VCDATA.sys||{stars:{},best:{},found:{},seen:{}};
 const sysStars=lid=>VCDATA.sys.stars[lid]||0;
 const sysNextLevel=()=>{ for(const s of SYS) for(const l of SYS_LEVELS[s.id]) if(!sysStars(l.id)) return l; return SYS_LEVELS.guide[0]; };
@@ -201,8 +201,9 @@ function sysIntroNotes(notes){ const P=[...new Set(notes)].sort((a,b)=>a-b);
    you've struggled with before coming up more. Progressions: watch one in a random key, play it back from memory,
    then random progressions in random keys (no key twice until all twelve have come up), then the band. */
 const sysWeakKey=(wid,qid)=>wid+':'+qid;
-function sysDeck(lv,wid,tut=true){ const out=[], keyOf=()=>pickKeyPc(), weak=VCDATA.sys.weak||{};
+function sysDeck(lv,wid,tut=true){ let lastK=-1; const out=[], keyOf=()=>{ const k=lv.keys?pickOne(lv.keys.length>1?lv.keys.filter(x=>x!==lastK):lv.keys):pickKeyPc(); return lastK=k; }, weak=VCDATA.sys.weak||{};   // lv.keys: only these keys (a Journey level)
   const add=(qid,rpc,extra={})=>{ qid=(lv.map&&lv.map[qid])||qid; let fs=sysForms(wid,qid); if(!fs.length){ const fb={min9:'min7',dom13:'dom7',maj9:'maj7',alt:'dom7',d13b9:'dom7',min11:'min7',add9:'maj',sus4:'maj'}[qid]; if(fb){ qid=fb; fs=sysForms(wid,qid); } }
+    if(lv.only&&wid==='rootless') fs=fs.filter(f=>{ const first=f.one?f.lh[0]:f.rh[0]; return (lv.only==='A')===[3,4].includes(first); });   // one form at a time: A starts on the 3rd, B on the 7th
     if(fs.length) out.push({qid,rpc,sys:wid,forms:fs,...extra}); };
   if(lv.prog){ const ps=[].concat(lv.prog); let pid=0;   // everything random: the keys (no key twice until all twelve have come up) and which progression
     const keys=shuffled([...Array(12).keys()]), nextKey=()=>{ if(!keys.length) keys.push(...shuffled([...Array(12).keys()])); return keys.pop(); }, prog=()=>SYS_PROGS[ps[Math.floor(Math.random()*ps.length)]];
@@ -211,9 +212,12 @@ function sysDeck(lv,wid,tut=true){ const out=[], keyOf=()=>pickKeyPc(), weak=VCD
       pass(p0,k0,{phase:'free',mem:1}); }   // the one repeat on purpose: what you just watched, now from memory
     // with the demo: 12 chords on your own before the band; without it (you've played this level): a short warm-up
     for(const ph of ['free',...(lv.bpm?['band']:[])]){ let n=ph==='free'&&p0?p0.ch.length:0; while(n<(ph==='band'?8:tut||!lv.bpm?12:4)){ const p=prog(); pass(p,nextKey(),{phase:ph}); n+=p.ch.length; } } }
-  else { if(tut) shuffled(lv.types).forEach(qid=>{ const k=keyOf(); add(qid,k,{warm:1,show:1}); add(qid,mod12(k+[2,3,4,5,7,8,9,10][Math.floor(Math.random()*8)]),{warm:1}); });   // warm-up: each type shown in one key, then from memory in another, in a random order
+  else if(lv.items){ const its=lv.items; let last=null;   // a set list of chords, [type, key]: each shown once, then mixed, never the same twice in a row
+    if(tut) shuffled(its).forEach(it=>{ add(it[0],it[1],{warm:1,show:1}); last=it; });   // (the run carries on from the warm-up's last chord: no repeat across the join)
+    for(let n=0;n<lv.n;n++){ const pool=its.filter(x=>x!==last); const it=pickOne(pool.length?pool:its); last=it; add(it[0],it[1]); } }
+  else { if(tut) shuffled(lv.types).forEach(qid=>{ const k=keyOf(); add(qid,k,{warm:1,show:1}); add(qid,lv.keys?keyOf():mod12(k+[2,3,4,5,7,8,9,10][Math.floor(Math.random()*8)]),{warm:1}); });   // warm-up: each type shown in one key, then from memory in another, in a random order
     const w=lv.types.map(q=>1+Math.min(4,weak[sysWeakKey(wid,(lv.map&&lv.map[q])||q)]||0)); let last=-1, n=0;
-    while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last) k=mod12(k+5); last=k; add(qid,k); n++; } }
+    while(n<lv.n){ const qid=lv.types[bPick([...lv.types.keys()],w)]; let k=keyOf(); if(k===last&&!lv.keys) k=mod12(k+5); last=k; add(qid,k); n++; } }
   return out; }
 // the top line for a top-note level: each chord's top note chosen from its forms, near the last one
 function sysTopLine(deck){ let prev=null; deck.forEach(c=>{ const tops=[...new Set(c.forms.map(f=>{ const a=[...f.lh,...f.rh]; return a[a.length-1]; }))];

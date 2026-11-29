@@ -229,9 +229,10 @@ function bassMake(p,len,focus){
   return ['I','IV','V','I'].slice(0,len);
 }
 // The chords of a bass line in a key
-function bassChords(seq,kpc){
+const BASS_PLAIN={triad:{I:'maj',ii:'min',iii:'min',IV:'maj',V:'maj',vi:'min',bVI:'maj',bVII:'maj'},seventh:{I:'maj7',ii:'min7',iii:'min7',IV:'maj7',V:'dom7',vi:'min7',bVI:'maj7',bVII:'dom7'}};
+function bassChords(seq,kpc,plain){
   const k=defaultRoot(kpc,false), at=(l,s)=>{ const lt=(k.l+l)%7; let a=mod12(kpc+s-LETTER_PC[lt]); if(a>6) a-=12; return Math.abs(a)>1?defaultRoot(mod12(kpc+s),false):mkRoot(lt,a); };   // spelled by letter from the key, like progChords
-  const chords=seq.map(f=>{ const F=BASS_FN[f], q=Q[pickOne(F.q)]; return {root:at(F.l,F.s),q,rn:BASS_RN[f]}; });
+  const chords=seq.map(f=>{ const F=BASS_FN[f], P=plain&&BASS_PLAIN[plain], q=Q[P&&P[f]||pickOne(F.q)]; return {root:at(F.l,F.s),q,rn:BASS_RN[f]}; });   // plain: a Journey level's triads or sevenths, no colours
   seq.forEach((f,i)=>{ if(f==='#IVo'&&seq[i+1]==='I') chords[i+1]={...chords[i+1],q:Q.maj_5,rn:'I/5'}; });   // ♯IV° goes to I over its 5th
   return chords; }
 GEN.bass=function(p,ctx,force){
@@ -240,7 +241,7 @@ GEN.bass=function(p,ctx,force){
   else if(p.seqs) seq=answerFrom(p.seqs.map(x=>x.join('-')),'bassq:',null,ctx).split('-');   // a fixed set of lines: a deck, never three alike in a row
   else { for(let n=0;n<8;n++){ seq=bassMake(p,rint(lens[0],lens[lens.length-1]),Math.random()<0.8?p.focus:null); if(seq.join('-')!==ctx.lastSeq) break; } }   // never the same line twice in a row
   ctx.lastSeq=seq.join('-');
-  const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc);
+  const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc,p.q);
   const voiced=voiceProg(chords), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
   // Classic: the progression and three others like it to choose from
   const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
@@ -248,7 +249,7 @@ GEN.bass=function(p,ctx,force){
   return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'Hear where the bass goes, chord by chord.',
     options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
     play:(bus,t)=>playProg(voiced,tb,bus,t),
-    compare:(pk,bus,t)=>{ let e=t; if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc)),tb,bus,t)+0.3; return playProg(voiced,tb,bus,e); },
+    compare:(pk,bus,t)=>{ let e=t; if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q)),tb,bus,t)+0.3; return playProg(voiced,tb,bus,e); },
     reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
 };
 
