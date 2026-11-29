@@ -229,7 +229,7 @@ function bassMake(p,len,focus){
   return ['I','IV','V','I'].slice(0,len);
 }
 // The chords of a bass line in a key
-const BASS_PLAIN={triad:{I:'maj',ii:'min',iii:'min',IV:'maj',V:'maj',vi:'min',bVI:'maj',bVII:'maj'},seventh:{I:'maj7',ii:'min7',iii:'min7',IV:'maj7',V:'dom7',vi:'min7',bVI:'maj7',bVII:'dom7'}};
+const BASS_PLAIN={triad:{I:'maj',ii:'min',iii:'min',IV:'maj',V:'maj',vi:'min',bVI:'maj',bVII:'maj'},seventh:{I:'maj7',ii:'min7',iii:'min7',IV:'maj7',V:'dom7',vi:'min7',bVI:'maj7',bVII:'dom7'},blues:{I:'dom7',IV:'dom7',V:'dom7',ii:'min7',vi:'dom7'}};
 function bassChords(seq,kpc,plain){
   const k=defaultRoot(kpc,false), at=(l,s)=>{ const lt=(k.l+l)%7; let a=mod12(kpc+s-LETTER_PC[lt]); if(a>6) a-=12; return Math.abs(a)>1?defaultRoot(mod12(kpc+s),false):mkRoot(lt,a); };   // spelled by letter from the key, like progChords
   const chords=seq.map(f=>{ const F=BASS_FN[f], P=plain&&BASS_PLAIN[plain], q=Q[P&&P[f]||pickOne(F.q)]; return {root:at(F.l,F.s),q,rn:BASS_RN[f]}; });   // plain: a Journey level's triads or sevenths, no colours

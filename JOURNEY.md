@@ -19,9 +19,28 @@ Each stage still has three tiers (Gentle, Steady, Fluent), spread out along the 
 Notation below: **old** = the first build's stage, **needs** = what it asks for, **had** = what came before it,
 **added** = the new stages that close the gap. Stage numbers are the new ones.
 
+## The split between the games
+
+The goal is to improvise and comp in jazz and J-pop. Improvising rests on hearing and on vocabulary; comping rests on
+shapes and voice leading; both need time. So across the Journey:
+
+| Game | Builds | Target | Now |
+|---|---|---|---|
+| Defend (ears, melodies included) | hearing: degrees, bass lines, chord colours, a note's job over a chord | about 25% | 22% |
+| Lines | vocabulary: what you play when you improvise | 20–25% | 25% |
+| Threads | voicings and voice leading: comping | about 20% | 20% |
+| Drop | chord shapes in every key | 15–20%, heavier early | 17% |
+| Groove and tunes | time, comping in rhythm, whole tunes | 10–15% | 15% |
+
+A unit's theme moves its own split (Unit 4 is rhythm, Unit 8 lines, Unit 9 voicings), but no unit has fewer than
+about 15% Lines or goes without ears. Lines climb a ladder inside each unit too: a short cell on one chord, a longer
+line, a line across two chords, a line through the unit's progression, each placed after the stages that taught its
+harmony. Where the library had nothing small enough (the first steps of Unit 1, a plain V to I, VI7 into ii, ♭VI–♭VII–I,
+phrases in the Groove rhythms), Jun Jam originals were written for it (js/lines/basics.js).
+
 ---
 
-## Unit 1: Home key (14 stages → 38)
+## Unit 1: Home key (14 stages → 38, then 47 with its Lines)
 
 | Old stage | Needs | Had before | Verdict and stages added |
 |---|---|---|---|
