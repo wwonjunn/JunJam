@@ -277,7 +277,8 @@ function voiceProg(chords){
   });
 }
 function playProg(voiced,tb,bus,t){
-  voiced.forEach((v,i)=>{ const at=t+i*0.95; playChord(v.upper,at,0.9,tb,bus,68); tone(v.bass,at,0.9,82,tb,bus); });
+  const up=typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears'&&JR.tier===1;   // a Journey step at Gentle: the bass up front, in a bass sound, so it's easy to follow
+  voiced.forEach((v,i)=>{ const at=t+i*0.95; playChord(v.upper,at,0.9,tb,bus,up?50:68); tone(v.bass,at,0.9,up?100:82,up?'bass':tb,bus); });
   return t+voiced.length*0.95+0.4;
 }
 
