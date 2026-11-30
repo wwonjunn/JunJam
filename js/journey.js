@@ -579,7 +579,7 @@ function jCompResolve(c){
 /* ---------------- launching a step ---------------- */
 // tier: by default the next mark to earn (Fluent again once it has all three)
 function jStart(id,tier,o={}){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go, fmt=Object.keys(g)[0];   // o.tut: Threads with its demo
-  JR={step:id,fmt,cfg:g[fmt],tier:tier||Math.min(3,jMarks(id)+1),att:[],ended:false};
+  JR={step:id,fmt,cfg:g[fmt],tier:tier||Math.min(3,jMarks(id)+1),att:[],ended:false}; if(typeof LINES!=="undefined") LINES.after=null;   // a Lines results screen left behind must not keep taking the keys
   if(g.ears){ JR.levels=g.ears.map(x=>typeof x==='string'?arcLv(x):jLv(...x)); arcStart('journey'); return; }
   if(g.drop){ mode='game'; hideOv(); start(); return; }
   if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,o.tut?{tut:true}:JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
