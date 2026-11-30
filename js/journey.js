@@ -618,7 +618,7 @@ function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!J
 
 
 /* ---------------- the Journey on the home screen ---------------- */
-let jOpenUnit=null, jShowSteps=false;
+let jOpenUnit=null, jShowSteps=true;   // the current unit's steps start open
 /* The home screen's Journey: one Continue card (the next step and its unit's progress), a slim strip of the 13
    units, and the chosen unit's steps folded away until you open them. */
 function journeyHTML(){ const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
@@ -633,7 +633,7 @@ function journeyHTML(){ const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JU
     ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.num} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
     <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=dots(x)/(3*x.steps.length), live=x.steps.some(s=>s.go);
       return `<button class="jpill${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length}${live?'':' · coming soon'}" style="--f:${f}"><span>${x.n}</span></button>`; }).join('')}
-      <button class="jall" id="jAll">${jShowSteps?'Hide steps':`Unit ${u} steps`}</button></div>
+      <button class="jall" id="jAll">${jShowSteps?`Hide unit ${u}`:`Show unit ${u}`}</button></div>
     ${jShowSteps?`<div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span></div>
       ${U.steps.map(s=>`<button class="jstep${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}" data-jstep="${s.id}" ${s.go?'':'disabled'}><span class="jid">${s.num}</span><span class="jn">${gigAccHTML(s.name)}</span><span class="jf">${s.a?ang[s.a]+' · ':''}${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`).join('')}</div>`:''}
     <div class="jarc">Arcade</div></div>`; }
@@ -641,7 +641,7 @@ function journeyBind(){ const el=$('journey'); if(!el) return;
   el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     if(b.id==='jNext'){ const n=jNext(); if(n) jStart(n.id); return; }
     if(b.id==='jAll'){ jShowSteps=!jShowSteps; renderMenu(); return; }
-    if(b.dataset.junit){ const n=+b.dataset.junit; jShowSteps=!(jShowSteps&&jOpenUnit===n); jOpenUnit=n; renderMenu(); return; }
+    if(b.dataset.junit){ const n=+b.dataset.junit, shown=jOpenUnit??(jNext()?.unit||1); jShowSteps=!(jShowSteps&&shown===n); jOpenUnit=n; renderMenu(); return; }   // the open unit again folds it away
     if(b.dataset.jstep) jStart(b.dataset.jstep); }; }
 // the home screen was drawn before this file loaded: draw it again now, with the Journey on it
 if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') renderMenu();
