@@ -13,7 +13,7 @@ LICKS.push(
   orig('dbl3','Double enclosure onto the 3rd',2,'Bebop','maj7',S([5,2,3,4],.5,2),{swing:1,src:LSRC.enclosure,tip:'4 above, then 2 and ♭3 climbing in from below: four notes for one target.'}),
   orig('turnR','Turn around the root, then up',1,'Bebop','maj7',S([2,0,-1,0,4,7],.5,1.5),{swing:1,tip:'2 1 7 1, then 3 5. The turn bebop players start half their lines with.'}),
   orig('bebop6','Bebop major scale down',2,'Bebop','six',S([12,11,9,8,7,5,4,2,0],.5,1.5),{swing:1,src:LSRC.bebopScale,tip:'The passing ♯5 keeps 1 6 5 3 1 on the beats.'}),
-  orig('bebopmin','Bebop scale down over a minor 7',2,'Bebop','min7',S([12,11,10,9,7,5,3,2,0],.5,1.5),{swing:1,src:LSRC.bebopScale,tip:'The passing 7 puts 1 ♭7 5 ♭3 1 on the beats, the same trick as over V7.'}),
+  orig('bebopmin','Bebop scale down over a minor 7',2,'Bebop','min7',S([12,11,10,9,7,5,3,2,0],.5,1.5),{swing:1,src:LSRC.bebopScale,tip:'One extra passing note, the 7 between 1 and ♭7, puts 1 ♭7 5 ♭3 1 on the beats.'}),
   orig('crymaj','Cry Me a River (major)',1,'Jazz','maj7',S([2,0,-5,4,2,0],.5,1.5),{swing:1,src:LSRC.cry,tip:'2 1 5 3 2 1: the minor cell with a major 3rd.'}),
   orig('appb7','Both sides of the ♭7',1,'Bebop','dom7',S([11,9,10,7],.5,1.5),{swing:1,tip:'7 above, 6 below, the ♭7, then down to the 5th.'}),
   orig('hdimarp','Half-diminished arpeggio',1,'Jazz','hdim',S([0,3,6,10,12,10,6,3],.5,1.5),{swing:1,tip:'1 ♭3 ♭5 ♭7 and back: the ø chord all by itself.'}),

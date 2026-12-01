@@ -38,7 +38,7 @@ const LICKS=[
   Lk('blue3','Blue third',1,'Blues','dom7',S([3,4,0],[.25,.75],1.5),{swing:1,src:LSRC.blues,tip:'Crush the ♭3 into the 3, then home.'}),
   Lk('bluesdn','Blues scale descent',1,'Blues','dom7',S([10,7,6,5,3,0],.5,1.5),{swing:1,src:LSRC.blues,tip:'♭7 5 ♭5 4 ♭3 1.'}),
   Lk('gospdn','Gospel run: 6-5-3-2-1',1,'Gospel','maj',S([9,7,4,2,0],.25,1.5),{src:LSRC.pent,tip:'Major pentatonic, straight down.'}),
-  Lk('amen','Amen: 4 to 3',1,'Gospel','maj',S([5,4,2,0],[1,.5,.5],2),{tip:'The sus-to-3 resolution, then step home.'}),
+  Lk('amen','Amen: 4 to 3',1,'Gospel','maj',S([5,4,2,0],[1,.5,.5],2),{tip:'The 4 resolving down to the 3 (the Amen of a hymn), then step home.'}),
   Lk('minpent','Minor pentatonic climb',1,'Neo-soul','min7',S([0,3,5,7,10,12],.5,1.5),{src:LSRC.neo}),
   Lk('sabi','Sabi pickup (3-5-6-1)',1,'City pop & J-pop','maj',S([4,7,9,12],.25,2),{tip:'A 16th-note lift into the chorus.'}),
   Lk('turn3','Ballad turn around the 3rd',1,'City pop & J-pop','maj',S([4,5,4,2,4],.25,2),{tip:'Upper neighbour, back, lower neighbour, back.'}),

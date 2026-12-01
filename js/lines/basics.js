@@ -17,7 +17,7 @@ LICKS.push(
   Lk('p_7down','Down the 7: ♭7 5 3 1',1,'Jazz','dom7',S([10,7,4,0],.5,1.5),{tip:'From the ♭7 down to the root.'}),
   Lk('p_VI','V to I: the 7th falls to the 3rd',1,'Jazz',VtoI('dom7','maj7',2,2),S([4,7,10,9],[.5,.5,1,2]),{swing:1,tip:'B D F up the G7; the F falls a half step to E, the 3rd of C.'}),
   // Unit 3: into minor
-  Lk('p_b9up','Up the 7♭9, into minor',1,'Jazz',VtoI('d7b9','min7',2,2),S([4,7,10,13,12],[.5,.5,.5,.5,2]),{swing:1,tip:'B D F A♭: the 7♭9 is a diminished chord on its 3rd. The A♭ falls to G, the 5th of Cm.'}),
+  Lk('p_b9up','Up the 7♭9, into minor',1,'Jazz',VtoI('d7b9','min7',2,2),S([4,7,10,13,12],[.5,.5,.5,.5,2]),{swing:1,tip:'B D F A♭: up from the 3rd, every note three half steps from the last. The A♭ falls to G, the 5th of Cm.'}),
   // Unit 4: phrases in the Groove rhythms
   Lk('p_charl','A Charleston phrase: long, short',1,'Jazz','maj7',S([4,7,9,7],[1.5,2.5,1.5],2.5),{swing:1,tip:'Two bars of the Charleston: on 1, then the & of 2, held.'}),
   Lk('p_push','On the &s: 5 6 1',1,'Pop','maj',[[7,1,1.5],[9,1,2.5],[12,2.5,3.5]],{tip:'Each note on an &: the 1 arrives early, on the & of 4, and holds over the bar.'}),

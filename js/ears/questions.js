@@ -166,10 +166,11 @@ const GEN={
     const ans=answerFrom(set,'prog:',force,ctx), P=PROG[ans], kpc=pickKeyPc();
     const chords=progChords(P,kpc), voiced=voiceProg(chords);
     const key=keyName(kpc,!!P.minor), last=chords[chords.length-1];
-    return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which progression?',sub:'Listen to the bass line and where the colours go.',
+    const T=55+mod12(kpc-55), cad=pickCadence(!!P.minor,ctx), home=(bus,t)=>cadence(bus,t,T,!!P.minor,'epiano',cad)+0.3;   // the key first: Royal Road, I–V–vi–IV and Komuro are the same chords in another order
+    return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which progression?',sub:'The first chords set home. Then: the bass line, and where the colours go.',
       options:set.map(id=>({id,label:PROG[id].short})),answer:ans,item:`prog:${ans}`,keyPc:kpc,
-      play:(bus,t)=>playProg(voiced,tb,bus,t),
-      compare:(pk,bus,t)=>{ let e=t; if(pk!=null&&pk!=='timeout'&&PROG[pk]) e=playProg(voiceProg(progChords(PROG[pk],kpc)),tb,bus,t)+0.3; return playProg(voiced,tb,bus,e); },
+      play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
+      compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk!=null&&pk!=='timeout'&&PROG[pk]) e=playProg(voiceProg(progChords(PROG[pk],kpc)),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
       reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},
         text:`${P.name} in ${key}: ${chords.map(c=>symText(c)).join('  ')}. As degrees: ${chords.map(c=>c.rn).join('  ')}.`}};
   },

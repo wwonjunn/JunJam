@@ -38,11 +38,42 @@ bebop scales, altered and diminished runs, Dorian fours, the blues scale in thre
 pool's tunes (Parker, Rollins, Miles, Coltrane, Konitz, Mobley) later. They're also placed to break up runs of the
 same game: no three stages of one kind in a row.
 
-Reading pages (26) sit at the points where an idea needs words: keys and degrees, triads, inversions, the bass,
+Reading pages (27) sit at the points where an idea needs words: keys and degrees, triads, inversions, the bass,
 I–V–vi–IV, the spread voicing, seventh chords, the minor 7th, guide tones, ii–V–I, the minor key, comping, borrowed
-chords, slash chords, the Royal Road, secondary dominants, diminished chords, tensions, making lines, rootless
+chords, slash chords, colour chords (sus and add9), the Royal Road, secondary dominants, diminished chords, tensions, making lines, rootless
 voicings, altered dominants, the tritone sub and reharmonisation, playing solo, modes, the blues, rhythm changes. Each
 has examples to hear and ends where the next stages pick it up (js/journey-reads.js).
+
+No term before its explanation. Every word a page or a stage uses (a stage's name, its tip, a lick's tip) is
+explained on an earlier page or the same one, checked in path order:
+
+| Term | First used | Explained |
+|---|---|---|
+| half step, whole step, ♭ and ♯, do re mi | 1.7 (E♭), 1.13 on (sol, la in tips) | 1.1 |
+| a third, an arpeggio, the diminished triad, a progression | 1.6–1.7 | 1.7 |
+| slash chord (C/E) | 1.23 | 1.23, before its first use; bass notes outside the chord on 5.6 |
+| the Royal Road | 3.26 (guide tones) | 1.36 (named), 5.28 (its page) |
+| major 7th and minor 7th, the 9 | 2.1, 2.32 (3 up to 9) | 2.1 |
+| shell voicing | 7.3 (Shell plus 9) | 2.25 |
+| standard, tritone, circle of fifths, a fourth | 2.27 | 2.27 |
+| leading note, ♭9, harmonic minor, m6, minor pentatonic | 3.1, 3.23, 9.22, 12.20 | 3.1 |
+| comping | 2.44 (renamed "Play a ii–V–I along with the band") | 4.1 |
+| bars, the &s, syncopation, clave, bebop | 4.x, 4.14, 6.6 | 4.1 |
+| ♭VI notation, the borrowed ♭3 | 5.2–5.5 | 5.1 |
+| I/3, I/5 | 5.11 | 5.6 |
+| sus4, sus2, add9, 7sus, 9 | 5.17, 5.19, 6.3 | 5.16 (new page) |
+| Komuro, Canon | 5.32, 5.36 | 5.28 |
+| turnaround | 6.2 | 6.1 |
+| bebop scale | 6.22 | 6.14 |
+| chromatic | 6.20, 8.2 | 6.14 (half steps), 8.1 |
+| 6/9, m6 rootless | 9.21 | 9.1 |
+| altered scale, diminished scale, triad pair | 10.7, 10.11, 10.20 | 10.1 |
+| the line cliché (by ear) | moved from Unit 10 to 11.17 | 11.1 |
+| quartal | 12.20 | 12.1 |
+| AABA, bridge | 13.15 on | 13.14 |
+
+Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
+is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.
 
 From Unit 3 on, each unit also has two or three Play a chart stages: a real tune from the hand-checked list.
 
