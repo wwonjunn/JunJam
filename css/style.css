@@ -684,7 +684,7 @@ body.gigmode header .modetag{display:none}
 .arcask{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:14px 0 4px}
 .arcask span{font-family:var(--cond);font-weight:700;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--brass);width:100%}
 .arcask b{font-family:var(--cond);font-size:34px;line-height:1.1} .arcask em{font-style:normal;font-family:var(--cond);font-weight:600;font-size:20px;border:1.5px solid var(--line-strong);border-radius:4px;padding:0 8px}
-.arcprog{display:flex;gap:6px;min-height:14px;margin:-8px 0 10px} .arcprog i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-strong);display:block} .arcprog i.ok{background:var(--chord);box-shadow:none}
+.arcprog{display:flex;gap:6px;min-height:14px;margin:-8px 0 10px} .arcprog i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--line-strong);display:block} .arcprog i.ok{background:var(--chord);box-shadow:none} .arcprog i.in{background:var(--line-strong);box-shadow:none}
 .arcagain{font-family:var(--cond);font-size:22px;color:var(--brass)}
 .arcspell{display:flex;align-items:center;gap:4px;margin:0 0 8px;font-family:var(--cond);font-weight:600;font-size:13px;color:var(--muted)}
 .arcspell span{margin-right:6px} .arcspell i{width:16px;height:8px;border-radius:4px;background:var(--line);display:block} .arcspell i.on{background:var(--brass)}

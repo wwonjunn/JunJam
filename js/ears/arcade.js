@@ -333,13 +333,19 @@ function arcClick(m){
 const arcSeq=()=>ARC.active&&ARC.mode==='run'&&ARC.q&&(ARC.q.gen==='melody'||arcIsBass(ARC.q.gen));
 function arcSeqNote(m){
   const R=ARC, q=R.q; if(R.done||!q||!R.mon||now()<R.open) return;
-  const i=R.got.length, want=arcIsBass(q.gen)?q.roots[i]:mod12(q.mel[i]);
-  if(mod12(m)!==want){ if(q.gen==='bass'){ const seq=q.answer.split('-'), f=Object.keys(BASS_FN).find(k=>mod12(q.keyPc+BASS_FN[k].s)===mod12(m));   // the line you were playing, so you hear yours next to the right one
-      if(f){ const alt=seq.map((x,k)=>k===i?f:x).join('-'); if(alt!==q.answer) return arcMiss(alt); } }
+  const i=R.got.length;
+  if(arcIsBass(q.gen)){   // a bass line is one answer: play the whole line, then it's judged (what you played, against the right one)
+    R.got.push(m); const dots=$('arcProg'); if(dots&&dots.children[i]) dots.children[i].className='in';
+    if(R.got.length<q.roots.length) return;
+    if(R.got.every((x,k)=>mod12(x)===q.roots[k])) return arcHit(R.got);
+    if(q.gen==='bass'){ const fs=R.got.map(x=>Object.keys(BASS_FN).find(k=>mod12(q.keyPc+BASS_FN[k].s)===mod12(x)));   // your line by name, so you hear it next to the right one
+      if(fs.every(Boolean)){ const alt=fs.join('-'); if(alt!==q.answer) return arcMiss(alt); } }
     return arcMiss('x'); }
+  const want=mod12(q.mel[i]);   // a melody: note by note, a wrong note stops it there
+  if(mod12(m)!==want) return arcMiss('x');
   R.got.push(m); const dots=$('arcProg'); if(dots&&dots.children[i]) dots.children[i].className='ok';
-  if(R.mon) R.mon.left=arcIsBass(q.gen)?q.roots.length-R.got.length:q.mel.length-R.got.length;
-  if(R.got.length===(arcIsBass(q.gen)?q.roots.length:q.mel.length)) arcHit(R.got); else arcFxSeg(m);
+  if(R.mon) R.mon.left=q.mel.length-R.got.length;
+  if(R.got.length===q.mel.length) arcHit(R.got); else arcFxSeg(m);
 }
 function arcNotes(notes){
   const R=ARC; if(!R.active) return;
