@@ -243,13 +243,15 @@ GEN.bass=function(p,ctx,force){
   ctx.lastSeq=seq.join('-');
   const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc,p.q);
   const voiced=voiceProg(chords), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
+  // the key first: a short cadence says where home is. Without it, C to G is I–V in C and just as much IV–I in G
+  const T=55+mod12(kpc-55), cad=pickCadence(false,ctx), home=(bus,t)=>cadence(bus,t,T,false,'epiano',cad)+0.3;
   // Classic: the progression and three others like it to choose from
   const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
   const last=chords[chords.length-1];
-  return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'Hear where the bass goes, chord by chord.',
+  return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'The first chords set home. Then: where does the bass go?',
     options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
-    play:(bus,t)=>playProg(voiced,tb,bus,t),
-    compare:(pk,bus,t)=>{ let e=t; if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q)),tb,bus,t)+0.3; return playProg(voiced,tb,bus,e); },
+    play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
+    compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q)),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
     reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
 };
 

@@ -49,7 +49,7 @@ const JUNITS=[
     J('1:majDEA','P','Major triads with a black key: D, E and A','Drop',{drop:{qids:['maj'],keys:[2,4,9]}}),
     J('1:l531','S','Down the triad, home: 5 3 1','Lines',{lines:'p_531'}),
     J('1:rbass','K','Hearing the bass','Reading',{read:'bass'}),
-    J('1:b15','H','Bass: home and 5 (I to V, V to I)','Defend',{ears:[['j_b15','Bass: 1 and 5','bass',{fns:['I','V'],len:[2],seqs:[['I','V'],['V','I']],q:T,tip:'Just the lowest note: home, or 5 (sol)? Sing it.'},'progs']]}),
+    J('1:b15','H','Bass: home and 5 (I to V, V to I)','Defend',{ears:[['j_b15','Bass: 1 and 5','bass',{fns:['I','V'],len:[2],seqs:[['I','V'],['V','I']],q:T,tip:'The chords first play home. Then listen to the lowest note: does it start at home and move to 5, or start on 5 and come home? Sing it.'},'progs']]}),
     J('1:majall','P','Major triads in all 12 keys','Drop',{drop:{qids:['maj'],keys:ALLKEYS}}),
     J('1:b145','H','Bass: home to 4, or home to 5','Defend',{ears:[['j18','Bass: I to V, I to IV','bass',{fns:['I','IV','V'],len:[2],seqs:[['I','V'],['I','IV']],q:T,tip:'Just the lowest note. Sing it, then sing up from home to it: fa is 4, sol is 5.'},'progs']]}),
     J('1:minCFG','P','Minor triads with a black key: Cm, Fm and Gm','Drop',{drop:{qids:['min'],keys:[0,5,7]}}),
