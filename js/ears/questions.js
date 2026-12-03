@@ -75,8 +75,8 @@ function bassTone(m,at,dur,vel,bus){ tone(m,at,dur,vel,'bass',bus); tone(m+12,at
 /* Bass-line and progression questions: the key (a soft cadence), a real pause, at Gentle home's bass note on its own (in the
    line's sound), a pause, then the line. Where each part starts goes on the question (q.at), so the game can say which part
    is playing: run together, the cadence's own V–I sounds like the start of the line. */
-function keyFirst(q,T,minor,cad,homeBass){ return (bus,t)=>{ q.at={key:t}; let e=cadence(bus,t,T,minor,'epiano',cad,0.75)+0.55;
-  if(earsGentle()){ q.at.home=e; bassTone(homeBass,e,0.8,96,bus); e+=1.2; }
+function keyFirst(q,T,minor,cad,homeBass,noHome){ return (bus,t)=>{ q.at={key:t}; let e=cadence(bus,t,T,minor,'epiano',cad,0.75)+0.55;
+  if(earsGentle()&&!noHome){ q.at.home=e; bassTone(homeBass,e,0.8,96,bus); e+=1.2; }
   q.at.line=e; return e; }; }
 
 const GEN={
@@ -224,7 +224,7 @@ const BASS_FN={
   '#Io':{l:0,s:1,q:['dim7'],to:['ii']},
   '#IVo':{l:3,s:6,q:['dim7'],to:['I']},   // as I/5 in the passing-diminished line: IV ♯IV° I/5
 };
-const BASS_RN={I:'I',ii:'IIm',iii:'IIIm',IV:'IV',V:'V',vi:'VIm',bVI:'♭VI',bVII:'♭VII','#Io':'♯I°','#IVo':'♯IV°'};
+const BASS_RN={I:'I',ii:'ii',iii:'iii',IV:'IV',V:'V',vi:'vi',bVI:'♭VI',bVII:'♭VII','#Io':'♯I°','#IVo':'♯IV°'};
 // A progression of len chords from the level's functions: starts at home (or on IV or vi, the pop openings), follows
 // the moves above, and ends somewhere that sounds like an ending or a turnaround (I, V or IV)
 function bassMake(p,len,focus){
@@ -262,12 +262,15 @@ GEN.bass=function(p,ctx,force){
   // Classic: the progression and three others like it to choose from
   const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
   const last=chords[chords.length-1];
-  const q={roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'The first chords set home. Then: where does the bass go?',
+  const fn=seq.length===1;   // one chord: is it I, IV or V? Its feel, then it resolves home so you hear where it was pulling
+  const q={roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:fn?'Which chord?':'Which bass line?',sub:fn?'The first chords set home. Then one chord: home, 4 or 5?':'The first chords set home. Then: where does the bass go?',ask:fn?'Which chord? Play its root':null,
     options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
     play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
-    compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q),kpc),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
+    compare:(pk,bus,t)=>{ const res=x=>fn?[...String(x).split('-'),'I']:String(x).split('-');   // one chord: each one resolving home
+      let e=home(bus,t); if(pk&&pk!==ans&&String(pk).split('-').every(f=>BASS_FN[f])&&(fn||String(pk).includes('-'))) e=playProg(voiceProg(bassChords(res(pk),kpc,p.q),kpc),tb,bus,e)+0.3; return playProg(fn?voiceProg(bassChords(res(ans),kpc,p.q),kpc):voiced,tb,bus,e); },
+    resolve:fn?(bus,t)=>playProg(voiceProg(bassChords([ans,'I'],kpc,p.q),kpc),tb,bus,t):null,
     reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
-  const home=keyFirst(q,T,false,cad,38+mod12(kpc-38)); return q;
+  const home=keyFirst(q,T,false,cad,38+mod12(kpc-38),fn); return q;
 };
 
 // Voice a progression the way a band keyboardist would: root (or slash note) in the bass,

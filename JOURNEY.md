@@ -78,7 +78,14 @@ their own shape (home then up, home then down, down into home, up into home) in 
 the keys (the synth bass alone, a sine at 55-130 Hz, barely sounds on laptop speakers and is hard to pitch anywhere),
 with the chords kept above it. The key's cadence is softer and followed by a real pause, at Gentle home's bass note
 plays on its own before the line, and the game says which part is playing (The key, Home, The line, Your turn): run
-together, the cadence's own V–I sounded like the start of the line. Before, the bass sat in a
+together, the cadence's own V–I sounded like the start of the line.
+
+Under the bass lines sits a more basic skill: hearing one chord in the key and knowing it's I, IV or V. Two stages
+train it before the lines that use it: one chord, I or V (before the I/V lines), then I, IV or V (before home to 4 or
+5). The key, then one chord; you play its root; then it resolves home, right or wrong, so you hear where it was
+pulling, and Hear both plays your chord and the right one each resolving. The tip and the bass page give a test that
+needs no perfect pitch: hum home over the chord. It's the bottom note of I, it floats on top of IV, and it doesn't fit
+V at all. Before, the bass sat in a
 fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
 from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
 Gentle a key holds for four lines.
