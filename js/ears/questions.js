@@ -59,15 +59,25 @@ function pickCadence(minor,ctx){
   let i; do{ i=Math.floor(Math.random()*list.length); } while(list.length>1&&i===ctx.lastCad);
   ctx.lastCad=i; return {i,lift:Math.random()<0.5};
 }
-function cadence(bus,t,T,minor,timbre,{i,lift}){
+function cadence(bus,t,T,minor,timbre,{i,lift},soft=1){
   const list=CADENCES[minor?'minor':'major'];
   list[i].forEach(([ch,b],j)=>{
     const at=t+j*0.5, v=ch.map(x=>T+x).sort((x,y)=>x-y);
     if(lift) v.push(v.shift()+12);
-    playChord(v,at,0.46,timbre,bus,62); tone(T-12+b,at,0.46,70,timbre,bus);
+    playChord(v,at,0.46,timbre,bus,Math.round(62*soft)); tone(T-12+b,at,0.46,Math.round(70*soft),timbre,bus);
   });
   return t+list[i].length*0.5+0.35;
 }
+const earsGentle=()=>typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears'&&JR.tier===1;   // a Journey Ears step at its first tier
+// A bass note you can hear on any speaker: the low note, and the same note an octave up on the keys (a sine at 60-130 Hz alone is
+// barely there on laptop speakers, and hard to pitch even on good ones)
+function bassTone(m,at,dur,vel,bus){ tone(m,at,dur,vel,'bass',bus); tone(m+12,at,dur,Math.round(vel*0.85),'epiano',bus); }
+/* Bass-line and progression questions: the key (a soft cadence), a real pause, at Gentle home's bass note on its own (in the
+   line's sound), a pause, then the line. Where each part starts goes on the question (q.at), so the game can say which part
+   is playing: run together, the cadence's own V–I sounds like the start of the line. */
+function keyFirst(q,T,minor,cad,homeBass){ return (bus,t)=>{ q.at={key:t}; let e=cadence(bus,t,T,minor,'epiano',cad,0.75)+0.55;
+  if(earsGentle()){ q.at.home=e; bassTone(homeBass,e,0.8,96,bus); e+=1.2; }
+  q.at.line=e; return e; }; }
 
 const GEN={
   hl(p,ctx,force){
@@ -166,13 +176,14 @@ const GEN={
     const ans=answerFrom(set,'prog:',force,ctx), P=PROG[ans], kpc=pickKeyPc();
     const chords=progChords(P,kpc), voiced=voiceProg(chords,kpc);
     const key=keyName(kpc,!!P.minor), last=chords[chords.length-1];
-    const T=50+mod12(kpc-50), cad=pickCadence(!!P.minor,ctx), home=(bus,t)=>cadence(bus,t,T,!!P.minor,'epiano',cad)+0.3;   // the key first: Royal Road, I–V–vi–IV and Komuro are the same chords in another order
-    return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which progression?',sub:'The first chords set home. Then: the bass line, and where the colours go.',
+    const T=50+mod12(kpc-50), cad=pickCadence(!!P.minor,ctx);   // the key first: Royal Road, I–V–vi–IV and Komuro are the same chords in another order
+    const q={roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which progression?',sub:'The first chords set home. Then: the bass line, and where the colours go.',
       options:set.map(id=>({id,label:PROG[id].short})),answer:ans,item:`prog:${ans}`,keyPc:kpc,
       play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
       compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk!=null&&pk!=='timeout'&&PROG[pk]) e=playProg(voiceProg(progChords(PROG[pk],kpc),kpc),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
       reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},
         text:`${P.name} in ${key}: ${chords.map(c=>symText(c)).join('  ')}. As degrees: ${chords.map(c=>c.rn).join('  ')}.`}};
+    const home=keyFirst(q,T,!!P.minor,cad,38+mod12(kpc-38)); return q;
   },
 };
 
@@ -247,15 +258,16 @@ GEN.bass=function(p,ctx,force){
   const ans=seq.join('-'), kpc=ctx.bassKey, chords=bassChords(seq,kpc,p.q);
   const voiced=voiceProg(chords,kpc), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
   // the key first: a short cadence says where home is. Without it, C to G is I–V in C and just as much IV–I in G
-  const T=50+mod12(kpc-50), cad=pickCadence(false,ctx), home=(bus,t)=>cadence(bus,t,T,false,'epiano',cad)+0.3;
+  const T=50+mod12(kpc-50), cad=pickCadence(false,ctx);
   // Classic: the progression and three others like it to choose from
   const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
   const last=chords[chords.length-1];
-  return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'The first chords set home. Then: where does the bass go?',
+  const q={roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'The first chords set home. Then: where does the bass go?',
     options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
     play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
     compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q),kpc),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
     reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
+  const home=keyFirst(q,T,false,cad,38+mod12(kpc-38)); return q;
 };
 
 // Voice a progression the way a band keyboardist would: root (or slash note) in the bass,
@@ -284,9 +296,10 @@ function voiceProg(chords,homePc){
   });
 }
 function playProg(voiced,tb,bus,t){
-  const up=typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears'&&JR.tier===1;   // a Journey step at Gentle: the bass up front, in a bass sound, so it's easy to follow
-  voiced.forEach((v,i)=>{ const at=t+i*0.95; playChord(v.upper,at,0.9,tb,bus,up?50:68); tone(v.bass,at,0.9,up?100:82,up?'bass':tb,bus); });
-  return t+voiced.length*0.95+0.4;
+  const up=earsGentle(), gap=up?1.1:0.95;   // at Gentle: a little slower, the chords softer, so the bass is what you follow
+  const bassHi=Math.max(...voiced.map(v=>v.bass))+12, all=voiced.flatMap(v=>v.upper), lift=Math.min(...all)<=bassHi+2&&Math.max(...all)+12<=92?12:0;   // the chords sit above the bass's octave
+  voiced.forEach((v,i)=>{ const at=t+i*gap; playChord(v.upper.map(m=>m+lift),at,gap-0.05,tb,bus,up?40:58); bassTone(v.bass,at,gap-0.05,up?104:92,bus); });
+  return t+voiced.length*gap+0.4;
 }
 
 // Build a voicing of chord quality q on pitch class pc: close, open (drop 2) or rootless

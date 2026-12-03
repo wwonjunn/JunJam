@@ -74,7 +74,11 @@ explained on an earlier page or the same one, checked in path order:
 
 Bass lines move like a bass player's: each note goes to the nearest one, starting from home's octave (where the
 cadence's bass lands). So from home 4 is up and 5 is just below, and the four moves between home, 4 and 5 each have
-their own shape (home then up, home then down, down into home, up into home) in every key. Before, the bass sat in a
+their own shape (home then up, home then down, down into home, up into home) in every key. The bass is doubled an octave up on
+the keys (the synth bass alone, a sine at 55-130 Hz, barely sounds on laptop speakers and is hard to pitch anywhere),
+with the chords kept above it. The key's cadence is softer and followed by a real pause, at Gentle home's bass note
+plays on its own before the line, and the game says which part is playing (The key, Home, The line, Your turn): run
+together, the cadence's own V–I sounded like the start of the line. Before, the bass sat in a
 fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
 from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
 Gentle a key holds for four lines.

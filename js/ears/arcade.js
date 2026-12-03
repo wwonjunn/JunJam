@@ -296,7 +296,7 @@ function arcCall(){
   if(lit&&refPc!=null) for(const m in keyEls) if(mod12(+m-refPc)===0) kbMarks[m]='k-root'; if(lit&&ref&&ref.midi) kbMarks[ref.midi]='k-chord'; paintKeys();
   R.tick=setInterval(()=>{ const t=now(), W=R.walk;
     if(t>=W.t0) R.mon.x=Math.max(0,W.x0*(W.t1-t)/(W.t1-W.t0));
-    const ph=$('arcPhase'); if(ph) ph.textContent=t<R.open?'Listen…':'Your turn';
+    const ph=$('arcPhase'), at=R.q&&R.q.at; if(ph) ph.textContent=t>=R.open?'Your turn':!at?'Listen…':t<(at.home??at.line)?'The key…':t<at.line?'Home':'The line…';   // a bass line: which part is playing
     if(t>R.close&&!R.done) arcMiss(null); },60);
 }
 function arcRender(){
