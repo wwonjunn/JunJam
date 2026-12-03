@@ -164,13 +164,13 @@ const GEN={
   prog(p,ctx,force){
     const set=force&&force.options?force.options:p.set, tb=timbreFor(p,true);
     const ans=answerFrom(set,'prog:',force,ctx), P=PROG[ans], kpc=pickKeyPc();
-    const chords=progChords(P,kpc), voiced=voiceProg(chords);
+    const chords=progChords(P,kpc), voiced=voiceProg(chords,kpc);
     const key=keyName(kpc,!!P.minor), last=chords[chords.length-1];
-    const T=55+mod12(kpc-55), cad=pickCadence(!!P.minor,ctx), home=(bus,t)=>cadence(bus,t,T,!!P.minor,'epiano',cad)+0.3;   // the key first: Royal Road, I–V–vi–IV and Komuro are the same chords in another order
+    const T=50+mod12(kpc-50), cad=pickCadence(!!P.minor,ctx), home=(bus,t)=>cadence(bus,t,T,!!P.minor,'epiano',cad)+0.3;   // the key first: Royal Road, I–V–vi–IV and Komuro are the same chords in another order
     return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which progression?',sub:'The first chords set home. Then: the bass line, and where the colours go.',
       options:set.map(id=>({id,label:PROG[id].short})),answer:ans,item:`prog:${ans}`,keyPc:kpc,
       play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
-      compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk!=null&&pk!=='timeout'&&PROG[pk]) e=playProg(voiceProg(progChords(PROG[pk],kpc)),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
+      compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk!=null&&pk!=='timeout'&&PROG[pk]) e=playProg(voiceProg(progChords(PROG[pk],kpc),kpc),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
       reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},
         text:`${P.name} in ${key}: ${chords.map(c=>symText(c)).join('  ')}. As degrees: ${chords.map(c=>c.rn).join('  ')}.`}};
   },
@@ -242,24 +242,26 @@ GEN.bass=function(p,ctx,force){
   else if(p.seqs) seq=answerFrom(p.seqs.map(x=>x.join('-')),'bassq:',null,ctx).split('-');   // a fixed set of lines: a deck, never three alike in a row
   else { for(let n=0;n<8;n++){ seq=bassMake(p,rint(lens[0],lens[lens.length-1]),Math.random()<0.8?p.focus:null); if(seq.join('-')!==ctx.lastSeq) break; } }   // never the same line twice in a row
   ctx.lastSeq=seq.join('-');
-  const ans=seq.join('-'), kpc=pickKeyPc(), chords=bassChords(seq,kpc,p.q);
-  const voiced=voiceProg(chords), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
+  const gentle=typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears'&&JR.tier===1;
+  if(!gentle||ctx.bassKey==null||(ctx.bassKeyN=(ctx.bassKeyN||0)+1)>=4){ ctx.bassKey=pickKeyPc(); ctx.bassKeyN=0; }   // at Gentle a key holds for four lines
+  const ans=seq.join('-'), kpc=ctx.bassKey, chords=bassChords(seq,kpc,p.q);
+  const voiced=voiceProg(chords,kpc), label=s=>s.split('-').map(f=>BASS_RN[f]).join(' – '), key=keyName(kpc,false);
   // the key first: a short cadence says where home is. Without it, C to G is I–V in C and just as much IV–I in G
-  const T=55+mod12(kpc-55), cad=pickCadence(false,ctx), home=(bus,t)=>cadence(bus,t,T,false,'epiano',cad)+0.3;
+  const T=50+mod12(kpc-50), cad=pickCadence(false,ctx), home=(bus,t)=>cadence(bus,t,T,false,'epiano',cad)+0.3;
   // Classic: the progression and three others like it to choose from
   const opts=new Set([ans]); for(let n=0;opts.size<4&&n<40;n++) opts.add(bassMake(p,seq.length,null).join('-'));
   const last=chords[chords.length-1];
   return {roots:chords.map(c=>mod12(c.root.pc+(c.q.bass??0))),prompt:'Which bass line?',sub:'The first chords set home. Then: where does the bass go?',
     options:shuffled([...opts]).map(id=>({id,label:label(id)})),answer:ans,item:`bass:${seq.find(f=>(p.focus||[]).includes(f))||seq[1]||seq[0]}`,keyPc:kpc,
     play:(bus,t)=>playProg(voiced,tb,bus,home(bus,t)),
-    compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q)),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
+    compare:(pk,bus,t)=>{ let e=home(bus,t); if(pk&&pk!==ans&&String(pk).includes('-')&&String(pk).split('-').every(f=>BASS_FN[f])) e=playProg(voiceProg(bassChords(String(pk).split('-'),kpc,p.q),kpc),tb,bus,e)+0.3; return playProg(voiced,tb,bus,e); },
     reveal:{notes:voiced[voiced.length-1].all,target:{root:last.root,q:last.q},text:`${label(ans)} in ${key}: ${chords.map(c=>symText(c)).join('  ')}.`}};
 };
 
 // Voice a progression the way a band keyboardist would: root (or slash note) in the bass,
 // the other chord tones in the middle register, each chord moving as little as possible from the last
-function voiceProg(chords){
-  let prev=null;
+function voiceProg(chords,homePc){
+  let prev=null, pb=homePc==null?null:38+mod12(homePc-38);   // with a home key: the bass starts from home's octave (where the cadence left it)
   return chords.map(c=>{
     const q=c.q, pc=c.root.pc;
     let ivs=q.id==='alt'?[4,10,1,8]:[...new Set([...q.ct,...q.req])];
@@ -276,7 +278,8 @@ function voiceProg(chords){
     }
     if(!best) best={v:pcs.map(x=>60+x)};
     prev=best.v;
-    const bass=40+mod12(pc+(q.bass??0)-40);
+    let bass=40+mod12(pc+(q.bass??0)-40);
+    if(pb!=null){ const d=mod12(pc+(q.bass??0)-pb); bass=pb+(d<=6?d:d-12); if(bass<33) bass+=12; if(bass>57) bass-=12; pb=bass; }   // the nearest note: from home, 4 is up and 5 is just below (do down to sol), so each move has its own shape
     return {upper:best.v,bass,all:[bass,...best.v]};
   });
 }

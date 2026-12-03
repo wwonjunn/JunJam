@@ -72,6 +72,13 @@ explained on an earlier page or the same one, checked in path order:
 | quartal | 12.20 | 12.1 |
 | AABA, bridge | 13.15 on | 13.14 |
 
+Bass lines move like a bass player's: each note goes to the nearest one, starting from home's octave (where the
+cadence's bass lands). So from home 4 is up and 5 is just below, and the four moves between home, 4 and 5 each have
+their own shape (home then up, home then down, down into home, up into home) in every key. Before, the bass sat in a
+fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
+from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
+Gentle a key holds for four lines.
+
 Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
 is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.
 
