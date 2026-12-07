@@ -40,7 +40,7 @@ const LICKS=[
   Lk('gospdn','Gospel run: 6-5-3-2-1',1,'Gospel','maj',S([9,7,4,2,0],.25,1.5),{src:LSRC.pent,tip:'Major pentatonic, straight down.'}),
   Lk('amen','Amen: 4 to 3',1,'Gospel','maj',S([5,4,2,0],[1,.5,.5],2),{tip:'The 4 resolving down to the 3 (the Amen of a hymn), then step home.'}),
   Lk('minpent','Minor pentatonic climb',1,'Neo-soul','min7',S([0,3,5,7,10,12],.5,1.5),{src:LSRC.neo}),
-  Lk('sabi','Sabi pickup (3-5-6-1)',1,'City pop & J-pop','maj',S([4,7,9,12],.25,2),{tip:'A 16th-note lift into the chorus.'}),
+  Lk('sabi','Sabi pickup (3-5-6-1)',1,'City pop & J-pop','maj',S([4,7,9,12],.25,2),{tip:'A quick lift into the chorus: three notes four to a beat (16th notes), then the 1, held.'}),
   Lk('turn3','Ballad turn around the 3rd',1,'City pop & J-pop','maj',S([4,5,4,2,4],.25,2),{tip:'Upper neighbour, back, lower neighbour, back.'}),
   // ---------------- Medium ----------------
   Lk('cry','Cry Me a River (minor)',2,'Jazz','min7',S([2,0,-5,3,2,0],.5,1.5),{swing:1,src:LSRC.cry,tip:'2 1 5 ♭3 2 1. Fits in dozens of places.'}),

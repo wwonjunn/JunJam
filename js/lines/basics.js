@@ -1,6 +1,6 @@
 /* Lines: Jun Jam originals written for the Journey's first steps, where the library had nothing small enough. The
    chord itself as a line (1 3 5), the pentatonic in four notes, one chord tone per chord through I–V–vi–IV, the 7th of
-   V falling to the 3rd of I, VI7 into ii, ♭VI–♭VII–I, a turnaround, and two phrases in the Groove rhythms.
+   V falling to the 3rd of I, VI7 into ii, ♭VI–♭VII–I, a turnaround, two phrases in the Groove rhythms, one octave of 16ths and the first triplets.
    Same format as licks.js: semitones above the chord root (or the key, or the V's root for VtoI), lengths in beats;
    a third number is a start time, for phrases that begin off the beat. */
 LICKS.push(
@@ -16,9 +16,11 @@ LICKS.push(
   Lk('p_m7up','Up the m7: 1 ♭3 5 ♭7',1,'Jazz','min7',S([0,3,7,10],.5,1.5),{tip:'The minor 7th chord as a line.'}),
   Lk('p_7down','Down the 7: ♭7 5 3 1',1,'Jazz','dom7',S([10,7,4,0],.5,1.5),{tip:'From the ♭7 down to the root.'}),
   Lk('p_VI','V to I: the 7th falls to the 3rd',1,'Jazz',VtoI('dom7','maj7',2,2),S([4,7,10,9],[.5,.5,1,2]),{swing:1,tip:'B D F up the G7; the F falls a half step to E, the 3rd of C.'}),
+  Lk('p_maj7oct','Chops: the maj7 up an octave',1,'Jazz','maj7',S([0,4,7,11,12],.25,1.5),{tip:'1 3 5 7 and the 1 above: four quick notes, four to a beat (16ths), then land. The second octave comes later.'}),
   // Unit 3: into minor
   Lk('p_b9up','Up the 7♭9, into minor',1,'Jazz',VtoI('d7b9','min7',2,2),S([4,7,10,13,12],[.5,.5,.5,.5,2]),{swing:1,tip:'B D F A♭: up from the 3rd, every note three half steps from the last. The A♭ falls to G, the 5th of Cm.'}),
   // Unit 4: phrases in the Groove rhythms
+  Lk('p_trip','Triplets: three notes to a beat',1,'Pop','six',S([9,7,4,7,4,2,0],1/3,1),{tip:'6 5 3, 5 3 2, then land on 1: three even notes in each beat (a triplet). Count 1-trip-let, 2-trip-let.'}),
   Lk('p_charl','A Charleston phrase: long, short',1,'Jazz','maj7',S([4,7,9,7],[1.5,2.5,1.5],2.5),{swing:1,tip:'Two bars of the Charleston: on 1, then the & of 2, held.'}),
   Lk('p_push','On the &s: 5 6 1',1,'Pop','maj',[[7,1,1.5],[9,1,2.5],[12,2.5,3.5]],{tip:'Each note on an &: the 1 arrives early, on the & of 4, and holds over the bar.'}),
   // Unit 5: borrowed chords

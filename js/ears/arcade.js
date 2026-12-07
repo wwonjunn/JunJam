@@ -253,7 +253,7 @@ function arcRef(q){
     return {pc:mod12(first),label:`First note ${pcName(first,false)}`,midi:first}; }
   if(q.gen==='chord'||q.gen==='inversion') return {pc:q.keyPc,label:`Root ${pcName(q.keyPc,false)}`};
   if(q.gen==='over') return {pc:q.keyPc,label:`Over ${q.chordName}`};
-  if(q.gen==='melody') return ARC.kind==='journey'?{pc:q.keyPc,label:`Home ${pcName(q.keyPc,false)}`}:{pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0]};   // in the Journey every note is a degree, heard against home (lit), as in the one-note steps: given the first note, the cadence didn't matter and the jump alone answered it
+  if(q.gen==='melody') return ARC.kind==='journey'&&!(q.lv&&q.lv.p.first)?{pc:q.keyPc,label:`Home ${pcName(q.keyPc,false)}`}:{pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0],given:true};   // in the Journey every note is a degree, heard against home (lit), as in the one-note steps (given the first note, the jump alone answers it, so that's a later step of its own: p.first)
   return null;
 }
 const arcLevel=()=>ARC.kind==='world'?arcRungs(ARC.world)[ARC.rung]:ARC.q?ARC.q.lv:ARC.pool[0];
@@ -271,6 +271,9 @@ function arcGen(){
   const c=R.kind==='devil'?(R.ctx.shared||(R.ctx.shared={})):R.ctx[lv.id]||(R.ctx[lv.id]={}), q=GEN[lv.gen](R.kind==='devil'?{...lv.p,hold:6}:lv.p,c,force);
   q.lv=lv; q.gen=lv.gen; q.review=!!force&&!force.fresh; q.stretch=R.kind!=='world'&&R.stretch.some(x=>x.id===lv.id); return q;
 }
+// In the Journey every note of a phrase or bass line gets the time one note gets, so a longer line is only longer, never
+// faster: the arcade's bigger enemies walk a little faster per note, which made a step's length and its speed change together
+function arcJourneyBeats(q){ if(ARC.kind!=='journey') return null; if(q.gen==='melody') return 4*q.mel.length; if(arcIsBass(q.gen)) return 2.8+4.5*q.roots.length; return null; }
 function arcCall(){
   const R=ARC; if(!R.active||R.mode!=='run') return; arcStop(); clearDraft();
   if(R.lives<=0||R.kind!=='world'&&R.kills>=R.target&&!R.mon) return arcOver();
@@ -278,7 +281,7 @@ function arcCall(){
   const q=R.q=arcSeeded(arcGen); R.n++; R.got=[]; R.done=false; R.tried=false;
   const bus=R.bus=newBus(); if(!bus) return;
   const t0=now()+0.1, end=arcSeeded(()=>q.play(bus,t0)), spb=60/R.bpm;
-  const sp=ARC_SPECIES[arcKind(q)], beats=(arcIsBass(q.gen)?6+1.3*q.roots.length:sp.beats)*(R.kind==='devil'?0.65:1);   // bigger enemies walk slower
+  const sp=ARC_SPECIES[arcKind(q)], beats=(arcJourneyBeats(q)??(arcIsBass(q.gen)?6+1.3*q.roots.length:sp.beats))*(R.kind==='devil'?0.65:1);   // bigger enemies walk slower
   // The monster steps out the moment the call's last sound starts (the note, the second note, the chord, the last chord
   // of a progression), and that's when your answer starts to count: nothing before it, and no gap after it.
   const spawn=Math.max(t0,end-arcTail(q));
@@ -293,7 +296,7 @@ function arcCall(){
   R.walk={x0:R.mon.x,t0:spawn,t1:R.close};   // it waits (out of sight, or where a brute stands) until then
   arcRender(); if(R.kind==='devil'||R.kind==='final') arcFxTheme(3); else if(R.kind==='world') arcFxTheme(Math.floor(R.rung/Math.max(1,arcRungs(R.world).length/4))); else arcFxTheme(Math.floor(4*R.kills/R.target));
   kbMarks={}; const ref=arcRef(q), refPc=ref?ref.pc:q.keyPc, lit=!(R.kind==='journey'&&jSet().lights===0);   // light the note you measure from, in every octave (not at a Journey step's Fluent tier)
-  if(lit&&refPc!=null) for(const m in keyEls) if(mod12(+m-refPc)===0) kbMarks[m]='k-root'; if(lit&&ref&&ref.midi) kbMarks[ref.midi]='k-chord'; paintKeys();
+  if(lit&&refPc!=null) for(const m in keyEls) if(mod12(+m-refPc)===0) kbMarks[m]='k-root'; if(ref&&ref.midi&&(lit||ref.given)) kbMarks[ref.midi]='k-chord'; paintKeys();
   R.tick=setInterval(()=>{ const t=now(), W=R.walk;
     if(t>=W.t0) R.mon.x=Math.max(0,W.x0*(W.t1-t)/(W.t1-W.t0));
     const ph=$('arcPhase'), at=R.q&&R.q.at; if(ph) ph.textContent=t>=R.open?'Your turn':!at?'Listen…':t<(at.home??at.line)?'The key…':t<at.line?'Home':'The line…';   // a bass line: which part is playing

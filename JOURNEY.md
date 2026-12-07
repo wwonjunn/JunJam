@@ -89,10 +89,40 @@ V at all.
 
 The phrase steps (two, three and four notes, 7 and 4 pulling home, the whole scale) light home, as the one-note degree
 steps do, and no longer name or light the first note. Given the first note, the cadence didn't matter and the jump from
-it answered the question; now each note is a degree heard against home, the next step after hearing one note at a time. Before, the bass sat in a
+it answered the question; now each note is a degree heard against home, the next step after hearing one note at a time. The first-note version came back later as its own step (see the second audit below). Before, the bass sat in a
 fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
 from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
 Gentle a key holds for four lines.
+
+## The second audit: one new thing per stage (2026-12)
+
+Every stage was compared with the one before it in the same game, hidden settings included (how many answers, how
+long the line, the time per note, what's lit, the instrument, the keys, how many chord types). Wherever two of those
+changed at once, a stage was added so each changes one. The rules it checked:
+
+- **Ears.** One new answer per stage (one note, one chord, one bass move, one progression), or one new demand (one
+  note longer, a new reference, a new pool), never two. The Journey's Ears runs give every note of a phrase or bass
+  line the time one note gets (4 beats a note, 4.5 a bass chord), so a longer line is only longer: before, the arcade's
+  bigger enemies walked faster per note, and the time per note fell as the length rose. The Journey's own copies of the
+  arcade levels keep one instrument (the arcade mixes timbres on some levels; in a step that was a second change).
+- **Drop and Threads.** One new chord type per stage, in three friendly keys; all 12 keys is its own stage. A new
+  progression is played in three keys before all 12.
+- **Lines.** One new rhythm (16ths, triplets) or one jump in length or range, not together.
+
+Added: four-note phrases before the ones with leaps; the old two-note step with the first note given (now 2.41),
+then three notes, before real licks (which now light their first note too, in 2.45, 2.49 and 8.15); the ♭7 before the
+♭3 in a major key; the ♯4 before the ♭2; over maj7: the chord tones, then the 9, then the 13; maj7 or maj9, add9 and
+6/9 before the pop colours; m7♭5 or °7 before any voicing; rootless maj7/m7/7, then maj9 or m9, before 13; ♭9, then ♯9,
+before ♭13 over a V; 7, 9 or 13 before the altered colours; m7 or m(maj7) before the line cliché chords; 7♭13, alt,
+7♯11 one at a time before aug; major or sus4, then sus2, before 7sus; one progression at a time in the J-pop names.
+In Drop: sus4 before sus2, 9 before 7sus, m(maj7) before m6, sevenths with the 3rd in the bass in C before all keys,
+and the minor iv, the backdoor, the Royal Road, Just the Two of Us, the passing °7 and the line cliché in three keys
+before all 12. In Threads: the spread on add9, then sus4, then m7, maj7 and 7 one at a time, and the Royal Road
+sevenths in your own time before the band; shell plus m9, 9, 13, 11 and 6/9 one at a time; shell alt and m7♭5;
+rootless form A on m9 and 13 separately, rootless m7♭5, 6/9, m6 and alt; every triad-over-bass shape on its own in
+three keys before any key; 4ths on 6/9, sus and 13. In Lines: one octave of the maj7 in 16ths before two, and a
+two-beat triplet phrase before a bar of them. The reading pages now say what 6/9, m(add9) and aug are before
+those stages use them. 383 stages became 450.
 
 Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
 is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.
