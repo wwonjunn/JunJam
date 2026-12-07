@@ -253,7 +253,7 @@ function arcRef(q){
     return {pc:mod12(first),label:`First note ${pcName(first,false)}`,midi:first}; }
   if(q.gen==='chord'||q.gen==='inversion') return {pc:q.keyPc,label:`Root ${pcName(q.keyPc,false)}`};
   if(q.gen==='over') return {pc:q.keyPc,label:`Over ${q.chordName}`};
-  if(q.gen==='melody') return {pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0]};
+  if(q.gen==='melody') return ARC.kind==='journey'?{pc:q.keyPc,label:`Home ${pcName(q.keyPc,false)}`}:{pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0]};   // in the Journey every note is a degree, heard against home (lit), as in the one-note steps: given the first note, the cadence didn't matter and the jump alone answered it
   return null;
 }
 const arcLevel=()=>ARC.kind==='world'?arcRungs(ARC.world)[ARC.rung]:ARC.q?ARC.q.lv:ARC.pool[0];

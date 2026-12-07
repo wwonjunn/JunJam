@@ -85,7 +85,11 @@ train it before the lines that use it: one chord, I or V (before the I/V lines),
 5). The key, then one chord; you play its root; then it resolves home, right or wrong, so you hear where it was
 pulling, and Hear both plays your chord and the right one each resolving. The tip and the bass page give a test that
 needs no perfect pitch: hum home over the chord. It's the bottom note of I, it floats on top of IV, and it doesn't fit
-V at all. Before, the bass sat in a
+V at all.
+
+The phrase steps (two, three and four notes, 7 and 4 pulling home, the whole scale) light home, as the one-note degree
+steps do, and no longer name or light the first note. Given the first note, the cadence didn't matter and the jump from
+it answered the question; now each note is a degree heard against home, the next step after hearing one note at a time. Before, the bass sat in a
 fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
 from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
 Gentle a key holds for four lines.
