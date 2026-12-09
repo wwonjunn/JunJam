@@ -94,18 +94,27 @@ GEN.melody=function(p,ctx,force){
     mel=from.semis.map(x=>base+x-from.semis[0]); gaps=from.durs.map(d=>Math.max(0.2,Math.min(0.9,d*0.55))); }   // its own rhythm, at about 110 bpm
   else { const sc=p.pool==='penta'||p.pool==='pull'?[0,2,4,7,9]:MAJOR, N=sc.length, at=i=>T+sc[((i%N)+N)%N]+12*Math.floor(i/N);
     const body=p.pool==='pull'?len-1:len;
-    let idx=pickOne(p.pool==='major'?[0,2,4]:[0,1,2,3,4])+(Math.random()<0.25?N:0); const ix=[idx];
+    let ix;
+    if(p.home&&len===2){ const d=pickOne([1,2,3,4]), h=pickOne([0,N]); ix=Math.random()<0.5?[h,d]:[d,h]; }   // one of the two is home: only one note to find
+    else { let idx=pickOne(p.pool==='major'?[0,2,4]:[0,1,2,3,4])+(Math.random()<0.25?N:0); ix=[idx];
     for(let k=1;k<body;k++){ const r=Math.random(), size=r<0.65?1:r<0.9||!p.leap?2:3; let dir=Math.random()<0.5?-1:1;
-      if(idx+dir*size<-2||idx+dir*size>N*2-1) dir=-dir; idx+=dir*size; ix.push(idx); }
+      if(idx+dir*size<-2||idx+dir*size>N*2-1) dir=-dir; idx+=dir*size; ix.push(idx); } }
     mel=ix.map(at);
     if(p.pool==='pull'){ // the last note pulls: 7 up to 1, or 4 down to 3, from wherever the phrase got to
       const last=mel[mel.length-1], up=Math.random()<0.5, tgt=up?12:4, src=up?11:5;
       let t=T+tgt; while(t<last-6) t+=12; while(t>last+6) t-=12; mel[mel.length-1]=t-tgt+src; mel.push(t-tgt+tgt); } }
   const ans=`${T}:${mel.join(',')}${gaps?':'+gaps.map(g=>+g.toFixed(2)).join(','):''}`, key=pcName(T,false)+' major', names=mel.map(m=>pcName(m,false)).join(' '), degs=mel.map(m=>DEG_LABEL[mod12(m-T)]).join(' ');
-  const run=(bus,t,slow=1)=>{ let at=t; mel.forEach((m,i)=>{ const g=(gaps?gaps[i]:0.45)*slow; tone(m,at,Math.max(0.18,g*0.93),96,'epiano',bus); at+=g; }); return at+0.2; };
-  return {prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.pool||'major'}:${len}`,keyPc:mod12(T),mel,
-    play:(bus,t)=>run(bus,cadNow?cadence(bus,t,T,false,'epiano',cad):t),compare:(pk,bus,t)=>run(bus,t,1.2),
+  // In the Journey each note rings about as long as the one-note steps' note, so it can be placed against home before
+  // the next one comes (the arcade's 0.45 s a note asked for two new things at once: a second note, and less time for
+  // each); at Gentle home sounds on its own after the key, then stays softly underneath the phrase
+  const jr=typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears', gentle=jr&&JR.tier===1, step=jr&&!gaps?0.9:0.45, drone=T-12;
+  const run=(bus,t,slow=1)=>{ let at=t; mel.forEach((m,i)=>{ const g=(gaps?gaps[i]:step)*slow; tone(m,at,Math.max(0.18,g*0.93),96,'epiano',bus); at+=g; }); if(gentle) tone(drone,t,at-t,40,'epiano',bus); return at+0.2; };
+  const q={prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.pool||'major'}:${len}`,keyPc:mod12(T),mel,
+    play:(bus,t)=>{ let e=cadNow?cadence(bus,t,T,false,'epiano',cad,jr?0.75:1)+(jr?0.55:0):t; q.at=jr?{key:t}:null;
+      if(gentle){ q.at.home=e; tone(drone,e,0.9,90,'epiano',bus); e+=1.3; } if(q.at) q.at.line=e; return run(bus,e); },
+    compare:(pk,bus,t)=>run(bus,t,1.2),
     reveal:{notes:mel,text:`${names}: ${degs} in ${key}.${from?` From ${from.lick.name}${from.lick.artist?` (${from.lick.artist})`:''}, in Lines.`:''}`}};
+  return q;
 };
 /* ---------------- moving your progress onto the new Ears curriculum (once) ----------------
    The levels were rebuilt around the music (2026-11): new orders, new ids, Intervals out of the game and Over the chord
@@ -345,7 +354,7 @@ function arcSeqNote(m){
       if(fs.every(Boolean)){ const alt=fs.join('-'); if(alt!==q.answer) return arcMiss(alt); } }
     return arcMiss('x'); }
   const want=mod12(q.mel[i]);   // a melody: note by note, a wrong note stops it there
-  if(mod12(m)!==want) return arcMiss('x');
+  if(mod12(m)!==want){ R.wrong={i,m}; return arcMiss('x'); }
   R.got.push(m); const dots=$('arcProg'); if(dots&&dots.children[i]) dots.children[i].className='ok';
   if(R.mon) R.mon.left=q.mel.length-R.got.length;
   if(R.got.length===q.mel.length) arcHit(R.got); else arcFxSeg(m);
@@ -406,7 +415,9 @@ function arcMiss(pick){
   const known=pick!=null&&pick!=='x'&&(q.options.some(o=>o.id===pick)||q.gen==='bass'&&String(pick).split('-').every(f=>BASS_FN[f]));
   const end=bus?q.compare(known?pick:null,bus,now()+0.15):now()+1.5;
   const lab=id=>(q.options.find(o=>o.id===id)||{}).label||(q.gen==='bass'?String(id).split('-').map(f=>BASS_RN[f]).join(' – '):'');
-  $('arcMsg').textContent=pick==null?`Too late. It was ${lab(q.answer)}.`:known?`You played ${lab(pick)}; it was ${lab(q.answer)}. Hear both.`:`It was ${lab(q.answer)}.`; $('arcMsg').className='lmsg no';
+  const w=R.wrong, dg=x=>DEG_LABEL[mod12(x-q.keyPc)]; R.wrong=null;
+  $('arcMsg').textContent=pick==null?`Too late. It was ${lab(q.answer)}.`:known?`You played ${lab(pick)}; it was ${lab(q.answer)}. Hear both.`
+    :q.gen==='melody'&&w&&R.kind==='journey'?`Note ${w.i+1} was ${dg(q.mel[w.i])}; you played ${dg(w.m)}. The phrase: ${q.mel.map(dg).join(' ')}.`:`It was ${lab(q.answer)}.`; $('arcMsg').className='lmsg no';
   $('verdict').className='verdict no'; $('verdict').textContent=q.reveal.text;
   if(q.reveal.notes){ kbMarks={}; q.reveal.notes.forEach(m=>kbMarks[m]='k-hint'); paintKeys(); }
   R.timer=setTimeout(arcCall,Math.max(1200,(end-now())*1000+500));

@@ -89,7 +89,10 @@ V at all.
 
 The phrase steps (two, three and four notes, 7 and 4 pulling home, the whole scale) light home, as the one-note degree
 steps do, and no longer name or light the first note. Given the first note, the cadence didn't matter and the jump from
-it answered the question; now each note is a degree heard against home, the next step after hearing one note at a time. The first-note version came back later as its own step (see the second audit below). Before, the bass sat in a
+it answered the question; now each note is a degree heard against home, the next step after hearing one note at a time. The first-note version came back later as its own step (see the second audit below). Two notes against home was still two new things at once after the one-note steps, so a step comes first where one of
+the two is home (one note to find, in a phrase you play back), and in the Journey each note rings 0.9 s (the arcade
+plays them 0.45 s apart; the one-note steps' note rings 1.1 s). At Gentle home plays on its own after the key and stays
+softly underneath the phrase. A miss says which note was wrong and what it was, by degree. Before, the bass sat in a
 fixed register by letter, so in C both I–IV and I–V went down by nearly the same distance, and the shapes changed
 from key to key. Two steps now come before the three-chord I/IV/V line: 4 or 5 into home, then all four moves. At
 Gentle a key holds for four lines.
@@ -122,7 +125,7 @@ sevenths in your own time before the band; shell plus m9, 9, 13, 11 and 6/9 one 
 rootless form A on m9 and 13 separately, rootless m7♭5, 6/9, m6 and alt; every triad-over-bass shape on its own in
 three keys before any key; 4ths on 6/9, sus and 13. In Lines: one octave of the maj7 in 16ths before two, and a
 two-beat triplet phrase before a bar of them. The reading pages now say what 6/9, m(add9) and aug are before
-those stages use them. 383 stages became 450.
+those stages use them. 383 stages became 450 (451 with the two-notes-one-home step).
 
 Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
 is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.
