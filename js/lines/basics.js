@@ -20,7 +20,7 @@ LICKS.push(
   // Unit 3: into minor
   Lk('p_b9up','Up the 7♭9, into minor',1,'Jazz',VtoI('d7b9','min7',2,2),S([4,7,10,13,12],[.5,.5,.5,.5,2]),{swing:1,tip:'B D F A♭: up from the 3rd, every note three half steps from the last. The A♭ falls to G, the 5th of Cm.'}),
   // Unit 4: phrases in the Groove rhythms
-  Lk('p_trip','Triplets: three notes to a beat',1,'Pop','six',S([9,7,4,7,4,2,0],1/3,1),{tip:'6 5 3, 5 3 2, then land on 1: three even notes in each beat (a triplet). Count 1-trip-let, 2-trip-let.'}),
+  Lk('p_trip','Triplets: three notes to a beat',1,'Pop','maj',S([9,7,4,7,4,2,0],1/3,1),{tip:'6 5 3, 5 3 2, then land on 1: three even notes in each beat (a triplet). Count 1-trip-let, 2-trip-let.'}),
   Lk('p_charl','A Charleston phrase: long, short',1,'Jazz','maj7',S([4,7,9,7],[1.5,2.5,1.5],2.5),{swing:1,tip:'Two bars of the Charleston: on 1, then the & of 2, held.'}),
   Lk('p_push','On the &s: 5 6 1',1,'Pop','maj',[[7,1,1.5],[9,1,2.5],[12,2.5,3.5]],{tip:'Each note on an &: the 1 arrives early, on the & of 4, and holds over the bar.'}),
   // Unit 5: borrowed chords

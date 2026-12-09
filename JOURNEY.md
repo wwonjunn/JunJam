@@ -7,7 +7,7 @@ than one was new, stages were added in between.
 
 The ladder every skill climbs, one rung at a time:
 
-1. **Hear it** on its own (one new sound).
+1. **Hear it** on its own (one new sound). A chord-type Ears step is answered by playing the chord, so it comes just after the shape's first Drop and uses only the keys you've shaped it in.
 2. **Shape it** on one chord type, in three friendly keys (C, F, G, or the chords of C major), with a demo the first time.
 3. **More keys**: a black-key group first where the shapes change (D, E, A), then all 12.
 4. **More chords**: two chords moving, then the whole progression, in your own time.
@@ -126,6 +126,35 @@ rootless form A on m9 and 13 separately, rootless m7♭5, 6/9, m6 and alt; every
 three keys before any key; 4ths on 6/9, sus and 13. In Lines: one octave of the maj7 in 16ths before two, and a
 two-beat triplet phrase before a bar of them. The reading pages now say what 6/9, m(add9) and aug are before
 those stages use them. 383 stages became 450 (451 with the two-notes-one-home step).
+
+## The third audit: six passes, each looking at something different (2026-12)
+
+The second audit compared each stage with the last one of its game, setting by setting, and missed 1.25: the trouble
+was in how the notes were played, and in the jump from the one-note game to the phrase game. So the third went through
+all 13 units six times, each pass with its own question:
+
+1. **Sound**: what each step actually plays (note lengths, gaps, register, instrument, what's heard before you
+   answer). Found: phrase notes at 0.45 s after one-note steps at 1.1 s, and home lit but never heard (fixed above).
+2. **Jumps between games**: the first step of each kind against the one it builds on. Found: one-note to two-note
+   (the two-notes-one-home step). Every "which chord type" step is answered by playing the chord on a random root in
+   any of the 12 keys, and several came before that chord's shape was taught at all (maj7 at 2.2, 7 at 2.5, m7♭5,
+   7♭9) or in only three keys (6/9, m(add9), 7♯9, m(maj7), 7♯11, aug). Now each comes after its shape's first Drop or
+   Threads step and asks only in those keys; m(add9), 7♯11 and aug got the shape step they never had (a Drop, a
+   Threads, a Drop), and the three sevenths together wait until all three are in all 12 keys.
+3. **Time**: answer time per note, tempo per tier, notes per second, band tempo. Found: the Groove progressions had
+   their own tempos (♩60 to 79 at Easy), so the first bossa step changed the groove, the tune and the tempo at once.
+   All Groove progressions now share one tempo (pop keeps its slower one), and the bossa bar is played first on the
+   tune you know, then on the bossa tune.
+4. **Help**: what's lit, given, demoed or warmed up. Nothing else found: Journey Ears runs never pull in other
+   levels, the root is named on every chord step, and help only goes away with a tier, never with a new stage.
+5. **Keys and hands**: every Journey lick was played in six random keys from all 12, the first one (1 3 5, at 1.6)
+   included, when only C, F and G triads had been played. A lick now uses only the keys its chord has been played in
+   (C, F and G for 1 3 5; then D, E and A join; the maj7, m7, 7, m7♭5, 7♭9 and IV/V licks in their Drop keys), each
+   key coming back in turn.
+6. **Knowledge**: every term and idea against the page that explains it, and what's new at the first Groove, Chart and
+   boss. Nothing more found after the second audit's 6/9, m(add9) and aug.
+
+451 stages became 455.
 
 Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
 is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.

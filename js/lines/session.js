@@ -117,9 +117,11 @@ function pickLineKeys(){
   const keys=[]; while(keys.length<1+TRANSFER_KEYS){ const k=weightedPick([...Array(12).keys()].filter(x=>!keys.includes(x)).map(pc=>({pc,w:keyWeight(pc,'hands')}))).pc; keys.push(k); }
   return keys;
 }
-function linesStart(id,rand=0){   // rand: the difficulty, when 🎲 picked it
+// only (a Journey step): just these keys, the ones whose chord you've played so far, in turn (each comes back)
+function cycleKeys(only){ const out=[]; while(out.length<1+TRANSFER_KEYS){ const sh=shuffled(only); if(out.length&&sh[0]===out[out.length-1]&&sh.length>1) sh.push(sh.shift()); out.push(...sh); } return out.slice(0,1+TRANSFER_KEYS); }
+function linesStart(id,rand=0,only=null){   // rand: the difficulty, when 🎲 picked it
   const lick=lickById(id); if(!lick) return;
-  let keys=pickLineKeys(); if(lick.home) keys=[lick.home.pc,...keys.filter(k=>k!==lick.home.pc)].slice(0,keys.length);   // a lick from a transcription: learn it in its own key first
+  let keys=only&&only.length?cycleKeys(only):pickLineKeys(); if(lick.home) keys=[lick.home.pc,...keys.filter(k=>k!==lick.home.pc)].slice(0,keys.length);   // a lick from a transcription: learn it in its own key first
   Object.assign(LINES,{active:true,lick,keys,round:0,clean:0,results:[],bus:null,xp:0,advance:0,plan:null,after:null,rand,clockT:0,deadline:0,limit:0});
   LINES.lives=LINES.maxLives=linesJ()?jSet().lives||3:0;
   synth.init(); hideOv(); document.body.classList.add('nohud','linesmode'); document.body.classList.remove('menu');
@@ -162,7 +164,7 @@ const linesLearnStep=()=>LINES.plan?!!LINES.plan[LINES.round].learn:LINES.round=
 function linesRender(){
   const L=LINES, inst=L.inst, learn=linesLearnStep(), step=L.plan?L.plan[L.round]:null;
   $('lTitle').textContent=L.lick.name; $('lFav').textContent=isFav(L.lick.id)?'♥':'♡'; $('lFav').title=isFav(L.lick.id)?'Remove from favourites':'Add to favourites';
-  $('lCount').textContent=step?`${step.label} · ${L.round+1} of ${L.plan.length}`:learn?'Learn it':L.round<=TRANSFER_KEYS?`New key ${L.round} of ${TRANSFER_KEYS}`:`Key ${L.round} · keeps going`;
+  $('lCount').textContent=step?`${step.label} · ${L.round+1} of ${L.plan.length}`:learn?'Learn it':L.round<=TRANSFER_KEYS?`${new Set(L.keys).size<L.keys.length?'Key':'New key'} ${L.round} of ${TRANSFER_KEYS}`:`Key ${L.round} · keeps going`;
   $('lLoop').hidden=!!L.plan||linesJ(); $('lLoop').setAttribute('aria-pressed',!!LDATA.loop);
   $('lChords').textContent=inst.nochord?'Just the line, no chord':inst.chords.map(c=>symText(c)).join('  →  ');
   $('lSub').textContent=learn?'Listen, then play it back on your keyboard, anywhere on it. Any octave works.'+(L.lick.tip?' '+L.lick.tip:'')

@@ -160,7 +160,8 @@ const GEN={
   chord(p,ctx,force){
     const set=force&&force.options?force.options:p.set, tb=timbreFor(p,true);
     const ans=answerFrom(set,'chord:',force,ctx);
-    const pc=pickKeyPc(), style=p.style==='mixed'?pickOne(['close','open','rootless']):(p.style||'close');
+    // p.keys (a Journey step): roots only in the keys you've played these shapes in, since the answer is the chord itself
+    const pc=p.keys?(ctx.lastPc=pickOne(p.keys.length>1?p.keys.filter(k=>k!==ctx.lastPc):p.keys)):pickKeyPc(), style=p.style==='mixed'?pickOne(['close','open','rootless']):(p.style||'close');
     const v=id=>voiceChord(Q[id],pc,style);
     const notes=v(ans), q=Q[ans];
     const styleName={close:'close',open:'open',rootless:'rootless'}[style];
