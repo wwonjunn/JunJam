@@ -68,7 +68,11 @@ function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out
   if(fmt==='lines'){ const L=lickById(c); if(!L) return out; out.lead=L.tip||`A new line: ${L.name}.`; out.more='The first key shows the notes. After that, the same line in new keys, from your ear and hands.';
     try{ const key=(g.keys||[0])[0], inst=lickInstance(L,key); out.figs.push({fig:'line',lick:L.id,key,n:inst.notes.map(x=>x.midi)}); }catch(e){}
     return out; }
-  if(fmt==='threads'){ const L=SYS_LEVEL[c], W=sysWorldOf(c); out.lead=L?`${L.name}.`:''; out.more=[L&&L.goal,W&&W.why].filter(Boolean).join(' ');
+  if(fmt==='threads'){ const L=SYS_LEVEL[c], W=sysWorldOf(c); out.lead=(L&&L.goal)||(L?`${L.name}.`:''); out.more=W&&W.why||'';
+    try{ const deck=sysDeck(L,W.id,false), seen=new Set(), items=[];   // the voicing on a few of its chords, to see and hear
+      for(const cd of deck){ const k=cd.qid+':'+cd.rpc; if(seen.has(k)&&!L.prog) continue; seen.add(k); const v=sysRealize(cd.forms[0],cd.rpc), n=[...v.lh,...v.rh];
+        items.push({n,l:symText(sysT([],[],cd.rpc,cd.qid))}); if(items.length>=(L.prog&&SYS_PROGS[L.prog]?Math.min(4,SYS_PROGS[L.prog].ch.length):3)) break; }
+      if(items.length) out.figs.push({fig:'ex',e:{seq:items.map(x=>x.n),l:items.map(x=>x.l).join(L.prog?' → ':', ')}}); }catch(e){}
     return out; }
   if(fmt==='comp'){ const r=c;
     if(typeof r==='string'){ const b=typeof gigById==='function'&&gigById(r); out.lead=b?`A real chart: ${b.title}.`:st.name+'.';
@@ -93,7 +97,7 @@ const JHOW={ears:'A monster walks in after each call: answer before it reaches y
 
 function jBriefHTML(st,tier){ const g=st.go, fmt=Object.keys(g)[0], W=jWhatNew(st), m=jMarks(st.id), T=JTIER[tier], ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel',K:'Know'};
   JFIGPLAY={};
-  const figs=W.figs.map(f=>{ if(f.fig==='line') return jLineFigHTML(f); if(f.fig==='grid') return jGridHTML(f.rows,f.title); return jFigHTML(f); }).join('');
+  const figs=W.figs.map(f=>{ if(f.fig==='ex') return jExHTML(f.e); if(f.fig==='line') return jLineFigHTML(f); if(f.fig==='grid') return jGridHTML(f.rows,f.title); return jFigHTML(f); }).join('');
   const was=JR; JR={fmt,tier,cfg:g[fmt],step:st.id}; const what=jTierWhat(fmt,tier); JR=was;
   return `${jUnitIntroHTML(st)}<div class="jb-k">Journey ${st.num} · ${ang[st.a]||''} · ${st.fmt}<span class="jmk m${m}">${jDots(m)}</span></div>
     <h2>${gigAccHTML(st.name)}</h2>

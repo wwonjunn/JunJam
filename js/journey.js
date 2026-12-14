@@ -543,7 +543,7 @@ const jDots=m=>'●'.repeat(m)+'○'.repeat(3-m);
 // a tier in a few words, for the results screen
 function jTierWhat(fmt,t){ const c=(JSET[fmt]||[])[t]||{};
   return fmt==='ears'?`from ♩${c.bpm}, ${c.target} calls, ${c.lives} lives${c.lights?'':', no lit keys'}`:fmt==='drop'?`♩${c.bpm}, ${c.n} chords, ${c.lives} lives`
-    :fmt==='threads'?(JR&&SYS_LEVEL[JR.cfg]&&!SYS_LEVEL[JR.cfg].bpm?`each chord in ${c.clock} seconds`:`the band ${c.bpm<0?`${-c.bpm} slower`:c.bpm>0?`${c.bpm} faster`:'at tempo'}, ${c.lives} lives`):fmt==='lines'?`♩${c.tempo}, a ${t===3?'tight':'shorter'} clock, ${c.lives} lives`
+    :fmt==='threads'?(JR&&SYS_LEVEL[JR.cfg]&&!SYS_LEVEL[JR.cfg].bpm?(c.clock?`each chord in ${c.clock} seconds`:'no clock: take the time you need'):`the band ${c.bpm<0?`${-c.bpm} slower`:c.bpm>0?`${c.bpm} faster`:'at tempo'}, ${c.lives} lives`):fmt==='lines'?`♩${c.tempo}, a ${t===3?'tight':'shorter'} clock, ${c.lives} lives`
     :fmt==='comp'?`on ${({easy:'Easy',normal:'Normal',hard:'Hard'})[c.diff]}`:''; }
 const JDAY=864e5;
 // marks: s.m, 0 to 3. Older saves had Cleared / Reliable / Kept, all earned at what is now the Gentle tier
