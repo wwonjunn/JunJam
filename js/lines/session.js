@@ -141,7 +141,7 @@ function linesRound(){
   const step=LINES.plan?LINES.plan[LINES.round]:null; if(step) LINES.lick=lickById(step.id);   // a practice session: each step names its lick and key
   const ref=step?step.key:LINES.keys[LINES.round];
   const inst=lickInstance(LINES.lick,ref);
-  Object.assign(LINES,{inst,idx:0,offset:null,mistakes:0,revealed:linesLearnStep(),done:false});
+  Object.assign(LINES,{inst,idx:0,offset:null,mistakes:0,revealed:linesLearnStep(),done:false,memo:false});
   $('lMsg').textContent=''; $('lMsg').className='lmsg';
   kbMarks={}; linesClockStop(); linesRender();
   setTimeout(()=>{ if(!LINES.active) return; const secs=linesPlay(); if(linesJ()&&!linesLearnStep()) linesClock(secs); },250);
@@ -167,7 +167,7 @@ function linesRender(){
   $('lCount').textContent=step?`${step.label} · ${L.round+1} of ${L.plan.length}`:learn?'Learn it':L.round<=TRANSFER_KEYS?`${new Set(L.keys).size<L.keys.length?'Key':'New key'} ${L.round} of ${TRANSFER_KEYS}`:`Key ${L.round} · keeps going`;
   $('lLoop').hidden=!!L.plan||linesJ(); $('lLoop').setAttribute('aria-pressed',!!LDATA.loop);
   $('lChords').textContent=inst.nochord?'Just the line, no chord':inst.chords.map(c=>symText(c)).join('  →  ');
-  $('lSub').textContent=learn?'Listen, then play it back on your keyboard, anywhere on it. Any octave works.'+(L.lick.tip?' '+L.lick.tip:'')
+  $('lSub').textContent=learn&&L.memo?'Same key, from memory now. Press N if you need the notes.':learn?'Listen, then play it back on your keyboard, anywhere on it. Any octave works.'+(L.lick.tip?' '+L.lick.tip:'')
     :'Same lick, new key. Play it without looking; press N if you need the notes.';
   if(linesJ()){ $('lCount').textContent+=` · lives ${'●'.repeat(Math.max(0,L.lives))}${'○'.repeat(Math.max(0,L.maxLives-L.lives))}`;
     if(!$('lClock')) $('lDots').insertAdjacentHTML('beforebegin','<div class="lclock" id="lClock"><i></i></div>'); $('lClock').hidden=learn||L.done; }
@@ -175,7 +175,7 @@ function linesRender(){
   $('lDots').innerHTML=inst.notes.map((_,i)=>`<i class="${i<L.idx?'on':i===L.idx&&!L.done?'cur':''}"></i>`).join('');
   $('lStaff').innerHTML=L.revealed?lineStaffSVG(inst,L.idx,L.done):'<p class="fine">Notes hidden. Hear it with R, or press N to show them.</p>';
   $('lShow').hidden=L.revealed; $('lNext').hidden=!L.done;
-  if(learn&&!L.done){ kbMarks={}; const n=inst.notes[L.idx]; kbMarks[n.midi+(L.offset??0)]='k-hint'; }
+  if(learn&&!L.done&&!L.memo){ kbMarks={}; const n=inst.notes[L.idx]; kbMarks[n.midi+(L.offset??0)]='k-hint'; }
   paintKeys();
 }
 // The lick in real rhythm notation on one treble staff: stems, flags, beams per beat, dots, ties, bar lines every 4 beats.
@@ -299,6 +299,10 @@ function linesNote(m){
 }
 function linesRoundDone(){
   const L=LINES, learn=linesLearnStep(), clean=L.mistakes===0&&(learn||!L.revealed);
+  // a long line (8 notes or more): once guided, then once more in the same key from memory, before any new key
+  if(learn&&!L.plan&&!L.memo&&L.inst.notes.length>=8){ L.memo=true; L.idx=0; L.mistakes=0; L.revealed=false; kbMarks={};
+    $('lMsg').textContent='Got it. Once more in this key, from memory: no lights, notes hidden. R to hear it again, N for the notes.'; $('lMsg').className='lmsg ok';
+    linesRender(); setTimeout(()=>{ if(LINES.active&&LINES.memo&&!LINES.idx) linesPlay(); },700); return; }
   linesClockStop(); L.done=true; L.results.push({ref:L.plan?L.plan[L.round].key:L.keys[L.round],clean,mistakes:L.mistakes,revealed:!learn&&L.revealed,step:L.plan?L.plan[L.round]:null});
   if(!learn&&clean&&L.round<=TRANSFER_KEYS) L.clean++;   // stars count the first five new keys only
   if(!learn&&typeof JR!=='undefined'&&JR&&JR.fmt==='lines'&&JR.cfg===L.lick.id) jrAttempt(clean,L.plan?null:L.keys[L.round]);

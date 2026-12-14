@@ -217,9 +217,18 @@ So now (2026-12-14):
 - **Charts and bosses** ask only what Build steps have taught by then: a colour graded like a taught chord stays (D7♭13
   like D7, C6 like C); one that isn't is asked as the nearest taught chord, the card saying what the chart has (Unit 1:
   F for Fmaj7, G for G7); a bass note under a chord not built yet is left off.
+- **Ears, the same rule**: a new sound (a degree, a bass move, a chord type, a note over a chord, a progression) used
+  to be met as the first question, cold, at the cost of a life. Now a Gentle run starts with each new sound played
+  twice with its name and the answer lit, played back with nothing at stake ("vi in the bass", "m7♭5", "Royal Road"),
+  then the questions. And a phrase step never brings in a note: 2.50 and 2.54 had real licks with ♭3, ♭7, ♭2 and ♭6 in
+  them before any ear step had taught a note outside the key (64% and 77% of them); they're now in-key fragments, and
+  the chromatic ones wait for 8.15, after 8.4.
+- **Lines**: a line of 8 notes or more is played once guided, then once more in the same key from memory (no lights,
+  notes hidden, nothing at stake) before it moves to new keys.
 - **tests/prereq.test.js** walks all 520 steps and everything each can ask (Drop chords, inversions and progressions,
   Ears steps answered by playing a chord, Threads voicings sampled from their decks, every chart and boss tune after
-  the reduction) and fails on anything no earlier Build step taught. It replaces reading the list by eye.
+  the reduction) and fails on anything no earlier Build step taught; and every ear step's sounds, which must each come in a step about
+  them (never inside a phrase, at most three at once). It replaces reading the list by eye.
 
 ## Unit 1: Home key (14 stages → 38, then 47 with its Lines)
 

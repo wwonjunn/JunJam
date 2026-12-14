@@ -74,12 +74,13 @@ ARC_MEL.levels.forEach((l,i)=>Object.assign(l,{world:ARC_MEL,index:i}));
 const arcWorld=id=>id==='melody'?ARC_MEL:WORLDS.find(w=>w.id===id);
 const arcLv=id=>LEVELS[id]||ARC_MEL.levels.find(l=>l.id===id)||(String(id).startsWith('pick:')?arcPickLevel(id.slice(5)):undefined);
 // A piece of a real lick: len notes in a row, no wider than an octave and a bit; licks you've starred come up half the time
-function melLickPiece(len){
+function melLickPiece(len,degs=null){   // degs: only pieces whose every note is one of these (degrees of the key), for a Journey step before the notes between are taught
   if(typeof allLicks!=='function') return null;
   const pool=allLicks().filter(l=>l.notes&&l.notes.length>=len&&(l.diff||1)<=(len>=5?3:2)), known=pool.filter(l=>LDATA.stars[l.id]);
-  for(let n=0;n<30;n++){ const src=known.length>=3&&Math.random()<0.5?known:pool, l=pickOne(src); if(!l) return null;
+  for(let n=0;n<(degs?400:30);n++){ const src=known.length>=3&&Math.random()<0.5?known:pool, l=pickOne(src); if(!l) return null;
     const i=rint(0,l.notes.length-len), seg=l.notes.slice(i,i+len), semis=seg.map(x=>x[0]);
     if(Math.max(...semis)-Math.min(...semis)>14||semis.some((x,k)=>k&&x===semis[k-1])) continue;
+    if(degs&&!semis.every(x=>degs.includes(mod12(x)))) continue;
     return {lick:l,semis,durs:seg.map(x=>x[1])}; }
   return null;
 }
@@ -90,7 +91,7 @@ GEN.melody=function(p,ctx,force){
   const T=ctx.key, len=Array.isArray(p.len)?rint(p.len[0],p.len[1]):p.len, cad=pickCadence(false,ctx);
   let mel, gaps=null, from=null;
   if(force&&force.answer){ const [t0,ns,gs]=force.answer.split(':'); mel=ns.split(',').map(n=>+n-(+t0)+T); if(gs) gaps=gs.split(',').map(Number); }   // a missed melody, back again in the new key
-  else if(p.pool==='lick'&&(from=melLickPiece(len))){ let base=T+from.semis[0]; while(base+Math.min(...from.semis)-from.semis[0]<55) base+=12; while(base+Math.max(...from.semis)-from.semis[0]>81) base-=12;
+  else if(p.pool==='lick'&&(from=melLickPiece(len,p.degs))){ let base=T+from.semis[0]; while(base+Math.min(...from.semis)-from.semis[0]<55) base+=12; while(base+Math.max(...from.semis)-from.semis[0]>81) base-=12;
     mel=from.semis.map(x=>base+x-from.semis[0]); gaps=from.durs.map(d=>Math.max(0.2,Math.min(0.9,d*0.55))); }   // its own rhythm, at about 110 bpm
   else { const sc=p.pool==='penta'||p.pool==='pull'?[0,2,4,7,9]:MAJOR, N=sc.length, at=i=>T+sc[((i%N)+N)%N]+12*Math.floor(i/N);
     const body=p.pool==='pull'?len-1:len;
@@ -238,7 +239,7 @@ function arcStart(world,fromRung=null){
   const pick=world.startsWith('pick:')?world.slice(5):null, jour=world==='journey'&&typeof JR!=='undefined'&&JR&&JR.levels;
   const kind=jour?'journey':pick?'pick':world==='final'?'final':devil?'devil':world==='daily'||world==='weekly'?world:'world', id=kind==='daily'?arcDay():kind==='weekly'?arcWeek():null;
   Object.assign(ARC,{active:true,mode:'run',kind,world,maxLives:devil?1:ARC_LIVES,q:null,done:true,open:Infinity,mon:null,spell:0,rung:0,rungOk:0,lives:devil?1:ARC_LIVES,score:0,combo:0,n:0,right:0,kills:0,misses:0,bpm:kind==='weekly'?84:72,ctx:{},again:[],missed:{},xp:0,top:0,rng:null,waveId:id});
-  if(jour){ const c=jSet(); ARC.pool=JR.levels; ARC.stretch=[]; ARC.target=c.target||16; ARC.bpm=c.bpm||72; ARC.lives=ARC.maxLives=c.lives||ARC_LIVES; }   // a Journey step at its tier
+  if(jour){ const c=jSet(); ARC.pool=JR.levels; ARC.stretch=[]; ARC.target=c.target||16; ARC.bpm=c.bpm||72; ARC.lives=ARC.maxLives=c.lives||ARC_LIVES; ARC.meet=typeof jEarMeet==='function'?jEarMeet(JR.step):[]; ARC.meetN=ARC.meet.length; }   // (Gentle: each new sound met first, named and lit)   // a Journey step at its tier
   else if(pick){ ARC.pool=[arcPickLevel(pick)]; ARC.stretch=[]; ARC.target=Infinity; ARC.bpm=ARCDATA.pick.bpm; ARC.pickWhat=pick; ARC.stat={}; }
   else if(devil){ ARC.pool=arcRungs(world).filter(l=>!l.boss); ARC.stretch=[]; ARC.target=Infinity; }
   else if(kind==='final'){ ARC.pool=ARC_WORLDS.flatMap(w=>arcRungs(w).filter(l=>!l.boss)); ARC.stretch=[]; ARC.target=Infinity; ARC.bossNext={...ARC_BOSS.final,kind:'final',pool:ARC.pool}; }
@@ -285,6 +286,7 @@ function arcGen(){
 function arcJourneyBeats(q){ if(ARC.kind!=='journey') return null; if(q.gen==='melody') return 4*q.mel.length; if(arcIsBass(q.gen)) return 2.8+4.5*q.roots.length; return null; }
 function arcCall(){
   const R=ARC; if(!R.active||R.mode!=='run') return; arcStop(); clearDraft();
+  if(R.kind==='journey'&&R.meet&&R.meet.length) return arcMeetCall();
   if(R.lives<=0||R.kind!=='world'&&R.kills>=R.target&&!R.mon) return arcOver();
   R.lifeNext=R.kind!=='pick'&&!R.mon&&!R.bossNext&&R.n>=4&&arcSeeded(()=>Math.random()<1/ARC_LIFE_EVERY);
   const q=R.q=arcSeeded(arcGen); R.n++; R.got=[]; R.done=false; R.tried=false;
@@ -369,7 +371,7 @@ function arcNotes(notes){
   if(pick===q.answer) arcHit(notes); else arcMiss(pick);
 }
 function arcHit(notes){
-  const R=ARC; R.done=true; clearInterval(R.tick);
+  const R=ARC; if(R.q&&R.q.meet) return arcMeetDone(true); R.done=true; clearInterval(R.tick);
   const left=Math.min(1,Math.max(0,(R.close-now())/(R.close-R.callEnd))), mult=1+Math.min(2,R.combo*0.1), fire=R.spell>=ARC_SPELL;
   const pts=Math.round((100+100*left)*mult*(fire?3:1)*(R.mon.brute?1.5:1)*(1+0.35*(arcNeed(R.q)-1))*(R.kind==='devil'?2:1));
   R.score+=pts; R.combo++;
@@ -401,7 +403,7 @@ function arcHit(notes){
   R.timer=setTimeout(R.won?arcOver:arcCall,wait);
 }
 function arcMiss(pick){
-  const R=ARC, q=R.q; R.done=true; clearInterval(R.tick);
+  const R=ARC, q=R.q; if(q&&q.meet) return arcMeetDone(false); R.done=true; clearInterval(R.tick);
   if(R.mon&&R.mon.life){ arcFxMiss(); R.mon=null; arcRender(); $('arcMsg').textContent=`💚 It got away: no harm done. It was ${(q.options.find(o=>o.id===q.answer)||{}).label}.`; $('arcMsg').className='lmsg';   // a missed fairy costs nothing
     killBus(R.bus); const b2=R.bus=newBus(); const e2=b2?q.compare(null,b2,now()+0.15):now()+1; R.timer=setTimeout(arcCall,Math.max(1200,(e2-now())*1000+400)); return; }
   arcPickStat(false); if(R.kind==='world'){ R.recent.push(0); R.bpm=Math.max(72,R.bpm-6); }   // a miss: a little more time on the next ones

@@ -183,3 +183,59 @@ function bdKey(e){ if(!BUILD.active) return false; const k=e.key.toLowerCase();
 function jbStop(){ if(!BUILD.active) return; BUILD.active=false; killBus(BUILD.bus); kbGuide=null; kbGuide2=null; document.body.classList.remove('bdmode'); $('buildStage').hidden=true; }
 // MIDI: a chord held and let go without finishing it is graded as it was
 function jbReleased(){ const B=BUILD; if(!B.active||B.done||!B.peak) return; const n=B.peak; B.peak=null; buildNotes(n,true); }
+
+/* ---------------- Ears: meet a new sound before it's asked ----------------
+   An ear step's new sounds (a degree, a bass move, a chord type, a note over a chord, a progression) used to be met
+   as the first question, cold, at the cost of a life. Now, at Gentle, each one is played first with its name and its
+   keys lit, and you play it back, twice, in two keys, with nothing at stake. What's new is what no earlier ear step
+   could ask (sampled from the steps' own generators, so it follows the levels as they are). A phrase step (melody)
+   never brings anything new: the notes in it are met on their own first (tests/prereq.test.js checks it). */
+function jEarAtoms(q,lv){ const g=lv.gen;
+  if(g==='degree') return [`deg${lv.p&&lv.p.minor?'m':''}:${q.answer}`];
+  if(g==='melody') return q.mel.map(m=>'deg:'+mod12(m-q.keyPc));
+  if(g==='bass') return String(q.answer).split('-').map(f=>'fn:'+f);
+  if(g==='over') return [String(q.item)];
+  return [g+':'+q.answer]; }
+const jEarLv=e=>typeof e==='string'?arcLv(e):jLv(...e);
+let JEAR=null;   // step id -> [{atom, lv}] the sounds it brings in
+function jEarNew(id){ if(!JEAR){ JEAR={}; const seen=new Set();
+    JSTEPS.forEach(s=>{ if(!s.go||!s.go.ears) return; const fresh=[];
+      s.go.ears.forEach(e=>{ const lv=jEarLv(e); if(!lv||!GEN[lv.gen]) return; const ctx={};
+        for(let i=0;i<40;i++){ let q; try{ q=GEN[lv.gen](lv.p,ctx); }catch(err){ break; } jEarAtoms(q,lv).forEach(a=>{ if(!seen.has(a)&&!fresh.some(f=>f.atom===a)) fresh.push({atom:a,lv}); }); } });
+      fresh.forEach(f=>seen.add(f.atom)); JEAR[s.id]=fresh; }); }
+  return JEAR[id]||[]; }
+// a question from the step's level with that sound in it
+function jEarQ(m){ const ctx={}; for(let i=0;i<120;i++){ let q; try{ q=GEN[m.lv.gen](m.lv.p,ctx); }catch(err){ return null; } if(jEarAtoms(q,m.lv).includes(m.atom)){ q.lv=m.lv; q.gen=m.lv.gen; return q; } } return null; }
+function jEarName(m,q){ const a=m.atom, n=+a.split(':').pop();
+  if(a.startsWith('degm:')) return `${DEG_LABEL[n]} in a minor key`;
+  if(a.startsWith('deg:')) return DEG_LABEL[n];
+  if(a.startsWith('fn:')){ const f=a.slice(3); return `${BASS_RN[f]} in the bass`; }
+  if(['chord','prog'].includes(m.lv.gen)&&typeof arcAnsLabel==='function'){ const l=arcAnsLabel(m.lv,String(q.answer)); if(l&&l!==String(q.answer)) return l.replace(/ \/ (\S+)$/,' with the $1 in the bass'); }   // one name for it (the option labels vary their spelling)
+  const o=(q.options||[]).find(x=>String(x.id)===String(q.answer)); return o?o.label:a; }
+// the meet rounds for a run: each new sound twice (at most three sounds), only at Gentle
+function jEarMeet(id){ if(!JR||JR.tier!==1) return []; return jEarNew(id).slice(0,3).flatMap(m=>[{...m,k:0},{...m,k:1}]); }
+function arcMeetCall(){ const R=ARC, m=R.meet[0]; let q=jEarQ(m); if(!q){ R.meet.shift(); return arcCall(); }
+  q.meet=m; R.q=q; R.got=[]; R.done=false; R.tried=false; m.tries=m.tries||0;
+  const bus=R.bus=newBus(); if(!bus) return; const t0=now()+0.1, end=q.play(bus,t0);
+  R.open=Math.max(t0,end-arcTail(q)); R.callEnd=R.open; R.close=Infinity;
+  R.mon={hp:1,max:1,face:'',size:0,segs:arcNeed(q),left:arcNeed(q),x:1,meet:true}; R.walk={x0:1,t0:Infinity,t1:Infinity};
+  arcRender(); arcMeetLight(q);
+  const name=jEarName(m,q), all=R.meetN, at=all-R.meet.length+1;
+  $('arcPhase').textContent=`New sound · ${at} of ${all}`;
+  $('arcMsg').innerHTML=`<b>${gigAccHTML(name)}</b>. Listen, then play it back: the answer is lit. Nothing to lose here.${q.reveal&&q.reveal.text?`<br><span class="fine">${gigAccHTML(q.reveal.text)}</span>`:''}`; $('arcMsg').className='lmsg';
+  $('verdict').className='verdict'; $('verdict').textContent=`New: ${name}`; }
+function arcMeetLight(q){ kbMarks={}; const lo=typeof kbBuiltAt!=='undefined'?kbBuiltAt:48;
+  const put=pc=>{ let m=lo+mod12(pc-lo); kbMarks[m]='k-hint'; };
+  if(arcIsBass(q.gen)) q.roots.forEach(put);   // a bass line: its roots
+  else if(q.gen==='melody') q.mel.forEach(m=>put(mod12(m)));
+  else if(q.reveal&&q.reveal.notes) (typeof kbFit==='function'?kbFit(q.reveal.notes):q.reveal.notes).forEach(m=>kbMarks[m]='k-hint');
+  paintKeys(); }
+// your answer to a meet round: right, the next one; wrong, hear it again and try again (twice, then on anyway)
+function arcMeetDone(ok){ const R=ARC, q=R.q, m=q.meet; R.done=true; const name=jEarName(m,q);
+  if(ok||++m.tries>=2){ R.meet.shift(); R.mon=null; $('arcMsg').textContent=ok?`That's it: ${name}.${R.meet.length?'':' Now the real thing, with no lights.'}`:`It was ${name}. On to the next.`; $('arcMsg').className=ok?'lmsg ok':'lmsg';
+    let wait=ok?900:1400; if(ok&&q.resolve){ killBus(R.bus); const b=R.bus=newBus(); if(b) wait=Math.max(wait,(q.resolve(b,now()+0.12)-now())*1000+150); }
+    if(!R.meet.length) wait+=900; R.timer=setTimeout(arcCall,wait); return; }
+  killBus(R.bus); const bus=R.bus=newBus(); const end=bus?q.compare(null,bus,now()+0.15):now()+1;
+  $('arcMsg').textContent=`Not that one. Hear ${name} again, and play the lit answer.`; $('arcMsg').className='lmsg no';
+  R.got=[]; const d=$('arcProg'); if(d) [...d.children].forEach(c=>c.className='');
+  setTimeout(()=>{ if(R.q===q){ R.done=false; R.open=now(); } },Math.max(300,(end-now())*1000)); }

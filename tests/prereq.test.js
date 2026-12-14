@@ -14,4 +14,10 @@ const bad=vm.runInContext('jPrereqs()',ctx);
 bad.forEach(b=>console.log(`FAIL ${b.num} ${b.name}: not taught yet: ${b.missing.join(', ')}`));
 const n=vm.runInContext('JSTEPS.length',ctx);
 console.log(bad.length?`${bad.length} of ${n} steps ask for something not taught first`:`OK: all ${n} steps ask only for what was taught first`);
-process.exit(bad.length?1:0);
+// Ears: a new sound (a degree, a bass move, a chord type, a note over a chord, a progression) comes in only in a step
+// about it, where the Gentle run meets it first, named and lit; never inside a phrase (a melody), and at most three at once
+const ear=vm.runInContext(`JSTEPS.filter(s=>s.go&&s.go.ears).map(s=>({num:s.num,name:s.name,mel:s.go.ears.every(e=>jEarLv(e).gen==='melody'),fresh:[...new Set(jEarNew(s.id).map(f=>{ const p=f.atom.split(':'); return p[0]==='over'?'over: the '+overRole(+p[2],p[1]):f.atom; }))]}))`   /* (a note over a chord counts by its role: the 3rd over maj7 and m7 is one new thing) */,ctx);
+const ebad=ear.filter(e=>e.fresh.length&&(e.mel||e.fresh.length>3));
+ebad.forEach(e=>console.log(`FAIL ${e.num} ${e.name}: ${e.mel?'a phrase step brings in':'too many new sounds at once'}: ${e.fresh.join(', ')}`));
+console.log(ebad.length?`${ebad.length} ear steps bring in sounds the wrong way`:`OK: ${ear.filter(e=>e.fresh.length).length} of ${ear.length} ear steps bring in new sounds, each met first in a step about it`);
+process.exit(bad.length||ebad.length?1:0);
