@@ -43,9 +43,8 @@ function chStart(id,o={}){   // o: a song to play instead of a chart by id, and 
   if(id==='random'){ const all=chSongs().filter(s=>!CH.song||s.id!==CH.song.id); id=all[Math.floor(Math.random()*all.length)].id; CH.random=true; } else CH.random=false;
   const song=o.song||gigById(id)||chSongs()[0], D=CH_DIFF[CHDATA.diff], bpm=Math.round(Math.min(D.max,song.tempo*D.tempo)), spb=60/bpm;
   const T=jr&&typeof jTaughtQ==='function'?jTaughtQ(JR.step):null;   // a Journey run: only the chord types taught so far (jCompPlain)
-  const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; let qid=ch.c.qid; if(T) qid=jCompPlain(qid,T); const q=Q[qid]; if(!q) return;
-    const c=qid===ch.c.qid?ch.c:{...ch.c,qid,suf:q.suf};
-    cards.push({bi,beat,dur,c,q,sym:rootName(c.root)+c.suf+(c.bass?'/'+rootName(c.bass):''),src:ch.c,was:c===ch.c?null:rootName(c.root)+ch.c.suf,state:'up'}); };
+  const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; const c=T?jCompChord(ch.c,T).c:ch.c, q=Q[c.qid]; if(!q) return;
+    cards.push({bi,beat,dur,c,q,sym:rootName(c.root)+c.suf+(c.bass?'/'+rootName(c.bass):''),src:ch.c,was:c===ch.c?null:rootName(c.root)+ch.c.suf+(ch.c.bass?'/'+rootName(ch.c.bass):''),state:'up'}); };
   if(o.rhythm){ const at=b=>{ for(const bar of tl) for(const ch of bar.chords) if(b>=ch.at&&b<ch.at+ch.dur) return ch; return null; };   // a groove: the chord sounding at each hit of the pattern (or the next bar's, for an anticipation)
     tl.forEach((bar,bi)=>o.rhythm[bi%o.rhythm.length].forEach(([b,d,nx])=>{ const ch=at(bar.beat+(nx?song.beats:b)); if(nx&&bi===tl.length-1) return; card(bi,ch,bar.beat+b,d); }));
     // a chord change the pattern would skip (three chords in a bar, say) gets its own card where it starts

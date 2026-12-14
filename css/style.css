@@ -1302,3 +1302,22 @@ body.menu.athome .snd{bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 :root[data-skin="classic"] #homePane .mode{border-radius:10px;background:color-mix(in srgb,var(--panel) 40%,transparent);transition:border-color .15s,background-color .15s,transform .15s}
 :root[data-skin="classic"] #homePane .mode:hover:not(.soon){transform:translateY(-1px)}
 @media (prefers-reduced-motion: reduce){ :root[data-skin="classic"] #homePane .mode:hover{transform:none} }
+/* Build: a new chord or voicing, learnt calmly (js/journey-build.js) */
+.kb .k-guide2{fill:color-mix(in srgb, var(--chord) 34%, var(--white-key));stroke:var(--chord);stroke-width:1.5} .kb .b.k-guide2{fill:color-mix(in srgb, var(--chord) 60%, var(--black-key))}
+.bd{max-width:760px;margin:0 auto;padding:22px 28px 18px;display:flex;flex-direction:column;gap:6px}
+.bd-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.bd-k{font-family:var(--cond);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--brass);font-weight:700}
+.bd-t{font-family:var(--cond);font-size:14px;color:var(--muted)}
+.bd-prog{flex:1 1 120px;height:4px;border-radius:2px;background:var(--line);overflow:hidden;align-self:center;min-width:80px}
+.bd-prog i{display:block;height:100%;background:var(--brass);transition:width .35s ease}
+.bd-ph{font-family:var(--cond);font-size:15px;color:var(--ink);display:flex;align-items:center;gap:8px;margin-top:8px}
+.bd-ph b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--brass);color:var(--brass);font-size:12px}
+.bd-ph em{font-style:normal;color:var(--muted);font-size:13px}
+.bd-sym{font-family:var(--display);font-size:54px;line-height:1.05;color:var(--ink)}
+.bd-rec{font-family:var(--cond);font-size:19px;color:var(--ink)}
+.bd-ask{font-size:16px;color:var(--muted);max-width:62ch}
+.bd-msg{margin:6px 0 2px}
+.bd-dots{display:flex;gap:6px;margin:2px 0 6px} .bd-dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line-strong)} .bd-dots i.on{background:var(--brass);border-color:var(--brass)}
+.bd-got{margin:4px 0 2px;padding-left:18px;font-family:var(--cond);font-size:18px}
+.bd-end .jbetween{margin:10px 0}
+@media (max-height:900px){ .bd{padding:14px 22px 10px} .bd-sym{font-size:44px} }

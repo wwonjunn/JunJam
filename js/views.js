@@ -46,16 +46,18 @@ function paintQwerty(){
     const t=document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('class','qk'+(blk?' qkb':'')); t.setAttribute('x',x); t.setAttribute('y',blk?+el.getAttribute('height')-6:WH-16);
     t.setAttribute('text-anchor','middle'); t.textContent=k==="'"?"'":k.toUpperCase(); svg.appendChild(t); }); }
 let kbMarks={}; // midi -> class
-let kbGuide=null;   // a Journey chord shown on the keys to copy (Set of midi): it stays lit under your playing until the chord is done
+let kbGuide=null, kbGuide2=null;   // a Journey chord shown on the keys to copy (Set of midi): it stays lit under your playing until the chord is done; kbGuide2, a second colour (Build: the new notes, or the right hand)
 function paintKeys(){
   const marks={}; for(const m in kbMarks){ const e=kbEl(m); if(e&&!(e.dataset.m in marks)) marks[e.dataset.m]=kbMarks[m]; }   // zoomed: a mark outside the two octaves shows on the same note inside them
   const guide=new Set(); if(kbGuide) kbGuide.forEach(m=>{ const e=kbEl(m); if(e) guide.add(e.dataset.m); });
+  const guide2=new Set(); if(kbGuide2) kbGuide2.forEach(m=>{ const e=kbEl(m); if(e) guide2.add(e.dataset.m); });
   for(const m in keyEls){
     const el=keyEls[m], base=isBlack(+m)?'b':'w';
     let cls=base;
     if(marks[m]) cls+=' '+marks[m];
     if(draft.has(+m)) cls+=' draft';
     if(held.has(+m) && !marks[m]) cls+=' held';
+    else if(!marks[m] && guide2.has(m)) cls+=' k-guide2';
     else if(!marks[m] && guide.has(m)) cls+=' k-guide';
     el.setAttribute('class',cls);
   }

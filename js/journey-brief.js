@@ -33,6 +33,9 @@ function jPrevSame(id,fmt){ let prev=null; for(const s of JSTEPS){ if(s.id===id)
 
 /* What this step adds, as {lead, more, figs}. lead: one line, the new thing. more: a sentence or two. figs: figures for jFigHTML. */
 function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out={lead:'',more:'',figs:[]};
+  if(fmt==='build'){ const T=jbItems(c).map(it=>jbTarget(it,0)), L=x=>m=>jbDeg(vcLab(x.t,m));
+    out.lead=T.map(x=>x.it.kind==='v'?`${x.sym} as ${SYSB[x.it.sys].name.toLowerCase()}: left hand ${x.lh.map(L(x)).join(' ')}, right hand ${x.rh.map(L(x)).join(' ')}.`:`${x.sym} = ${x.recipe}.`).join(' ');
+    out.more='Learnt calmly: see and hear it, build it, then play it from the name. No clock.'; return out; }
   if(fmt==='drop'){ const D=jDropOf(c);
     if(D.progs){ const P=PROG[D.progs[0]], key=(D.keys||[0])[0];
       out.lead=D.progs.length>1?`Progressions, mixed: ${jList(D.progs.map(p=>PROG[p]?PROG[p].short:p))}.`:`A whole progression: ${P?P.short:D.progs[0]}.`;
@@ -98,7 +101,7 @@ function jChartOf(text){ const secs={}, chords=[]; let cur=null;
   return {secs,chords}; }
 const JONNAME={iiVI:'a ii–V–I',jazz:'a jazz chorus',bossa:'a bossa chorus',pop:'a pop progression',blues:'a 12-bar blues',rhythmA:'rhythm changes (the A section)',bridge:'a bridge of dominants'};
 // how each game works, in a sentence
-const JHOW={ears:'A monster walks in after each call: answer before it reaches you. R hears it again.',
+const JHOW={build:'No clock, no lives: see and hear it, build it in another key, then play it from the name in six keys.',ears:'A monster walks in after each call: answer before it reaches you. R hears it again.',
   drop:'Chord symbols fall toward the keys: play the chord before it lands. Any voicing, any octave.',
   threads:'Play each chord in this voicing, moving your hands as little as you can from the last one.',
   lines:'Hear the line, then play it back note by note, in any octave. A wrong note just waits for the right one.',

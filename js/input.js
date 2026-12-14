@@ -15,6 +15,7 @@ function noteOff(m){
   if(typeof TR!=='undefined'&&TR.active){ trMidi(m,0); return; }
   if(held.size===0 && !settleTimer) gesture=new Set();
   if(held.size===0 && typeof VC!=='undefined') vcRelease();
+  if(held.size===0 && typeof BUILD!=='undefined' && BUILD.active) jbReleased();
   if(held.size&&typeof VC!=='undefined'&&VC.active&&VC.mode==='sys'&&!VC.solved){ clearTimeout(VC.offT); VC.offT=setTimeout(()=>{ if(VC.mode==='sys'&&held.size) sysNotes([...held]); },120); }   // Threads: letting go of a key re-checks what's still down
   paintKeys();
 }
@@ -36,7 +37,7 @@ function toggleDraft(m){
 // keys you clicked but didn't play yet are let go when the question, round or game changes
 function clearDraft(){ if(draft.size){ draft.clear(); paintKeys(); } }
 function submitDraft(){ if(!draft.size) return; const n=[...draft]; draft.clear(); routeNotes(n); }
-function routeNotes(n){ if(typeof ARC!=='undefined'&&ARC.active) arcNotes(n); else if(EARS.active) earsNotes(n); else if(REHARM.active) rhNotes(n); else if(typeof CH!=='undefined'&&CH.active) chNotes(n); else if(VC.active) vcNotes(n); else submit(n); }
+function routeNotes(n){ if(typeof BUILD!=='undefined'&&BUILD.active){ buildNotes(held.size?[...new Set([...held,...n])]:n,!held.size); return; } if(typeof ARC!=='undefined'&&ARC.active) arcNotes(n); else if(EARS.active) earsNotes(n); else if(REHARM.active) rhNotes(n); else if(typeof CH!=='undefined'&&CH.active) chNotes(n); else if(VC.active) vcNotes(n); else submit(n); }
 
 async function initMIDI(){
   const el=$('midi');
@@ -89,6 +90,7 @@ document.addEventListener('keydown',e=>{
   if(typeof TR!=='undefined' && TR.active && trKey(e)) return;
   if(typeof GIG!=='undefined' && GIG.active && gigKey(e)) return;
   if(e.target&&(e.target.tagName==='TEXTAREA'||(e.target.tagName==='INPUT'&&!/checkbox|radio|range/.test(e.target.type)))) return; // typing in a field
+  if(typeof BUILD!=='undefined' && BUILD.active && bdKey(e)) return;
   if(typeof ARC!=='undefined' && ARC.active && arcKey(e)) return;
   if(typeof EARS!=='undefined' && EARS.active && earsKey(e)) return;
   if(typeof LINES!=='undefined' && LINES.active && linesKey(e)) return;

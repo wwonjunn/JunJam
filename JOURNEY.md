@@ -196,15 +196,30 @@ phrases in the Groove rhythms), Jun Jam originals were written for it (js/lines/
 
 ---
 
-**Never a chord you haven't been shown.** The Journey takes major and minor triads as known; everything built on
-them is taught the first time you meet that exact chord, as a recipe from the triad: Fmaj7 is "F major + E (7)", Bm7♭5
-"B minor, the 5th down to F (♭5), + A (♭7)", C/E "C major with E at the bottom". In the Drop step that brings a shape
-in, at Gentle, the chord is also lit on the keys to copy; anywhere after (maj7 in a new key, a later step) only the
-recipe shows on the falling chord, and you build it. Once you've played a chord right it's yours (kept per chord and
-key) and comes unmarked. Threads' warm-up says the recipe as it lights each new chord. Charts and bosses grade the
-guide tones, so a colour graded like a taught chord stays (D7♭13 like D7, C6 like C); one that isn't is asked as the
-nearest chord taught so far, the card saying what the chart has: Unit 1's tunes ask F for Fmaj7 and G for G7, sus4
-is a plain triad until 5.18, Fm(maj7) is Fm until 11.17.
+**Never a chord you haven't been shown.** The first version of this (a recipe and lit keys on Drop's falling chords)
+was the wrong place: Drop is recall against a clock, good for a chord you know and bad for meeting one, and Threads'
+warm-up likewise lit a voicing once and then asked for it from memory. The audits before it had compared each stage
+with the one before ("one new thing?"), so a new shape passed as the one new thing, and nothing asked how you would
+learn it; the charts were checked for being right, not for what they asked; and none of it was checked by playing it.
+
+So now (2026-12-14):
+
+- **Major and minor triads are taken as known. Everything past them is taught in a Build step** (js/journey-build.js)
+  right before the first step that asks for it: 34 chord types and inversions, 45 voicings (a system's layout of a
+  chord), 65 steps (14 teach a chord and its voicing together, where they first come in together). 455 became 520.
+- **The Build game**: no clock, no lives. (1) See and hear it: the chord lit, the triad you know in one colour, the new
+  notes in another, and the recipe ("Fmaj7 = F major + E (7)"). (2) Build it in another key: only what you know is lit;
+  a wrong note is named ("E♭ is a half step off. The 7 of Fmaj7 is E: a half step below the root"). A voicing goes one
+  hand at a time: the left hand, the right hand, then both. (3) From the name alone in the next step's three keys, then
+  three more; a chord you missed or needed help with comes back two later until it's clean. Done in one go, like a page.
+- **Drop no longer lights a new shape**; a chord you haven't played in that key shows its recipe on the falling chord,
+  and two misses at Gentle still light it. Threads' warm-up says the recipe as it lights each new chord.
+- **Charts and bosses** ask only what Build steps have taught by then: a colour graded like a taught chord stays (D7♭13
+  like D7, C6 like C); one that isn't is asked as the nearest taught chord, the card saying what the chart has (Unit 1:
+  F for Fmaj7, G for G7); a bass note under a chord not built yet is left off.
+- **tests/prereq.test.js** walks all 520 steps and everything each can ask (Drop chords, inversions and progressions,
+  Ears steps answered by playing a chord, Threads voicings sampled from their decks, every chart and boss tune after
+  the reduction) and fails on anything no earlier Build step taught. It replaces reading the list by eye.
 
 ## Unit 1: Home key (14 stages → 38, then 47 with its Lines)
 
