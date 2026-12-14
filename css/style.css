@@ -1284,3 +1284,17 @@ body.menu.athome .snd{bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 @media (max-height:760px){
   body.earsmode .panel,body.linesmode .panel{display:none}
 }
+
+/* a mark just earned, on the results */
+.jearn{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--brass) 30%,transparent)}
+.jearn b{font-family:var(--cond);font-size:17px;color:var(--brass)} .jearn>span:last-child{color:var(--muted);font-size:13px}
+.jdots{display:inline-flex;gap:5px} .jdots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--line-strong)} .jdots i.on{background:var(--brass);box-shadow:none}
+.jdots i.new{animation:jearn .7s cubic-bezier(.2,1.6,.4,1) .15s both}
+@keyframes jearn{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion: reduce){ .jdots i.new{animation:none} }
+
+/* a unit's first step: the unit itself, first */
+.junitintro{margin:0 0 18px;padding:14px 16px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--brass) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 14%,transparent),transparent 75%)}
+.junitintro b{display:block;font-family:var(--display);font-size:26px;line-height:1.1;margin:2px 0 6px}
+.junitintro p{margin:0 0 8px;font-size:15px}
+.jui-row{display:flex;flex-wrap:wrap;gap:4px 16px;font-family:var(--cond);font-size:13px;color:var(--muted)}

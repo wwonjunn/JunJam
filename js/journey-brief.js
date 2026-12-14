@@ -95,7 +95,7 @@ function jBriefHTML(st,tier){ const g=st.go, fmt=Object.keys(g)[0], W=jWhatNew(s
   JFIGPLAY={};
   const figs=W.figs.map(f=>{ if(f.fig==='line') return jLineFigHTML(f); if(f.fig==='grid') return jGridHTML(f.rows,f.title); return jFigHTML(f); }).join('');
   const was=JR; JR={fmt,tier,cfg:g[fmt],step:st.id}; const what=jTierWhat(fmt,tier); JR=was;
-  return `<div class="jb-k">Journey ${st.num} · ${ang[st.a]||''} · ${st.fmt}<span class="jmk m${m}">${jDots(m)}</span></div>
+  return `${jUnitIntroHTML(st)}<div class="jb-k">Journey ${st.num} · ${ang[st.a]||''} · ${st.fmt}<span class="jmk m${m}">${jDots(m)}</span></div>
     <h2>${gigAccHTML(st.name)}</h2>
     ${W.lead?`<p class="jb-new${W.lead.length>110?' long':''}"><b>${gigAccHTML(W.lead)}</b>${W.spell?` <span class="jb-sp">${gigAccHTML(W.spell)}</span>`:''}</p>`:''}
     ${W.more?`<p>${gigAccHTML(W.more)}</p>`:''}
@@ -133,14 +133,25 @@ const jNeedsBrief=id=>{ const s=JDATA.steps[id]; return !(s&&(s.first||s.last));
 
 /* Between runs: on a results screen, after a pass, what's next and what it adds; after a slip, the step's tip and
    the keys that went wrong most. */
+function jEarnHTML(R){ if(!R||!R.earned) return ''; const t=R.earned;
+  return `<div class="jearn"><span class="jdots">${[1,2,3].map(i=>`<i class="${i<t?'on':i===t?'on new':''}"></i>`).join('')}</span><b>${JTIER[t].name} earned</b><span>${t<3?`${JTIER[t+1].name} (${jTierWhat(R.fmt,t+1)}) comes back after ${JLAG[t]} newer steps.`:'The step is done. It comes back for review tomorrow, then after 3, 7, 21 and 60 days.'}</span></div>`; }
 function jBetweenHTML(R,next){
   if(!R) return '';
+  const earn=jEarnHTML(R);
   if(R.passed&&next&&next.id!==R.step){ const W=jWhatNew(next);
-    return `<div class="jbetween"><span class="jb-l">Up next · ${next.num}</span><b>${gigAccHTML(next.name)}</b>${W.lead&&next.go&&!next.go.read?`<span>${gigAccHTML(W.lead)}</span>`:next.go&&next.go.read?'<span>A page to read: a few minutes.</span>':''}</div>`; }
-  if(R.passed) return '';
+    return `<div class="jbetween">${earn}<span class="jb-l">Up next · ${next.num}</span><b>${gigAccHTML(next.name)}</b>${W.lead&&next.go&&!next.go.read?`<span>${gigAccHTML(W.lead)}</span>`:next.go&&next.go.read?'<span>A page to read: a few minutes.</span>':''}</div>`; }
+  if(R.passed) return earn?`<div class="jbetween">${earn}</div>`:'';
   const st=JSTEP[R.step], W=st?jWhatNew(st):null, bad={};
   (R.att||[]).forEach(a=>{ if(!a.ok&&a.key!=null) bad[a.key]=(bad[a.key]||0)+1; });
   const worst=Object.entries(bad).sort((a,b)=>b[1]-a[1]).filter(([,n])=>n>1).slice(0,3).map(([k])=>jRootTxt(+k));
   const tip=W&&W.more?W.more:'';
   if(!tip&&!worst.length) return '';
   return `<div class="jbetween slip"><span class="jb-l">Before you go again</span>${tip?`<span>${gigAccHTML(tip)}</span>`:''}${worst.length?`<span>Most slips in: <b>${worst.join(', ')}</b>.</span>`:''}</div>`; }
+
+/* A unit's first step opens with the unit itself: what it's about, the pages in it, the tunes at its end. */
+function jUnitIntroHTML(st){ const U=JUNITS.find(x=>x.n===st.unit); if(!U||U.steps[0].id!==st.id) return '';
+  const reads=U.steps.filter(s=>s.go&&s.go.read&&JREAD[s.go.read]).map(s=>JREAD[s.go.read].t.split(':')[0]);
+  const games=[...new Set(U.steps.filter(s=>s.go&&!s.go.read).map(s=>s.fmt))];
+  const pool=(typeof JPOOL!=='undefined'&&JPOOL[U.n])||[];
+  return `<div class="junitintro"><span class="jb-l">Unit ${U.n} begins</span><b>${gigAccHTML(U.name)}</b><p>${gigAccHTML(U.blurb)}</p>
+    <div class="jui-row"><span>${U.steps.length} steps</span>${reads.length?`<span>${reads.length} ${reads.length>1?'pages':'page'}: ${gigAccHTML(jList(reads))}</span>`:''}${pool.length?`<span>Ends with a tune: ${gigAccHTML(jList(pool))}</span>`:''}</div></div>`; }

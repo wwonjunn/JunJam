@@ -557,11 +557,12 @@ function jrEnd(failed){ const R=JR; if(!R||R.ended) return ''; R.ended=true; con
   const pass=!failed&&att.length>=4&&rate>=T.need-1e-9, need=Math.round(T.need*100);
   s.hist=s.hist.concat(att.map(a=>a.ok?1:0)).slice(-40); s.last=now; JDATA.lastStep=R.step; R.passed=pass;
   if(!s.first) s.first=now;   // started in the Journey
+  R.earned=pass&&t>was?t:0;   // for the results: a mark just earned
   if(pass&&t>was){ s.m=t; s.tierAt=now; if(t===3){ s.gap=1; s.due=now+JDAY; } }
   else if(review&&t===3){ const G=[1,3,7,21,60]; s.gap=pass?G[Math.min(G.length-1,G.indexOf(s.gap||1)+1)]:1; s.due=now+s.gap*JDAY; }
   saveJ();
   let line=`Journey ${jNum(R.step)}, ${T.name}: ${ok} of ${att.length} clean (${Math.round(rate*100)}%; ${T.name} needs ${need}% and a finished run).`;
-  if(pass&&t>was) line+=` ${jDots(t)} ${T.name}!`+(t<3?` ${JTIER[t+1].name} (${jTierWhat(R.fmt,t+1)}) comes back after ${JLAG[t]} newer steps.`:' The step is done; it comes back for review tomorrow.');
+  if(pass&&t>was) line+=` ${T.name}!`;   // (what it means and what's next: the box under it, jEarnHTML)
   else if(review) line+=pass?` Review passed: back in ${s.gap} days.`:' Review slipped: back tomorrow.';
   else if(!pass) line+=failed?' The run didn\'t finish, so no mark this time.':` Not this time: ${need}% to earn it.`;
   return line; }
@@ -766,7 +767,7 @@ function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; 
   // the page in three lines first (what to look for), the reading, the examples, then the steps that use it
   const sum=typeof JREAD_SUM!=='undefined'&&JREAD_SUM[st.go.read], words=R.p.filter(x=>typeof x==='string').join(' ').split(/\s+/).length, mins=Math.max(1,Math.round(words/200));
   const i=JSTEPS.indexOf(st), after=[]; for(let k=i+1;k<JSTEPS.length&&after.length<4;k++){ const x=JSTEPS[k]; if(!x.go) continue; if(x.go.read) break; after.push(x); }
-  card.innerHTML=`<div class="jrprog"><i></i></div><div class="jr-k">Journey ${st.num} · Reading · ${mins} min</div><h2>${gigAccHTML(R.t)}</h2>
+  card.innerHTML=`<div class="jrprog"><i></i></div>${typeof jUnitIntroHTML==='function'?jUnitIntroHTML(st):''}<div class="jr-k">Journey ${st.num} · Reading · ${mins} min</div><h2>${gigAccHTML(R.t)}</h2>
     ${sum?`<ul class="jrsum">${sum.map(x=>`<li>${gigAccHTML(x)}</li>`).join('')}</ul>`:''}
     <div class="jrbody">${R.p.map(x=>typeof x==='string'?`<p>${gigAccHTML(x)}</p>`:jFigHTML(x)).join('')}</div>
     ${R.ex.length?`<div class="jr-h">Hear it <span>tap a keyboard</span></div><div class="jrex">${R.ex.map(jExHTML).join('')}</div>`:''}
