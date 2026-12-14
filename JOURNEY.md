@@ -156,6 +156,33 @@ all 13 units six times, each pass with its own question:
 
 451 stages became 455.
 
+## The fourth pass: is each game the best way to learn its step? (2026-12)
+
+The audits asked whether each step adds one thing. This pass asked a different question of every kind of step: is the
+game it's played in the best way to learn that thing, and what happens in the minute before and after it?
+
+- **New chord shapes (Drop).** Drop asks you to recall a chord before it lands, which is the right practice once you
+  know the shape and the wrong first meeting with it: at a new shape's first run you were guessing, losing lives, and
+  pressing ? (which reset your combo). Now Gentle shows, then fades: a shape no earlier Drop step had is lit on the
+  keys the first time it comes up in each key, and stays lit under your fingers until you've played it; after that it's
+  from memory. Two misses on any chord at Gentle light it too, so a stuck chord becomes a copied one instead of a lost
+  life. Steady and Fluent never light anything.
+- **Ears.** Call and answer on the keys is the right game (you produce the answer, you never name it from a list), and
+  Gentle already lights home and resolves each chord. What was missing was a worked example before the first call:
+  the briefing now plays one call exactly as the game will, then shows its answer on a little keyboard.
+- **Lines.** Already learn-then-transfer (the notes are shown in the first key, then new keys by ear and hand); the
+  briefing now lets you hear the line and see its notes before the run.
+- **Threads and Groove.** Threads has its demo at Gentle. A Groove step's briefing now draws the rhythm, plays it over a
+  click when tapped, and shows the progression it's played on.
+- **Reading.** Each page now opens with itself in three lines (what to look for, before reading) and ends with the
+  steps that use it, so a page leads somewhere. A unit's first step opens with the unit: its idea, its pages, its tunes.
+- **Between runs.** A results screen after a pass says what's next and what it adds; with a new mark, it shows the mark
+  and what the next tier asks. After a slip it gives the step's tip again and the keys that went wrong most.
+
+The briefing comes before a step's first run (and whenever you open a step from the list). It's built from the step's
+own settings (the shapes no earlier step had, the keys, the line, the tier's tempo and lives), so it can't drift from
+what you then play. js/journey-brief.js has it.
+
 Ears questions that ask for a bass line or a progression play a short cadence in the key first: without one, C to G
 is I–V in C and just as much IV–I in G, and the Royal Road, I–V–vi–IV and Komuro are the same chords in another order.
 
