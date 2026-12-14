@@ -26,7 +26,7 @@ function jDropOf(d){ const qs=[...new Set((d.qids||[]).concat((d.items||[]).map(
 // one voicing of a chord (with the bass the step asks for), for a little keyboard
 function jChordNotes(q,pc,inv){ const Qq=Q[q]; if(!Qq) return null; const t={root:defaultRoot(mod12(pc),!!Qq.minor),q:Qq,suf:Qq.suf};
   if(typeof inv==='number'&&Qq.bass==null){ const iv=Qq.ct.find(x=>inv===3?(x===3||x===4):inv===5?(x>=6&&x<=8):(x===10||x===11)); if(iv!=null) t.fire={k:inv,iv,name:''}; }
-  try{ return {notes:hintNotes(t),sym:symText(t)}; }catch(e){ return null; } }
+  try{ return {notes:plainNotes(t),sym:symText(t)}; }catch(e){ return null; } }
 
 // the previous step played in the same game, for "what's different"
 function jPrevSame(id,fmt){ let prev=null; for(const s of JSTEPS){ if(s.id===id) break; if(s.go&&s.go[fmt]) prev=s; } return prev; }
@@ -37,7 +37,7 @@ function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out
     if(D.progs){ const P=PROG[D.progs[0]], key=(D.keys||[0])[0];
       out.lead=D.progs.length>1?`Progressions, mixed: ${jList(D.progs.map(p=>PROG[p]?PROG[p].short:p))}.`:`A whole progression: ${P?P.short:D.progs[0]}.`;
       out.more=`Each chord falls in turn; play it before it lands. Keys: ${jList((D.keys||[0]).map(k=>keyName(k,!!(P&&P.minor))))}.`;
-      if(P){ const ch=progChords(P,key); out.figs.push({fig:'kbs',arrows:false,items:ch.slice(0,6).map(t=>({n:hintNotes(t),l:symText(t)}))}); }
+      if(P){ const ch=progChords(P,key); out.figs.push({fig:'kbs',arrows:false,items:ch.slice(0,6).map(t=>({n:plainNotes(t),l:symText(t)}))}); }
       return out; }
     const fresh=[...jNewShapes(st.id)], prev=jPrevSame(st.id,'drop'), P=prev?jDropOf(prev.go.drop):null;
     const keyTxt=jList(D.keys.map(k=>jRootTxt(k)));

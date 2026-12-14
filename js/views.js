@@ -140,8 +140,15 @@ function hintNotes(target){ let notes=hintVoicing(target,opts);
   if(target.fire){ const pc=mod12(target.root.pc+target.fire.iv); let b=Math.min(...notes)-1; while(mod12(b)!==pc) b--; notes=[b,...notes.filter(m=>m>b)]; }
   return notes; }
 // guide: a Journey Drop step's new shape, lit to copy (kbGuide), not the hint marks that the next key you press clears
+// the chord as a learner first meets it: root position, close, its tensions above the 7th; a slash chord's or fire
+// chord's bass note under it. (The ? hint shows a player's voicing instead: hintNotes.)
+function plainNotes(target){ const q=target.q, pc=target.root.pc; let r=48+pc; if(r<53) r+=12;
+  const up=[...q.ct].sort((a,b)=>a-b).map(iv=>r+iv); (q.id==='alt'?[1,8]:(q.req||[]).filter(iv=>!q.ct.includes(iv))).forEach(iv=>up.push(r+iv+12));
+  const low=q.bass!=null?q.bass:target.fire?target.fire.iv:null; let notes=up;
+  if(low!=null){ let b=r+low-12; while(b>=up[0]) b-=12; notes=[b,...up]; }
+  return [...new Set(notes)].sort((a,b)=>a-b); }
 function showHint(target,guide){
-  const notes=hintNotes(target);
+  const notes=guide?plainNotes(target):hintNotes(target);
   const ev=evaluate(notes,target,opts);
   if(guide){ kbGuide=new Set(notes); kbMarks={}; } else { kbMarks={}; notes.forEach(m=>kbMarks[m]='k-hint'); }
   $('staff').innerHTML=staffSVG(ev.per.map(p=>({...p.spell,midi:p.midi})),ev.per.map(()=>'hint'));
