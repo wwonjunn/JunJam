@@ -196,6 +196,16 @@ phrases in the Groove rhythms), Jun Jam originals were written for it (js/lines/
 
 ---
 
+**Never a chord you haven't been shown.** The Journey takes major and minor triads as known; everything built on
+them is taught the first time you meet that exact chord, as a recipe from the triad: Fmaj7 is "F major + E (7)", Bm7♭5
+"B minor, the 5th down to F (♭5), + A (♭7)", C/E "C major with E at the bottom". In the Drop step that brings a shape
+in, at Gentle, the chord is also lit on the keys to copy; anywhere after (maj7 in a new key, a later step) only the
+recipe shows on the falling chord, and you build it. Once you've played a chord right it's yours (kept per chord and
+key) and comes unmarked. Threads' warm-up says the recipe as it lights each new chord. Charts and bosses grade the
+guide tones, so a colour graded like a taught chord stays (D7♭13 like D7, C6 like C); one that isn't is asked as the
+nearest chord taught so far, the card saying what the chart has: Unit 1's tunes ask F for Fmaj7 and G for G7, sus4
+is a plain triad until 5.18, Fm(maj7) is Fm until 11.17.
+
 ## Unit 1: Home key (14 stages → 38, then 47 with its Lines)
 
 | Old stage | Needs | Had before | Verdict and stages added |

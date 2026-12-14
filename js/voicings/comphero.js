@@ -42,12 +42,14 @@ function chStart(id,o={}){   // o: a song to play instead of a chart by id, and 
   const jr=typeof JR!=='undefined'&&JR&&JR.fmt==='comp', keepDiff=CHDATA.diff; if(jr) CHDATA.diff=jSet().diff||'easy';   // a Journey step: its tier's difficulty (Easy, Normal, Hard), your own setting kept for the Arcade
   if(id==='random'){ const all=chSongs().filter(s=>!CH.song||s.id!==CH.song.id); id=all[Math.floor(Math.random()*all.length)].id; CH.random=true; } else CH.random=false;
   const song=o.song||gigById(id)||chSongs()[0], D=CH_DIFF[CHDATA.diff], bpm=Math.round(Math.min(D.max,song.tempo*D.tempo)), spb=60/bpm;
-  const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; const q=Q[ch.c.qid]; if(!q) return;
-    cards.push({bi,beat,dur,c:ch.c,q,sym:rootName(ch.c.root)+ch.c.suf+(ch.c.bass?'/'+rootName(ch.c.bass):''),state:'up'}); };
+  const T=jr&&typeof jTaughtQ==='function'?jTaughtQ(JR.step):null;   // a Journey run: only the chord types taught so far (jCompPlain)
+  const cards=[], tl=gigTimeline(song), card=(bi,ch,beat,dur)=>{ if(!ch||!ch.c) return; let qid=ch.c.qid; if(T) qid=jCompPlain(qid,T); const q=Q[qid]; if(!q) return;
+    const c=qid===ch.c.qid?ch.c:{...ch.c,qid,suf:q.suf};
+    cards.push({bi,beat,dur,c,q,sym:rootName(c.root)+c.suf+(c.bass?'/'+rootName(c.bass):''),src:ch.c,was:c===ch.c?null:rootName(c.root)+ch.c.suf,state:'up'}); };
   if(o.rhythm){ const at=b=>{ for(const bar of tl) for(const ch of bar.chords) if(b>=ch.at&&b<ch.at+ch.dur) return ch; return null; };   // a groove: the chord sounding at each hit of the pattern (or the next bar's, for an anticipation)
     tl.forEach((bar,bi)=>o.rhythm[bi%o.rhythm.length].forEach(([b,d,nx])=>{ const ch=at(bar.beat+(nx?song.beats:b)); if(nx&&bi===tl.length-1) return; card(bi,ch,bar.beat+b,d); }));
     // a chord change the pattern would skip (three chords in a bar, say) gets its own card where it starts
-    tl.forEach((bar,bi)=>bar.chords.forEach(ch=>{ if(!ch.c) return; const hit=cards.some(k=>k.c===ch.c&&k.beat>=ch.at-1&&k.beat<ch.at+ch.dur); if(!hit&&!cards.some(k=>Math.abs(k.beat-ch.at)<0.5)) card(bi,ch,ch.at,Math.min(ch.dur,1.5)); }));   // (an anticipation, up to a beat early, counts as the chord's card)
+    tl.forEach((bar,bi)=>bar.chords.forEach(ch=>{ if(!ch.c) return; const hit=cards.some(k=>k.src===ch.c&&k.beat>=ch.at-1&&k.beat<ch.at+ch.dur); if(!hit&&!cards.some(k=>Math.abs(k.beat-ch.at)<0.5)) card(bi,ch,ch.at,Math.min(ch.dur,1.5)); }));   // (an anticipation, up to a beat early, counts as the chord's card)
     cards.sort((a,b)=>a.beat-b.beat); }
   else tl.forEach((bar,bi)=>bar.chords.forEach(ch=>card(bi,ch,ch.at,ch.dur)));
   const t0=now()+2*song.beats*spb+0.3;   // two bars of count-in
@@ -196,6 +198,7 @@ function chDraw(){
     c.fillStyle=fill; c.strokeStyle=edge; c.lineWidth=2; chRound(c,x0+3-pop/2,y-pop/2,w+pop,h+pop,P.r); c.fill(); c.stroke();
     c.save(); c.beginPath(); c.rect(x0+3,y,w,h); c.clip();
     c.fillStyle=ink; c.font=`${P.w} ${Math.min(30,h*0.42)}px ${P.font}`; c.textBaseline='top'; c.fillText(k.sym,x0+12,y+8);
+    if(k.was){ const sw=c.measureText(k.sym).width; c.font=`400 12px ${P.font}`; c.fillStyle=P.dim; c.fillText(`(${k.was} on the chart)`,x0+18+sw,y+12); c.fillStyle=ink; }   // a colour not taught yet: the chord it's asked as
     c.font=`${P.w===700?600:400} 13px ${P.font}`; c.fillStyle=k.state==='miss'?ink:k.tag==='any'?P.any:P.gold; c.fillText(k.state==='hit'&&k.named?k.named.name:(k.life?'💚 ':'')+CH_TAG[k.tag],x0+12,y+h-22);
     c.restore(); });
   // the hit line

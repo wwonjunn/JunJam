@@ -194,8 +194,8 @@ function spawn(){
     +(t.fire?`<span class="req firelab">🔥 ${FIRE_LABEL[t.fire.k]} ×3</span>`:'')+(t.review?'<span class="rv" title="Back for another go: you missed it or it was slow last time">↻</span>':'');
   if(t.fire) el.classList.add('fire'); if(t.life){ el.classList.add('life'); el.insertAdjacentHTML('beforeend','<span class="req lifelab">💚 first try: +1 life</span>'); }
   if(req==='byear') setTimeout(()=>playByEar(t),150);
-  const guide=typeof jGuideFor==='function'&&jGuideFor(t);   // a Journey step's new shape, the first time in each key at Gentle: lit to copy
-  if(guide){ el.classList.add('guided'); el.insertAdjacentHTML('beforeend','<span class="req guidelab">New: copy the lit keys</span>'); }
+  const gd=typeof jGuideFor==='function'&&jGuideFor(t), guide=gd==='lit';   // a chord met for the first time: how it's built (and, for a step's new shape, lit to copy)
+  if(gd){ el.classList.add(guide?'guided':'built'); el.insertAdjacentHTML('beforeend',`<span class="req guidelab">${guide?'New: ':''}${buildText(t)}</span>`); }
   el.style.rotate=((Math.random()*5-2.5).toFixed(1))+'deg';
   $('lane').appendChild(el);
   const laneW=$('lane').clientWidth, w=el.offsetWidth;
@@ -284,6 +284,7 @@ function submit(notes){
   G.prev=ev.per.map(p=>p.midi);
   if(!G.best||res.total>G.best.total) G.best={total:res.total,sym:symText(e.t),notes:ev.per.map(p=>p.spell.name),tags:res.tags.filter(t=>t.p>0&&t.t!=='Quick').map(t=>t.t)};
   if(!G.practice && G.kills%8===0){ G.wave++; G.bpm=Math.min(MAX_BPM,G.bpm+G.tier.step); }   // speeds up with each wave, never past 200
+  if(!G.practice&&typeof jMet==='function') jMet(e.t);
   G.enemies.shift(); renderAhead(); guideOff(); if(e.t.req==='byear') stopByEar();
   G.cool=G.practice?0.5:Math.max(0.4,60/G.bpm);
   fx(e,res);

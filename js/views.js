@@ -147,6 +147,20 @@ function plainNotes(target){ const q=target.q, pc=target.root.pc; let r=48+pc; i
   const low=q.bass!=null?q.bass:target.fire?target.fire.iv:null; let notes=up;
   if(low!=null){ let b=r+low-12; while(b>=up[0]) b-=12; notes=[b,...up]; }
   return [...new Set(notes)].sort((a,b)=>a-b); }
+// how a chord is built from the triad on its root (which a learner already plays): "F major + E (7)",
+// "B minor, the 5th down to F (♭5), + A (♭7)", "C major with E at the bottom"
+function buildText(t){ const q=t.q, r=t.root, R=rootName(r), nm=iv=>spellNote(60+mod12(r.pc+iv),r,q).name, lab=iv=>(q.lab&&q.lab[iv])||'';
+  const ct=q.ct, third=ct.includes(4)?4:ct.includes(3)?3:null, five=ct.includes(7)?7:ct.includes(6)?6:ct.includes(8)?8:null, sus=third==null?(ct.includes(5)?5:ct.includes(2)?2:null):null;
+  const base=`${R} ${third===3?'minor':'major'}`, low=q.bass!=null?q.bass:t.fire?t.fire.iv:null;
+  if(q.bass!=null&&!ct.includes(q.bass)) return `${base} over ${nm(q.bass)} in the bass`;
+  if(low!=null&&ct.length===3&&five===7) return `${base} with ${nm(low)} at the bottom`;
+  const parts=[base];
+  if(sus!=null) parts.push(`the 3rd ${sus===5?'up':'down'} to ${nm(sus)} (${sus===5?'4':'2'})`);
+  if(five===6||five===8) parts.push(`the 5th ${five===6?'down':'up'} to ${nm(five)} (${five===6?'♭5':'♯5'})`); else if(five==null&&q.id!=='alt') parts.push('no 5th');
+  const adds=[...new Set([...ct,...(q.id==='alt'?[1,8]:(q.req||[]))])].filter(iv=>![0,third,five,sus].includes(iv)).sort((a,b)=>(ct.includes(a)?a:a+12)-(ct.includes(b)?b:b+12));
+  let out=parts.join(', ')+(adds.length?(parts.length>1?', ':' ')+adds.map(iv=>`+ ${nm(iv)} (${lab(iv)})`).join(' '):'');
+  if(low!=null) out+=`, ${nm(low)} at the bottom`;
+  return out; }
 function showHint(target,guide){
   const notes=guide?plainNotes(target):hintNotes(target);
   const ev=evaluate(notes,target,opts);
@@ -154,7 +168,7 @@ function showHint(target,guide){
   $('staff').innerHTML=staffSVG(ev.per.map(p=>({...p.spell,midi:p.midi})),ev.per.map(()=>'hint'));
   $('verdict').className='verdict'; $('verdict').textContent=`One way to play ${symText(target)}`;
   $('chips').innerHTML=ev.per.map(p=>`<span class="r-${p.role}">${p.spell.name}<em>${p.label==='R'?'root':p.label}</em></span>`).join('');
-  $('why').textContent=guide?'Copy the lit keys. Later in the run it comes back unlit, from memory.':'Now find your own version. Hints reset your combo.';
+  $('why').textContent=guide?`${symText(target)} is ${buildText(target)}. Copy the lit keys. Later it comes back unlit, from memory.`:'Now find your own version. Hints reset your combo.';
   if(guide) $('verdict').textContent=`New: ${symText(target)}${target.q.id==='maj'?' major':''}`;
   $('tags').textContent='';
   paintKeys();

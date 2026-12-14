@@ -674,8 +674,29 @@ function jNewShapes(id){ const seen=new Set(); let me=null;
   for(const s of JSTEPS){ const d=s.go&&s.go.drop; if(!d) continue; const qs=(d.qids||[]).concat((d.items||[]).map(x=>x[0]));
     if(s.id===id){ me=qs.map(q=>[q,jShapeKey(q,d.inv)]); break; } qs.forEach(q=>seen.add(jShapeKey(q,d.inv))); }
   return new Set((me||[]).filter(([,k])=>!seen.has(k)).map(([q])=>q)); }
-function jGuideFor(t){ const R=JR; if(!R||R.fmt!=='drop'||R.tier!==1||!R.newQ||R.cfg.progs||!R.newQ.has(t.q.id)) return false;
-  const k=t.q.id+':'+t.root.pc; if(R.shown.has(k)) return false; R.shown.add(k); return true; }
+// Major and minor triads are taken as known. Anything built on them is taught the first time you meet that chord: in the
+// step that brings its shape in (at Gentle), lit on the keys to copy, with how it's built from the triad; anywhere
+// after (a new key, a later step), only how it's built, and you find it. Once you've played it right, it's yours.
+const jChordKey=t=>t.q.id+':'+t.root.pc+(t.fire?':'+t.fire.iv:'');
+const jKnownChord=t=>(t.q.id==='maj'||t.q.id==='min')&&!t.fire;
+function jGuideFor(t){ const R=JR; if(!R||R.fmt!=='drop'||jKnownChord(t)) return false;
+  const k=jChordKey(t); if((JDATA.met||{})[k]||R.shown.has(k)) return false; R.shown.add(k);
+  return R.tier===1&&R.newQ&&!R.cfg.progs&&R.newQ.has(t.q.id)?'lit':'build'; }
+// A chart in a Journey run asks only for chord types the path has taught by this step (Drop or a Threads warm-up),
+// a chord counting when its guide tones are there. A type graded like a taught one (D7♭13 like D7, C6 like C) stays;
+// one that isn't (Fmaj7 in unit 1, Fm(maj7) before unit 11) is asked as the nearest taught chord: its 7th chord, or its triad.
+function jTaughtQ(id){ const T=new Set(['maj','min']);
+  for(const s of JSTEPS){ const g=s.go||{};
+    if(g.drop) (g.drop.qids||[]).concat((g.drop.items||[]).map(x=>x[0])).forEach(q=>T.add(q));
+    if(g.threads){ const L=SYS_LEVEL[g.threads]; if(L) [].concat(L.types||[],(L.items||[]).map(x=>x[0])).forEach(q=>T.add(q)); }
+    if(s.id===id) break; }
+  return T; }
+const jGuideSig=q=>{ const ct=q.ct, third=ct.find(x=>x===3||x===4)??ct.find(x=>x===5||x===2), sev=ct.find(x=>x===10||x===11)??(q.id==='dim7'?9:null); return third+':'+sev; };
+function jCompPlain(qid,T){ const q=Q[qid]; if(!q||T.has(qid)) return qid; const sg=jGuideSig(q);
+  for(const t of T) if(Q[t]&&!Q[t].bass&&jGuideSig(Q[t])===sg) return qid;   // graded the same as a chord you know
+  const minor=q.ct.includes(3)&&!q.ct.includes(4), sev=q.ct.find(x=>x===10||x===11), w7=sev===10?(minor?'min7':'dom7'):sev===11&&!minor?'maj7':null;
+  return w7&&T.has(w7)?w7:minor?'min':'maj'; }
+function jMet(t){ if(!JR||JR.fmt!=='drop'||jKnownChord(t)) return; const m=JDATA.met=JDATA.met||{}, k=jChordKey(t); if(!m[k]){ m[k]=1; saveJ(); } }
 // a new Journey run for the same step (Again, or a chord on the results): at the next tier if this run earned it
 function jAgain(){ if(JR) jStart(JR.step); }
 // A progression's plain form for Drop: of its variants, the chord the path has taught (m7 before m9, IV/V after V7)
