@@ -656,14 +656,25 @@ function jCompResolve(c){
 /* ---------------- launching a step ---------------- */
 // tier: by default the next mark to earn (Fluent again once it has all three)
 function jStart(id,tier,o={}){ const st=JSTEP[id]; if(!st||!st.go) return; const g=st.go, fmt=Object.keys(g)[0];   // o.tut: Threads with its demo
+  if(!g.read&&!o.nobrief&&typeof jBriefOpen==='function'&&(o.brief||jNeedsBrief(id))){ jBriefOpen(id,tier,o); return; }   // a new step (or one picked from the list): its briefing first
   JR={step:id,fmt,cfg:g[fmt],tier:tier||Math.min(3,jMarks(id)+1),att:[],ended:false}; if(typeof LINES!=="undefined") LINES.after=null;   // a Lines results screen left behind must not keep taking the keys
   if(g.ears){ JR.levels=g.ears.map(x=>typeof x==='string'?arcLv(x):jLv(...x)); arcStart('journey'); return; }
-  if(g.drop){ mode='game'; hideOv(); start(); return; }
+  if(g.drop){ JR.newQ=jNewShapes(id); JR.shown=new Set(); mode='game'; hideOv(); start(); return; }
   if(g.threads){ VCDATA.sys.seen[sysWorldOf(g.threads).id]=1; sysStart(g.threads,o.tut?{tut:true}:JR.tier>1?{tut:false}:{}); $('modetag').textContent=jTag(); return; }
   if(g.lines){ linesStart(g.lines,0,g.keys); $('modetag').textContent=jTag(); return; }
   if(g.read){ JR=null; jReadOpen(id); return; }
   if(g.comp){ const r=jCompResolve(g.comp); if(!r.song) return; JR.song=r.song.id; JR.groove=r.groove; chStart(r.song.id,{song:r.song,rhythm:r.rhythm,groove:r.groove}); return; }
 }
+/* Show, then fade: a Drop step's new shapes (a chord type, or a chord type with a new note in the bass, that no
+   earlier Drop step had) are lit on the keys the first time each comes up in each key at Gentle, then never again in
+   that run. You copy it a few times, then recall it. Two misses on any chord at Gentle light it too (hands.js). */
+const jShapeKey=(q,inv)=>q+(inv?':'+inv:'');
+function jNewShapes(id){ const seen=new Set(); let me=null;
+  for(const s of JSTEPS){ const d=s.go&&s.go.drop; if(!d) continue; const qs=(d.qids||[]).concat((d.items||[]).map(x=>x[0]));
+    if(s.id===id){ me=qs.map(q=>[q,jShapeKey(q,d.inv)]); break; } qs.forEach(q=>seen.add(jShapeKey(q,d.inv))); }
+  return new Set((me||[]).filter(([,k])=>!seen.has(k)).map(([q])=>q)); }
+function jGuideFor(t){ const R=JR; if(!R||R.fmt!=='drop'||R.tier!==1||!R.newQ||R.cfg.progs||!R.newQ.has(t.q.id)) return false;
+  const k=t.q.id+':'+t.root.pc; if(R.shown.has(k)) return false; R.shown.add(k); return true; }
 // a new Journey run for the same step (Again, or a chord on the results): at the next tier if this run earned it
 function jAgain(){ if(JR) jStart(JR.step); }
 // A progression's plain form for Drop: of its variants, the chord the path has taught (m7 before m9, IV/V after V7)
@@ -683,11 +694,14 @@ function jHome(toMenu){ JR=null; toMenu(); side='home'; renderMenu(); }
 // After a passed run, Enter or a chord follows the path to what it recommends next; after one that slipped, it's Again
 function jFollow(){ const n=JR&&JR.passed?jNext():null; if(n&&n.id!==JR.step){ goHome(); jStart(n.id); } else jAgain(); }
 // on a results screen: the path's next step first (after a pass), then Again, which says which tier it plays
-function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!JR||!anchor) return; const m=jMarks(JR.step), nt=Math.min(3,m+1);
+function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); const ob=$('jBetween'); if(ob) ob.remove(); if(!JR||!anchor) return; const m=jMarks(JR.step), nt=Math.min(3,m+1);
   if(anchor.dataset.txt==null) anchor.dataset.txt=anchor.textContent;
   anchor.textContent=nt>JR.tier?`Straight on to ${JTIER[nt].name}`:`Again${m<3||JR.tier===3?`: ${JTIER[JR.tier].name}`:''}`;
   const n=JR.passed?jNext():null, box=anchor.closest('.card,#arcBody,#vcBody,#lResults')||document;
   box.querySelectorAll('p').forEach(p=>{ if(/to go again/.test(p.textContent)&&!p.querySelector('button')) p.innerHTML=p.innerHTML.replace(/to go again[^<.]*/,n&&n.id!==JR.step?`for the next step`:'to go again'); });
+  const between=typeof jBetweenHTML==='function'?jBetweenHTML(JR,n):'';   // what's next and what it adds, or a tip after a slip
+  if(between){ const host=anchor.parentElement&&!anchor.parentElement.matches('.card,#arcBody,#vcBody,#lResults,.eresults,.rhbody')?anchor.parentElement:anchor;
+    host.insertAdjacentHTML('beforebegin',between.replace('<div class="jbetween','<div id="jBetween" class="jbetween')); }
   if(!n||n.id===JR.step) return;
   anchor.insertAdjacentHTML('beforebegin',`<button class="go" id="jGoNext">Next: ${n.num} ${gigAccHTML(n.name)} · ${JTIER[Math.min(3,jMarks(n.id)+1)].name}</button>`);
   anchor.classList.replace('go','ghost');
@@ -696,30 +710,51 @@ function jNextAfter(anchor){ const old=$('jGoNext'); if(old) old.remove(); if(!J
 
 /* ---------------- the Journey on the home screen ---------------- */
 let jOpenUnit=null, jShowSteps=true;   // the current unit's steps start open
-/* The home screen's Journey: one Continue card (the next step and its unit's progress), a slim strip of the 13
-   units, and the chosen unit's steps folded away until you open them. */
+/* The home screen's Journey: a Continue card (the next step, what it adds, the unit's progress) beside a few numbers,
+   a strip of the 13 units, and the chosen unit as a path: a line of steps, done ones filled, the next one ringed. */
+// small line icons for each kind of step (drawn, not emoji): hear, play, voice, say, use, feel, know
+const JICON={H:'<path d="M5 9.5v5M9 7v10M13 4.5v15M17 8v8M21 10.5v3"/>',P:'<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M8 5v14M13 5v14M18 5v14"/><path d="M6.5 5v8M11 5v8M15.5 5v8" stroke-width="3"/>',
+  V:'<circle cx="12" cy="6" r="2.4"/><circle cx="12" cy="12" r="2.4"/><circle cx="12" cy="18" r="2.4"/>',S:'<path d="M3 16l4-6 4 3 4-7 6 9"/>',
+  U:'<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M8 8h8M8 12h8M8 16h5"/>',R:'<path d="M9 3h6l3 18H6z"/><path d="M12 17l4-11"/>',K:'<path d="M3 5c3-1 6-1 9 1 3-2 6-2 9-1v14c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6v14"/>'};
+const jIcon=a=>`<svg class="jic" viewBox="0 0 24 24" aria-hidden="true">${JICON[a]||''}</svg>`;
+const JANG={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel',K:'Know'};
+// a ring: how much of a unit's marks are earned
+const jRing=(f,label)=>{ const r=26, C=2*Math.PI*r; return `<svg class="jring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="jr-bg"/>${f>0?'':'<!--'}<circle cx="32" cy="32" r="${r}" class="jr-fg" stroke-dasharray="${(C*f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>${f>0?'':'-->'}<text x="32" y="37" text-anchor="middle">${label}</text></svg>`; };
 function journeyHTML(){ const nx=jNext(), cu=nx?nx.unit:1, u=jOpenUnit??cu, U=JUNITS.find(x=>x.n===u), due=jDue();
   const done=x=>x.steps.filter(s=>jMarks(s.id)>=3).length, dots=x=>x.steps.reduce((a,s)=>a+jMarks(s.id),0), CU=JUNITS.find(x=>x.n===cu), pct=Math.round(100*dots(CU)/(3*CU.steps.length)), nm=nx?jMarks(nx.id):0;
-  const ang={H:'Hear',P:'Play',V:'Voice',S:'Say',U:'Use',R:'Feel',K:'Know'};
+  const all=JSTEPS.filter(s=>s.go), allDone=all.filter(s=>jMarks(s.id)>=3).length, allMarks=all.reduce((a,s)=>a+(s.go.read?0:jMarks(s.id)),0), allMax=3*all.filter(s=>!s.go.read).length;
+  const W=nx&&typeof jWhatNew==='function'&&!nx.go.read?jWhatNew(nx):null;
+  const lead=nx&&nx.go.read?'A page to read: a few minutes, with examples to hear.':W&&W.lead?W.lead:'';
   return `<div class="journey">
+    <div class="jtop">
     ${nx?`<button class="jhero" id="jNext" title="Three marks a step, each a run at a harder tier: Gentle (75% clean), Steady (85%), Fluent (90%, faster, two lives)">
-      <span class="jh-k">Journey · Unit ${CU.n}: ${gigAccHTML(CU.name)}${nm?` · back for ${JTIER[nm+1].name}`:''}</span>
+      <span class="jh-k">Unit ${CU.n} · ${gigAccHTML(CU.name)}${nm?` · back for ${JTIER[nm+1].name}`:''}</span>
       <span class="jh-t"><b>${nx.num}</b> ${gigAccHTML(nx.name)}</span>
-      <span class="jh-m">${ang[nx.a]||''} · ${nx.go.read?'a page to read, a few minutes':`${nx.fmt} · <span class="jmk m${nm}">${jDots(nm)}</span> ${JTIER[nm+1].name}`} <span class="jh-go">Continue <kbd>Enter</kbd></span></span>
-      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps done</span></button>`:''}
-    ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,5).map(s=>`<button class="chip" data-jstep="${s.id}">${s.num} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
+      ${lead?`<span class="jh-l">${gigAccHTML(lead)}</span>`:''}
+      <span class="jh-m"><span class="jh-a">${jIcon(nx.a)}${JANG[nx.a]||''} · ${nx.fmt}</span>${nx.go.read?'':`<span class="jmk m${nm}">${jDots(nm)}</span> <span>${JTIER[nm+1].name}</span>`}
+        <span class="jh-go">${nm?'Continue':nx.go.read?'Read':'Start'} <kbd>Enter</kbd></span></span>
+      <span class="jbar"><i style="width:${pct}%"></i></span><span class="jh-p">${done(CU)} of ${CU.steps.length} steps in this unit done</span></button>`:`<div class="jhero jdone"><span class="jh-t">Every step has all three marks.</span><span class="jh-l">Reviews come back as they fall due.</span></div>`}
+    <div class="jstats">
+      ${jRing(dots(CU)/(3*CU.steps.length),`${pct}%`)}
+      <div class="jst"><b>${allDone}</b><span>of ${all.length} steps done</span></div>
+      <div class="jst"><b>${allMarks}</b><span>of ${allMax} marks</span></div>
+      <div class="jst${due.length?' due':''}"><b>${due.length}</b><span>${due.length===1?'review':'reviews'} due</span></div>
+    </div></div>
+    ${due.length?`<div class="jdue"><span>Review</span>${due.slice(0,6).map(s=>`<button class="chip" data-jstep="${s.id}">${s.num} ${gigAccHTML(s.name)}</button>`).join('')}</div>`:''}
     <div class="jmap" role="group" aria-label="Units">${JUNITS.map(x=>{ const d=done(x), f=dots(x)/(3*x.steps.length), live=x.steps.some(s=>s.go);
-      return `<button class="jpill${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length}${live?'':' · coming soon'}" style="--f:${f}"><span>${x.n}</span></button>`; }).join('')}
-      <button class="jall" id="jAll">${jShowSteps?`Hide unit ${u}`:`Show unit ${u}`}</button></div>
-    ${jShowSteps?`<div class="jsteps"><div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b> <span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span></div>
-      ${U.steps.map(s=>`<button class="jstep${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}" data-jstep="${s.id}" ${s.go?'':'disabled'}><span class="jid">${s.num}</span><span class="jn">${gigAccHTML(s.name)}</span><span class="jf">${s.a?ang[s.a]+' · ':''}${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`).join('')}</div>`:''}
-    <div class="jarc">Arcade</div></div>`; }
+      return `<button class="junit${x.n===u&&jShowSteps?' on':''}${x.n===cu?' cur':''}${live?'':' soon'}${d===x.steps.length?' full':''}" data-junit="${x.n}" title="Unit ${x.n}: ${x.name.replace(/"/g,'&quot;')} · ${d}/${x.steps.length} steps done${live?'':' · coming soon'}" style="--f:${f}"><span class="ju-n">${x.n}</span><span class="ju-t">${gigAccHTML(x.name)}</span><span class="ju-b"><i></i></span></button>`; }).join('')}</div>
+    <div class="jhead"><b>Unit ${U.n}: ${gigAccHTML(U.name)}</b><span class="fine">${gigAccHTML(U.blurb)}${U.steps.some(s=>s.go)?'':' Coming soon.'}</span>
+      <button class="jall" id="jAll">${jShowSteps?'Fold the steps away':`Show all ${U.steps.length} steps`}</button></div>
+    ${jShowSteps?`<div class="jsteps">
+      ${U.steps.map(s=>{ const m=jMarks(s.id), rd=s.go&&s.go.read, st=rd?(m?'full':''):m>=3?'full':m?'part':'';
+        return `<button class="jstep ${st}${s.go?'':' soon'}${nx&&s.id===nx.id?' next':''}${rd?' rd':''}" data-jstep="${s.id}" ${s.go?'':'disabled'} style="--p:${(m/3).toFixed(2)}"><span class="jnode"></span><span class="jid">${s.num}</span><span class="jn">${gigAccHTML(s.name)}${nx&&s.id===nx.id?'<em>Next</em>':''}</span><span class="jf">${jIcon(s.a)}${s.a?JANG[s.a]+' · ':''}${s.fmt}</span>${s.go?jMarkHTML(s.id):''}</button>`; }).join('')}</div>`:''}
+    <div class="jarc">Arcade <span>every mode on its own, outside the path</span></div></div>`; }
 function journeyBind(){ const el=$('journey'); if(!el) return;
   el.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
     if(b.id==='jNext'){ const n=jNext(); if(n) jStart(n.id); return; }
     if(b.id==='jAll'){ jShowSteps=!jShowSteps; renderMenu(); return; }
     if(b.dataset.junit){ const n=+b.dataset.junit, shown=jOpenUnit??(jNext()?.unit||1); jShowSteps=!(jShowSteps&&shown===n); jOpenUnit=n; renderMenu(); return; }   // the open unit again folds it away
-    if(b.dataset.jstep) jStart(b.dataset.jstep); }; }
+    if(b.dataset.jstep) jStart(b.dataset.jstep,undefined,b.classList.contains('jstep')?{brief:true}:{}); }; }   // from the list: its briefing; a review chip goes straight in
 // the home screen was drawn before this file loaded: draw it again now, with the Journey on it
 if(typeof side!=='undefined'&&side==='home'&&typeof renderMenu==='function') renderMenu();
 
@@ -728,9 +763,16 @@ function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; 
   if(!ov){ document.body.insertAdjacentHTML('beforeend','<div class="overlay" id="jReadOv" hidden><div class="card jread"></div></div>'); ov=$('jReadOv'); }
   const card=ov.querySelector('.jread');
   JFIGPLAY={};   // the page's figures: text, diagrams (jFigHTML), then the examples as keyboards to tap
-  card.innerHTML=`<div class="fine">Journey ${st.num} · Reading</div><h2>${gigAccHTML(R.t)}</h2>${R.p.map(x=>typeof x==='string'?`<p>${gigAccHTML(x)}</p>`:jFigHTML(x)).join('')}
-    ${R.ex.length?`<div class="fine jrexh">Hear it: tap a keyboard</div><div class="jrex">${R.ex.map(jExHTML).join('')}</div>`:''}
+  // the page in three lines first (what to look for), the reading, the examples, then the steps that use it
+  const sum=typeof JREAD_SUM!=='undefined'&&JREAD_SUM[st.go.read], words=R.p.filter(x=>typeof x==='string').join(' ').split(/\s+/).length, mins=Math.max(1,Math.round(words/200));
+  const i=JSTEPS.indexOf(st), after=[]; for(let k=i+1;k<JSTEPS.length&&after.length<4;k++){ const x=JSTEPS[k]; if(!x.go) continue; if(x.go.read) break; after.push(x); }
+  card.innerHTML=`<div class="jrprog"><i></i></div><div class="jr-k">Journey ${st.num} · Reading · ${mins} min</div><h2>${gigAccHTML(R.t)}</h2>
+    ${sum?`<ul class="jrsum">${sum.map(x=>`<li>${gigAccHTML(x)}</li>`).join('')}</ul>`:''}
+    <div class="jrbody">${R.p.map(x=>typeof x==='string'?`<p>${gigAccHTML(x)}</p>`:jFigHTML(x)).join('')}</div>
+    ${R.ex.length?`<div class="jr-h">Hear it <span>tap a keyboard</span></div><div class="jrex">${R.ex.map(jExHTML).join('')}</div>`:''}
+    ${after.length?`<div class="jr-h">Where it goes next</div><ol class="jrnext">${after.map(x=>`<li><span>${x.num}</span>${jIcon(x.a)}${gigAccHTML(x.name)}<em>${x.fmt}</em></li>`).join('')}</ol>`:''}
     <div class="erow"><button class="go" id="jReadOk">Got it: next step <kbd>Enter</kbd></button><button class="ghost" id="jReadBack">Back</button></div>`;
+  card.onscroll=()=>{ const bar=card.querySelector('.jrprog i'); if(bar) bar.style.width=Math.min(100,100*card.scrollTop/Math.max(1,card.scrollHeight-card.clientHeight))+'%'; };
   card.querySelectorAll('[data-jfig]').forEach(b=>b.onclick=()=>{ const e=JFIGPLAY[b.dataset.jfig]; if(!e) return; jReadPlay(e); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
   const close=()=>{ ov.hidden=true; document.removeEventListener('keydown',key,true); };
   const ok=()=>{ const s=jS(id), t=Date.now(); jMarks(id); s.m=3; s.first=s.first||t; s.last=t; s.tierAt=t; s.read=1; JDATA.lastStep=id; saveJ(); close(); renderMenu(); const n=jNext(); if(n) jStart(n.id); };
@@ -739,6 +781,7 @@ function jReadOpen(id){ const st=JSTEP[id], R=JREAD[st.go.read]; if(!R) return; 
   ov.hidden=false; $('jReadOk').focus({preventScroll:true}); card.scrollTop=0; }   // (open at the top, the button still takes Enter)
 // an example: a chord, chords one after another (seq), or notes one at a time (arp)
 function jReadPlay(e){ synth.init(); const bus=newBus(); if(!bus) return; const t=now()+0.05;
+  if(e.line){ const L=lickById(e.line); if(L) playLine(lickInstance(L,e.key||0),L,bus,t,84); return; }   // a lick, at an easy tempo (the briefing)
   if(e.hits){ const spb=0.55, len=(e.bars||1)*4, reps=e.bars>1?1:2;   // a rhythm: a click on every beat, the chord on every hit, twice round
     for(let r=0;r<reps;r++){ const t0=t+r*len*spb; for(let b=0;b<len;b++) tone(84,t0+b*spb,0.05,b%4?40:60,'epiano',bus);
       e.hits.forEach(([s,d])=>playChord([48,52,55,59],t0+s*spb,Math.max(0.15,d*spb*0.9),'epiano',bus,76)); } return; }

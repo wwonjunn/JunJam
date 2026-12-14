@@ -46,14 +46,17 @@ function paintQwerty(){
     const t=document.createElementNS('http://www.w3.org/2000/svg','text'); t.setAttribute('class','qk'+(blk?' qkb':'')); t.setAttribute('x',x); t.setAttribute('y',blk?+el.getAttribute('height')-6:WH-16);
     t.setAttribute('text-anchor','middle'); t.textContent=k==="'"?"'":k.toUpperCase(); svg.appendChild(t); }); }
 let kbMarks={}; // midi -> class
+let kbGuide=null;   // a Journey chord shown on the keys to copy (Set of midi): it stays lit under your playing until the chord is done
 function paintKeys(){
   const marks={}; for(const m in kbMarks){ const e=kbEl(m); if(e&&!(e.dataset.m in marks)) marks[e.dataset.m]=kbMarks[m]; }   // zoomed: a mark outside the two octaves shows on the same note inside them
+  const guide=new Set(); if(kbGuide) kbGuide.forEach(m=>{ const e=kbEl(m); if(e) guide.add(e.dataset.m); });
   for(const m in keyEls){
     const el=keyEls[m], base=isBlack(+m)?'b':'w';
     let cls=base;
     if(marks[m]) cls+=' '+marks[m];
     if(draft.has(+m)) cls+=' draft';
     if(held.has(+m) && !marks[m]) cls+=' held';
+    else if(!marks[m] && guide.has(m)) cls+=' k-guide';
     el.setAttribute('class',cls);
   }
 }
@@ -132,15 +135,20 @@ function showAnalysis(ev,target,result,extra){
   }
   paintKeys();
 }
-function showHint(target){
-  let notes=hintVoicing(target,opts);
-  if(target.fire){ const pc=mod12(target.root.pc+target.fire.iv); let b=Math.min(...notes)-1; while(mod12(b)!==pc) b--; notes=[b,...notes.filter(m=>m>b)]; } // the fire note goes underneath
+// one voicing of a target, with a fire chord's note underneath
+function hintNotes(target){ let notes=hintVoicing(target,opts);
+  if(target.fire){ const pc=mod12(target.root.pc+target.fire.iv); let b=Math.min(...notes)-1; while(mod12(b)!==pc) b--; notes=[b,...notes.filter(m=>m>b)]; }
+  return notes; }
+// guide: a Journey Drop step's new shape, lit to copy (kbGuide), not the hint marks that the next key you press clears
+function showHint(target,guide){
+  const notes=hintNotes(target);
   const ev=evaluate(notes,target,opts);
-  kbMarks={}; notes.forEach(m=>kbMarks[m]='k-hint');
+  if(guide){ kbGuide=new Set(notes); kbMarks={}; } else { kbMarks={}; notes.forEach(m=>kbMarks[m]='k-hint'); }
   $('staff').innerHTML=staffSVG(ev.per.map(p=>({...p.spell,midi:p.midi})),ev.per.map(()=>'hint'));
   $('verdict').className='verdict'; $('verdict').textContent=`One way to play ${symText(target)}`;
   $('chips').innerHTML=ev.per.map(p=>`<span class="r-${p.role}">${p.spell.name}<em>${p.label==='R'?'root':p.label}</em></span>`).join('');
-  $('why').textContent='Now find your own version. Hints reset your combo.';
+  $('why').textContent=guide?'Copy the lit keys. Later in the run it comes back unlit, from memory.':'Now find your own version. Hints reset your combo.';
+  if(guide) $('verdict').textContent=`New: ${symText(target)}${target.q.id==='maj'?' major':''}`;
   $('tags').textContent='';
   paintKeys();
 }

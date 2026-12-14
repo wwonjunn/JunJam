@@ -41,6 +41,7 @@ function renderMenu(){
   if(side==='voicings') renderVoicingsPane();
   if(side==='plan') renderPlanPane();
   document.body.classList.toggle('nohud',side!=='hands');
+  document.body.classList.toggle('athome',side==='home');
   const bests=store.get('best2',{});
   $('mPractice').setAttribute('aria-pressed',mode==='practice'); $('mGame').setAttribute('aria-pressed',mode==='game');
   $('tierBox').classList.toggle('hide',mode!=='game');

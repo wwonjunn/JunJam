@@ -171,7 +171,9 @@ function newGame(){
   fillQueue(); renderAhead(); updateHud();
 }
 // the lane emptied: chords left over from the last run don't hang behind the menu or the next run
-function clearLane(){ if(typeof G!=='undefined'&&G&&G.enemies) G.enemies=[]; $('lane').querySelectorAll('.enemy').forEach(x=>x.remove()); $('ahead').innerHTML=''; }
+function guideOn(e){ showHint(e.t,true); }
+function guideOff(){ if(kbGuide){ kbGuide=null; paintKeys(); } }
+function clearLane(){ guideOff(); if(typeof G!=='undefined'&&G&&G.enemies) G.enemies=[]; $('lane').querySelectorAll('.enemy').forEach(x=>x.remove()); $('ahead').innerHTML=''; }
 function start(){
   document.body.classList.remove('earsmode','nohud');
   const tier=tierOf(tierId);
@@ -192,12 +194,14 @@ function spawn(){
     +(t.fire?`<span class="req firelab">🔥 ${FIRE_LABEL[t.fire.k]} ×3</span>`:'')+(t.review?'<span class="rv" title="Back for another go: you missed it or it was slow last time">↻</span>':'');
   if(t.fire) el.classList.add('fire'); if(t.life){ el.classList.add('life'); el.insertAdjacentHTML('beforeend','<span class="req lifelab">💚 first try: +1 life</span>'); }
   if(req==='byear') setTimeout(()=>playByEar(t),150);
+  const guide=typeof jGuideFor==='function'&&jGuideFor(t);   // a Journey step's new shape, the first time in each key at Gentle: lit to copy
+  if(guide){ el.classList.add('guided'); el.insertAdjacentHTML('beforeend','<span class="req guidelab">New: copy the lit keys</span>'); }
   el.style.rotate=((Math.random()*5-2.5).toFixed(1))+'deg';
   $('lane').appendChild(el);
   const laneW=$('lane').clientWidth, w=el.offsetWidth;
   let x, tries=0;
   do{ x=12+Math.random()*Math.max(10,laneW-w-24); tries++; } while(tries<12 && G.enemies.some(e=>Math.abs(e.x-x)<w*0.9));
-  const e={id:++G.id,t,el,x,tf:0,w,h:el.offsetHeight,born:performance.now(),misses:0,req};
+  const e={id:++G.id,t,el,x,tf:0,w,h:el.offsetHeight,born:performance.now(),misses:0,req,guide};
   if(req==='byear') e.earFrom=(synth.ctx?synth.ctx.currentTime:0)+1.4; // beat repeats start after the first playback
   el.style.transform=`translate(${x}px,${STRIP-e.h}px)`;
   G.enemies.push(e); G.sinceSpawn=0;
@@ -216,11 +220,11 @@ function tick(now){
     else { e.tf+=dt/fall; vis=start+(1-start)*Math.min(1,e.tf); }
     const py=STRIP+vis*(bottom-STRIP)-e.h*(1-vis)-e.h*vis;
     e.el.style.transform=`translate(${e.x}px,${py}px)`;
-    e.el.classList.toggle('target',i===0); if(i===0&&!e.targetAt) e.targetAt=performance.now();
+    e.el.classList.toggle('target',i===0); if(i===0&&!e.targetAt){ e.targetAt=performance.now(); if(e.guide) guideOn(e); }
     e.el.classList.toggle('danger',!G.practice && e.tf>0.75);
   });
   if(!G.practice && G.enemies.length && G.enemies[0].tf>=1){
-    const e=G.enemies.shift(); e.el.remove(); renderAhead(); clearDraft(); if(e.t.req==='byear') stopByEar();
+    const e=G.enemies.shift(); e.el.remove(); renderAhead(); clearDraft(); guideOff(); if(e.t.req==='byear') stopByEar();
     const key=symText({root:e.t.root,q:e.t.q}); G.escaped[key]=(G.escaped[key]||0)+1; recordStat(e.t,'esc'); srsResult(G.srs,statKey(e.t.q.id,e.t.root.pc),'fail');
     if(e.t.life){ G.cool=Math.max(0.4,60/G.bpm); updateHud(); G.raf=requestAnimationFrame(tick); return; }   // a life chord that gets away costs nothing
     if(typeof JR!=='undefined'&&JR&&JR.fmt==='drop') jrAttempt(false,e.t.root.pc);
@@ -253,6 +257,7 @@ function submit(notes){
       $('verdict').textContent='Not it yet.'; $('chips').innerHTML=''; $('why').textContent='Press R to hear it again.';
       updateHud(); return;
     }
+    if(!G.practice&&typeof JR!=='undefined'&&JR&&JR.fmt==='drop'&&JR.tier===1&&e.misses===2&&!e.guide){ const why=$('why').textContent||''; e.guide=true; guideOn(e); $('verdict').textContent=`Here's ${symText(e.t)}`; $('why').textContent=(why+' Copy the lit keys.').trim(); }   // Gentle: two misses and the shape is shown, rather than a life lost to guessing
     if(G.practice){
       if(e.misses===2) $('why').textContent+=' Stuck? Press ? for a sample voicing.';
       if(e.misses>=3){ const r=ev.reasons.join(' '); showHint(e.t); $('why').textContent=r+' Here is one way to play it. Now try your own.'; }
@@ -279,7 +284,7 @@ function submit(notes){
   G.prev=ev.per.map(p=>p.midi);
   if(!G.best||res.total>G.best.total) G.best={total:res.total,sym:symText(e.t),notes:ev.per.map(p=>p.spell.name),tags:res.tags.filter(t=>t.p>0&&t.t!=='Quick').map(t=>t.t)};
   if(!G.practice && G.kills%8===0){ G.wave++; G.bpm=Math.min(MAX_BPM,G.bpm+G.tier.step); }   // speeds up with each wave, never past 200
-  G.enemies.shift(); renderAhead(); if(e.t.req==='byear') stopByEar();
+  G.enemies.shift(); renderAhead(); guideOff(); if(e.t.req==='byear') stopByEar();
   G.cool=G.practice?0.5:Math.max(0.4,60/G.bpm);
   fx(e,res);
   showAnalysis(ev,e.t,res); if(reqNote) $('why').textContent=(($('why').textContent||'')+' '+reqNote).trim(); updateHud();
@@ -353,7 +358,7 @@ function updateHud(){
 function pause(){ G.running=false; G.paused=true; cancelAnimationFrame(G.raf); metro.stop(); $('pauseOv').hidden=false; $('quitBtn').textContent=G.practice?'End session':'End run'; $('resumeBtn').focus(); }
 function resume(){ $('pauseOv').hidden=true; G.paused=false; G.running=true; G.last=performance.now(); G.raf=requestAnimationFrame(tick); metro.start(); }
 function hideOv(){ clearDraft(); ['startOv','pauseOv','overOv','progOv','briefOv'].forEach(i=>$(i).hidden=true); document.body.classList.remove('menu'); }
-function gameOver(){ clearDraft();
+function gameOver(){ clearDraft(); guideOff();
   G.running=false; G.paused=false; cancelAnimationFrame(G.raf); metro.stop(); stopByEar();
   const acc=G.attempts?Math.round(100*(G.attempts-G.fails)/G.attempts):0;
   const avg=G.times.length?(G.times.reduce((a,b)=>a+b,0)/G.times.length).toFixed(1):'–';
