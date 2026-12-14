@@ -76,7 +76,11 @@ function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out
     return out; }
   if(fmt==='comp'){ const r=c;
     if(typeof r==='string'){ const b=typeof gigById==='function'&&gigById(r); out.lead=b?`A real chart: ${b.title}.`:st.name+'.';
-      out.more=b?`${b.genre?b.genre+'. ':''}Play the changes along with the band. A chord counts when its guide tones are there (the 3rd and 7th, or a triad's 3rd with its root or 5th).`:''; return out; }
+      out.more=b?`${b.genre?b.genre+'. ':''}Play the changes along with the band. A chord counts when its guide tones are there (the 3rd and 7th, or a triad's 3rd with its root or 5th).`:'';
+      if(b&&b.text){ const C=jChartOf(b.text), first=(b.form||[])[0]||Object.keys(C.secs)[0], bars=C.secs[first]||[];
+        if(C.chords.length) out.more+=` The chords in it: ${C.chords.join(', ')}.`;
+        if(bars.length) out.figs.push({fig:'grid',rows:[0,4,8,12].map(i=>bars.slice(i,i+4)).filter(r=>r.length).slice(0,4),title:`The ${first} section${b.form&&b.form.length>1?` (the form: ${b.form.join(' ')})`:''}`}); }
+      return out; }
     if(r.boss||r.mini){ const pool=(JPOOL[r.boss||r.mini]||[]); out.lead=r.boss?'Boss: a whole tune from this unit.':'Mini-boss: one section of a tune.';
       out.more=`Drawn from ${jList(pool.map(t=>t))}${pool.length?'':' this unit\'s tunes'}, now and then an older one. A chord counts when its guide tones are there (the 3rd and 7th, or a triad's 3rd with its root or 5th).`; return out; }
     if(r.groove){ const gname=JGROOVE_NAME[r.groove]||r.groove, G=JGROOVE[r.groove];
@@ -87,6 +91,11 @@ function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out
     out.lead=st.name+'.'; return out; }
   return out; }
 
+// a chart's text → its sections (bars as written) and the chords it uses, in order of first use
+function jChartOf(text){ const secs={}, chords=[]; let cur=null;
+  text.split('\n').forEach(l=>{ const m=l.match(/^\[(.+)\]\s*$/); if(m){ cur=m[1]; secs[cur]=secs[cur]||[]; return; }
+    if(cur&&l.includes('|')) l.split('|').map(x=>x.trim()).filter(Boolean).forEach(bar=>{ secs[cur].push(bar); bar.split(/\s+/).forEach(c=>{ if(c&&c!=='%'&&!chords.includes(c)) chords.push(c); }); }); });
+  return {secs,chords}; }
 const JONNAME={iiVI:'a ii–V–I',jazz:'a jazz chorus',bossa:'a bossa chorus',pop:'a pop progression',blues:'a 12-bar blues',rhythmA:'rhythm changes (the A section)',bridge:'a bridge of dominants'};
 // how each game works, in a sentence
 const JHOW={ears:'A monster walks in after each call: answer before it reaches you. R hears it again.',
@@ -103,7 +112,7 @@ function jBriefHTML(st,tier){ const g=st.go, fmt=Object.keys(g)[0], W=jWhatNew(s
     <h2>${gigAccHTML(st.name)}</h2>
     ${W.lead?`<p class="jb-new${W.lead.length>110?' long':''}"><b>${gigAccHTML(W.lead)}</b>${W.spell?` <span class="jb-sp">${gigAccHTML(W.spell)}</span>`:''}</p>`:''}
     ${W.more?`<p>${gigAccHTML(W.more)}</p>`:''}
-    ${figs?`<div class="jb-figs">${figs}<div class="fine">Tap to hear it.</div></div>`:''}
+    ${figs?`<div class="jb-figs">${figs}${W.figs.some(f=>f.fig!=='grid')?'<div class="fine">Tap to hear it.</div>':''}</div>`:''}
     ${W.sample?`<div class="jb-ex"><button class="ghost" id="jBriefEx">Hear an example <kbd>R</kbd></button><span id="jBriefAns" class="fine">One call as the game plays it, then the answer.</span></div>`:''}
     <div class="jb-how"><div><span class="jb-l">How it plays</span>${W.ask?W.ask+'. ':''}${JHOW[fmt]||''}</div>
       <div><span class="jb-l">${T.name}</span>${what?what.replace(/^./,x=>x.toUpperCase())+'. ':''}${Math.round(T.need*100)}% clean earns ${jDots(tier)}.</div></div>
