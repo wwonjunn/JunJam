@@ -56,6 +56,7 @@ function jWhatNew(st){ const g=st.go, fmt=Object.keys(g)[0], c=g[fmt]; const out
   if(fmt==='ears'){ const lv=c.map(x=>typeof x==='string'?arcLv(x):{id:x[0],name:x[1],gen:x[2],p:x[3]||{}})[0]||{p:{}};
     const tip=(lv.p&&lv.p.tip)||(LEVELS[lv.id]&&LEVELS[lv.id].p&&LEVELS[lv.id].p.tip)||'', why=(LEVELS[lv.id]&&LEVELS[lv.id].why)||'';
     const gen=lv.gen||(LEVELS[lv.id]&&LEVELS[lv.id].gen); out.ask=typeof ARC_ASK!=='undefined'&&ARC_ASK[gen]||'';
+    if(GEN[gen]) out.sample={gen,p:lv.p||{}};   // a worked example: one call, then its answer
     out.lead=tip||why||(lv.name?`${lv.name}.`:''); out.more=tip&&why&&!tip.includes(why)?why:'';
     if(gen==='chord'&&lv.p&&lv.p.set){ const pc=(lv.p.keys||[0])[0], items=lv.p.set.slice(0,5).flatMap(q=>{ const v=jChordNotes(q,pc); return v?[{n:v.notes,l:v.sym}]:[]; });
       if(!tip) out.more=`The chords: ${jList(lv.p.set.map(jQName))}. You hear one; its root is shown; play it.`;
@@ -96,9 +97,10 @@ function jBriefHTML(st,tier){ const g=st.go, fmt=Object.keys(g)[0], W=jWhatNew(s
   const was=JR; JR={fmt,tier,cfg:g[fmt],step:st.id}; const what=jTierWhat(fmt,tier); JR=was;
   return `<div class="jb-k">Journey ${st.num} · ${ang[st.a]||''} · ${st.fmt}<span class="jmk m${m}">${jDots(m)}</span></div>
     <h2>${gigAccHTML(st.name)}</h2>
-    ${W.lead?`<p class="jb-new"><b>${gigAccHTML(W.lead)}</b>${W.spell?` <span class="jb-sp">${gigAccHTML(W.spell)}</span>`:''}</p>`:''}
+    ${W.lead?`<p class="jb-new${W.lead.length>110?' long':''}"><b>${gigAccHTML(W.lead)}</b>${W.spell?` <span class="jb-sp">${gigAccHTML(W.spell)}</span>`:''}</p>`:''}
     ${W.more?`<p>${gigAccHTML(W.more)}</p>`:''}
     ${figs?`<div class="jb-figs">${figs}<div class="fine">Tap to hear it.</div></div>`:''}
+    ${W.sample?`<div class="jb-ex"><button class="ghost" id="jBriefEx">Hear an example <kbd>R</kbd></button><span id="jBriefAns" class="fine">One call as the game plays it, then the answer.</span></div>`:''}
     <div class="jb-how"><div><span class="jb-l">How it plays</span>${W.ask?W.ask+'. ':''}${JHOW[fmt]||''}</div>
       <div><span class="jb-l">${T.name}</span>${what?what.replace(/^./,x=>x.toUpperCase())+'. ':''}${Math.round(T.need*100)}% clean earns ${jDots(tier)}.</div></div>
     <div class="erow"><button class="go" id="jBriefGo">Start <kbd>Enter</kbd></button><button class="ghost" id="jBriefBack">Back</button></div>`; }
@@ -112,9 +114,18 @@ function jBriefOpen(id,tier,o={}){ const st=JSTEP[id]; if(!st||!st.go) return; l
   tier=tier||Math.min(3,jMarks(id)+1);
   const card=ov.querySelector('.jbrief'); card.innerHTML=jBriefHTML(st,tier);
   card.querySelectorAll('[data-jfig]').forEach(b=>b.onclick=()=>{ const e=JFIGPLAY[b.dataset.jfig]; if(!e) return; jReadPlay(e); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
-  const close=()=>{ ov.hidden=true; JBRIEF=null; document.removeEventListener('keydown',key,true); };
+  let close=()=>{ ov.hidden=true; JBRIEF=null; document.removeEventListener('keydown',key,true); };
   const go=()=>{ close(); jStart(id,tier,{...o,nobrief:true}); };
-  const key=e=>{ if(ov.hidden) return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); go(); } else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  const key=e=>{ if(ov.hidden) return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); go(); } else if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
+    else if((e.key==='r'||e.key==='R')&&$('jBriefEx')){ e.preventDefault(); e.stopPropagation(); ex(); } };
+  const W=jWhatNew(st); let exBus=null, exT=0;
+  const ex=()=>{ if(!W.sample||!$('jBriefEx')) return; synth.init(); if(exBus) killBus(exBus); clearTimeout(exT); exBus=newBus(); if(!exBus) return;
+    let q; try{ q=GEN[W.sample.gen](W.sample.p,{},null); }catch(e){ return; }
+    const end=q.play(exBus,now()+0.1)||now()+2, ans=$('jBriefAns'); ans.textContent='Listen…'; ans.className='fine';
+    exT=setTimeout(()=>{ if(!$('jBriefAns')) return; const ns=q.gen==='melody'?q.mel:q.gen==='bass'||q.gen==='prog'?(q.roots||[]).map(pc=>48+pc):q.reveal&&q.reveal.notes;
+      ans.innerHTML=`<span><b>Answer:</b> ${gigAccHTML(q.reveal&&q.reveal.text||'')}</span>${ns&&ns.length?jKbSVG([...new Set(ns)],{names:true,bass:q.gen==='chord'||q.gen==='inversion'}):''}`; ans.className='jb-ans'; },Math.max(300,(end-now())*1000+200)); };
+  if($('jBriefEx')) $('jBriefEx').onclick=ex;
+  const close0=close; close=()=>{ if(exBus) killBus(exBus); clearTimeout(exT); close0(); };
   $('jBriefGo').onclick=go; $('jBriefBack').onclick=close; document.addEventListener('keydown',key,true);
   JBRIEF=id; ov.hidden=false; $('jBriefGo').focus({preventScroll:true}); card.scrollTop=0; }
 // a briefing comes before a step's first run; the list always shows one (you're choosing)
