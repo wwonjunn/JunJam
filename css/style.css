@@ -1298,3 +1298,7 @@ body.menu.athome .snd{bottom:calc(env(safe-area-inset-bottom,0px) + 20px)}
 .junitintro b{display:block;font-family:var(--display);font-size:26px;line-height:1.1;margin:2px 0 6px}
 .junitintro p{margin:0 0 8px;font-size:15px}
 .jui-row{display:flex;flex-wrap:wrap;gap:4px 16px;font-family:var(--cond);font-size:13px;color:var(--muted)}
+/* Classic: the arcade cards in the same family as the path's cards */
+:root[data-skin="classic"] #homePane .mode{border-radius:10px;background:color-mix(in srgb,var(--panel) 40%,transparent);transition:border-color .15s,background-color .15s,transform .15s}
+:root[data-skin="classic"] #homePane .mode:hover:not(.soon){transform:translateY(-1px)}
+@media (prefers-reduced-motion: reduce){ :root[data-skin="classic"] #homePane .mode:hover{transform:none} }
