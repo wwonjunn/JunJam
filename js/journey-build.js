@@ -95,15 +95,13 @@ const jbCur=()=>BUILD.rounds[BUILD.i];
 function jbHear(){ const r=jbCur(); if(!r||!r.T) return; killBus(BUILD.bus); const bus=BUILD.bus=newBus(); if(!bus) return;
   const n=r.ph==='lh'?r.T.lh:r.ph==='rh'?r.T.rh:r.T.notes; playChord(n,now()+0.05,1.6,'epiano',bus,72); }
 function jbLight(r){ const T=r.T; kbGuide=null; kbGuide2=null;
-  if(r.ph==='show'||r.lit){ if(T.it.kind==='v'){ kbGuide=new Set(T.lh); kbGuide2=new Set(T.rh); } else { kbGuide=new Set(T.known); kbGuide2=new Set(T.fresh); } }
+  if(r.ph==='show'||r.lit){ if(T.it.kind==='v'){ kbGuide=new Set(T.lh); kbGuide2=r.ph==='lh'?null:new Set(T.rh); }   /* (the left-hand round lights only the left hand) */ else { kbGuide=new Set(T.known); kbGuide2=new Set(T.fresh); } }
   else if(r.ph==='build') kbGuide=new Set(T.known);
   else if(r.ph==='rh') kbGuide=new Set(T.lh);   // the left hand, as a reminder of where it was
-  // the two-octave keyboard: the whole chord moved by octaves to fit, so the hands don't fold onto each other
-  if(typeof kbZoom!=='undefined'&&kbZoom){ const all=[...(kbGuide||[]),...(kbGuide2||[])]; if(all.length){ let sh=0; const lo=Math.min(...all), hi=Math.max(...all);
-    while(lo+sh<kbBuiltAt) sh+=12; while(hi+sh>kbBuiltAt+24&&lo+sh-12>=kbBuiltAt) sh-=12;
-    if(sh){ if(kbGuide) kbGuide=new Set([...kbGuide].map(m=>m+sh)); if(kbGuide2) kbGuide2=new Set([...kbGuide2].map(m=>m+sh)); }
-    // still too wide (a voicing over two octaves): the right hand comes down to the octave just above the left
-    if(T.it.kind==='v'&&kbGuide&&kbGuide2&&kbGuide2.size){ let R=[...kbGuide2]; const lt=Math.max(...kbGuide); while(Math.max(...R)>kbBuiltAt+24&&Math.min(...R)-12>lt) R=R.map(m=>m-12); kbGuide2=new Set(R); } } }
+  // the two-octave keyboard: the whole chord placed to fit (in order, so the hands don't fold onto each other),
+  // placed by the whole chord, not just the lit part, so the notes you add have room too
+  if(typeof kbZoom!=='undefined'&&kbZoom&&(kbGuide||kbGuide2)){ const N=[...new Set(T.notes)].sort((a,b)=>a-b), F=kbFit(N), at=m=>F[N.indexOf(m)]??m;
+    if(kbGuide) kbGuide=new Set([...kbGuide].map(at)); if(kbGuide2) kbGuide2=new Set([...kbGuide2].map(at)); }
   paintKeys(); }
 function jbRound(){ const B=BUILD, r=jbCur(); if(!r) return jbEnd(); r.T=r.T||jbTarget(r.it,r.pc); r.tries=0; r.lit=false; r.help=false;
   kbMarks={}; clearDraft(); jbLight(r); jbRender(); jbPanel(r); if(r.ph==='show'||r.ph==='build'||r.ph==='lh') setTimeout(()=>{ if(jbCur()===r) jbHear(); },250); }
@@ -162,18 +160,20 @@ function buildNotes(notes,final){ const B=BUILD, r=jbCur(); if(!B.active||B.done
   const clean=!r.tries&&!r.help;
   if(r.ph==='name'){ if(clean){ B.cleanOf[r.it.qid+(r.it.at||'')+':'+(r.it.sys||'')+':'+r.pc]=1; if(r.it.kind==='c'){ (JDATA.met=JDATA.met||{})[jChordKey(r.T.t)]=1; saveJ(); } }
     else B.rounds.splice(Math.min(B.rounds.length,B.i+3),0,{it:r.it,pc:r.pc,ph:'name',again:true}); }   // back two chords later, until it's clean
-  jbMsg(clean?pickOne(['Yes.','That\'s it.','Right.','Got it.']):'That\'s it. It comes back in a moment.','ok');
+  jbMsg(clean||r.ph!=='name'?pickOne(['Yes.','That\'s it.','Right.','Got it.']):'That\'s it. It comes back in a moment.','ok');   // only the name rounds come back
   B.i++; kbGuide=null; kbGuide2=null; paintKeys(); setTimeout(()=>{ if(BUILD.active&&!BUILD.done) jbRound(); },650); }
 function jbEnd(){ const B=BUILD, st=B.st; B.done=true; kbGuide=null; kbGuide2=null; paintKeys();
   const s=jS(st.id), t=Date.now(); s.m=3; s.first=s.first||t; s.last=t; s.tierAt=t; JDATA.lastStep=st.id; saveJ();
-  const n=jNext(), W=n&&typeof jWhatNew==='function'&&!n.go.read&&!n.go.build?jWhatNew(n):null;
+  $('verdict').className='verdict'; $('verdict').textContent='Built'; $('staff').innerHTML=staffSVG([],[]); $('chips').innerHTML='';
+  // next: the step this Build was for (when it isn't done yet), else wherever the path is
+  const i=JSTEPS.indexOf(st), after=JSTEPS.slice(i+1).find(x=>x.go), n=after&&jMarks(after.id)<3?after:jNext(), W=n&&typeof jWhatNew==='function'&&!n.go.read&&!n.go.build?jWhatNew(n):null;
   const got=B.items.map(it=>{ const T=jbTarget(it,0); return it.kind==='v'?`${T.sym} as ${SYSB[it.sys].name.toLowerCase()}: left ${T.lh.map(m=>jbDeg(vcLab(T.t,m))).join(' ')}, right ${T.rh.map(m=>jbDeg(vcLab(T.t,m))).join(' ')}`:`${T.sym} = ${T.recipe}`; });
   $('bdBody').innerHTML=`<div class="bd bd-end"><div class="bd-top"><span class="bd-k">Journey ${st.num} · Build</span><span class="bd-prog"><i style="width:100%"></i></span></div>
     <div class="bd-ph"><b>✓</b>Built</div><ul class="bd-got">${got.map(x=>`<li>${gigAccHTML(x)}</li>`).join('')}</ul>
     <p class="fine">In every key: start from the triad you know and follow the recipe.</p>
     ${n?`<div class="jbetween"><span class="jb-l">Up next · ${n.num}</span><b>${gigAccHTML(n.name)}</b>${W&&W.lead?`<span>${gigAccHTML(W.lead)}</span>`:''}</div>`:''}
     <div class="erow"><button class="go" id="jGoNext">${n?'Continue':'Home'} <kbd>Enter</kbd></button><button class="ghost" id="bdAgain">Again</button><button class="ghost" id="bdHome">Home</button></div></div>`;
-  $('jGoNext').onclick=()=>{ BUILD.active=false; if(n) jStart(n.id); else goHome(); }; $('bdAgain').onclick=()=>jBuildStart(st.id); $('bdHome').onclick=()=>goHome(); }
+  $('jGoNext').onclick=()=>{ jbStop(); if(n) jStart(n.id); else goHome(); }; $('bdAgain').onclick=()=>jBuildStart(st.id); $('bdHome').onclick=()=>goHome(); }
 function bdKey(e){ if(!BUILD.active) return false; const k=e.key.toLowerCase();
   if(e.key==='Escape'){ goHome(); return true; }
   if(BUILD.done){ if(e.key==='Enter'){ $('jGoNext').click(); return true; } return false; }

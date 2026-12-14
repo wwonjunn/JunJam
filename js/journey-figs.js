@@ -47,7 +47,7 @@ function jRhythmHTML(rows){ return `<div class="jrhy">${rows.map(r=>{ const bars
   const id='jr'+Math.random().toString(36).slice(2,8); JFIGPLAY[id]={hits:r.hits,bars};   // each pattern plays on its own, over a click
   return `<div class="jrr play" data-jfig="${id}" title="Tap to hear it"><span>${jEsc(r.l)} <span class="jplay">▶</span></span><div class="jrc" style="--n:${n}">${cells}</div></div>`; }).join('')}<div class="jrr"><span></span><div class="jrc jrl" style="--n:8">${['1','&','2','&','3','&','4','&'].map(t=>`<b>${t}</b>`).join('')}</div></div></div>`; }
 // a chord chart: rows of bars, an optional numeral line under each bar
-function jGridHTML(rows,title){ return `<div class="jgrid">${title?`<div class="fine">${jEsc(title)}</div>`:''}${rows.map(r=>`<div class="jgr">${r.map(b=>{ const [ch,num]=String(b).split('|'); return `<div class="jgb"><b>${jEsc(ch)}</b>${num?`<span>${jEsc(num)}</span>`:''}</div>`; }).join('')}</div>`).join('')}</div>`; }
+function jGridHTML(rows,title){ return `<div class="jgrid">${title?`<div class="fine">${jEsc(title)}</div>`:''}${rows.map(r=>`<div class="jgr">${r.map(b=>{ const [ch,num]=String(b).split('|'); const acc=x=>jEsc(x).replace(/[♭♯]/g,c=>`<span class="ac">${c}</span>`); return `<div class="jgb"><b>${acc(ch)}</b>${num?`<span>${acc(num)}</span>`:''}</div>`; }).join('')}</div>`).join('')}</div>`; }
 // a figure from its description; notes to play (if any) go on the element
 function jFigHTML(f){ let body='', play=null;
   if(f.fig==='kb'){ body=jKbSVG(f.n,{labels:f.labels,names:f.names,bass:f.bass}); play=f.arp?{n:f.n,arp:1}:{n:f.n}; }

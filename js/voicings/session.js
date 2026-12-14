@@ -152,7 +152,7 @@ function vcGrade(t,notes){
   return {ok:false,P,why,wrong};
 }
 function vcMark(t,res){ kbMarks={}; const pcs=new Set(t.notes.map(mod12)); res.P.forEach(m=>kbMarks[m]=pcs.has(mod12(m))?(res.ok?'k-chord':'k-tension'):'k-wrong'); paintKeys(); }
-function vcHintKeys(t){ kbMarks={}; t.notes.forEach(m=>kbMarks[m]='k-hint'); paintKeys(); }
+function vcHintKeys(t){ kbMarks={}; (typeof kbFit==='function'?kbFit(t.notes):t.notes).forEach(m=>kbMarks[m]='k-hint'); paintKeys(); }
 function vcRelease(){ if(VC.active){ if(VC.mode==='sys') sysReleased(); VC.tried=false; } }   // all keys up: the next try is a new attempt
 
 /* ---------------- a chord type: every way to play it, then its lesson ---------------- */

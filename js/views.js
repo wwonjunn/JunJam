@@ -8,6 +8,11 @@ let kbZoom=false, kbBuiltAt=null;
 function kbW(lo,hi){ if(!kbZoom) return WW; const svg=$('kb'), n=[...Array(hi-lo+1)].filter((_,i)=>!isBlack(lo+i)).length, w=svg.clientWidth||900, h=svg.clientHeight||150;
   return Math.max(WW,(w/h)*(WH+2)/n); }
 // The on-screen key a note shows on: itself, or (zoomed, when it's outside the two octaves) the same note moved by octaves into them
+// notes to light on the two-octave keyboard, kept in order: moved by octaves into view, and a chord wider than the
+// view (a spread voicing) closed up, each note brought down to just above the one under it. Off the zoom: as they are.
+function kbFit(notes){ const N=[...new Set(notes)].sort((a,b)=>a-b); if(!kbZoom||!N.length) return N;
+  const lo=kbBuiltAt, hi=kbBuiltAt+24; let sh=0; while(N[0]+sh<lo) sh+=12; while(N[0]+sh-12>=lo&&N[N.length-1]+sh>hi) sh-=12;
+  const out=[]; N.forEach(m=>{ m+=sh; const below=out.length?out[out.length-1]:-1; while(m>hi&&m-12>below) m-=12; out.push(m); }); return out; }
 function kbEl(m){ m=+m; if(keyEls[m]||!kbZoom) return keyEls[m]; const lo=kbBuiltAt, hi=kbBuiltAt+24;
   while(m<lo) m+=12; while(m>hi) m-=12; return keyEls[m]; }
 function buildKeyboard(){
@@ -147,11 +152,19 @@ function hintNotes(target){ let notes=hintVoicing(target,opts);
 function plainNotes(target){ const q=target.q, pc=target.root.pc; let r=48+pc; if(r<53) r+=12;
   const up=[...q.ct].sort((a,b)=>a-b).map(iv=>r+iv); (q.id==='alt'?[1,8]:(q.req||[]).filter(iv=>!q.ct.includes(iv))).forEach(iv=>up.push(r+iv+12));
   const low=q.bass!=null?q.bass:target.fire?target.fire.iv:null; let notes=up;
-  if(low!=null){ let b=r+low-12; while(b>=up[0]) b-=12; notes=[b,...up]; }
+  if(low!=null&&q.ct.includes(low)){   // an inversion: the bass note, then the other chord tones packed close above it (C/E: E G C), colours on top
+    let b=48+mod12(pc+low); if(b<52) b+=12; const out=[b];
+    const above=q.ct.filter(iv=>iv!==low).sort((x,y)=>mod12(x-low)-mod12(y-low)), tens=(q.id==='alt'?[1,8]:(q.req||[]).filter(iv=>!q.ct.includes(iv)));
+    [...above,...tens].forEach(iv=>{ let m=out[out.length-1]+1; while(mod12(m-pc)!==mod12(iv)) m++; out.push(m); });
+    return out; }
+  if(low!=null){ let b=r+low-12; while(b>=up[0]) b-=12; notes=[b,...up]; }   // a triad over a bass note outside it (F/G): the bass under the chord
   return [...new Set(notes)].sort((a,b)=>a-b); }
 // how a chord is built from the triad on its root (which a learner already plays): "F major + E (7)",
 // "B minor, the 5th down to F (♭5), + A (♭7)", "C major with E at the bottom"
-function buildText(t){ const q=t.q, r=t.root, R=rootName(r), nm=iv=>spellNote(60+mod12(r.pc+iv),r,q).name, lab=iv=>(q.lab&&q.lab[iv])||'';
+// a note's name the way a player says it: C, not B♯; F, not E♯ (the label beside it still says ♯9 or ♯5)
+const SAYN={s:['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'],f:['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B']};
+function sayName(name,m){ return /^(B♯|E♯|C♭|F♭)$|𝄪|𝄫|♯♯|♭♭/.test(name)?SAYN[/♭|𝄫/.test(name)?'f':'s'][mod12(m)]:name; }
+function buildText(t){ const q=t.q, r=t.root, R=rootName(r), nm=iv=>{ const m=60+mod12(r.pc+iv); return sayName(spellNote(m,r,q).name,m); }, lab=iv=>(q.lab&&q.lab[iv])||'';
   const ct=q.ct, third=ct.includes(4)?4:ct.includes(3)?3:null, five=ct.includes(7)?7:ct.includes(6)?6:ct.includes(8)?8:null, sus=third==null?(ct.includes(5)?5:ct.includes(2)?2:null):null;
   const base=`${R} ${third===3?'minor':'major'}`, low=q.bass!=null?q.bass:t.fire?t.fire.iv:null;
   if(q.bass!=null&&!ct.includes(q.bass)) return `${base} over ${nm(q.bass)} in the bass`;
@@ -166,7 +179,7 @@ function buildText(t){ const q=t.q, r=t.root, R=rootName(r), nm=iv=>spellNote(60
 function showHint(target,guide){
   const notes=guide?plainNotes(target):hintNotes(target);
   const ev=evaluate(notes,target,opts);
-  if(guide){ kbGuide=new Set(notes); kbMarks={}; } else { kbMarks={}; notes.forEach(m=>kbMarks[m]='k-hint'); }
+  if(guide){ kbGuide=new Set(kbFit(notes)); kbMarks={}; } else { kbMarks={}; notes.forEach(m=>kbMarks[m]='k-hint'); }
   $('staff').innerHTML=staffSVG(ev.per.map(p=>({...p.spell,midi:p.midi})),ev.per.map(()=>'hint'));
   $('verdict').className='verdict'; $('verdict').textContent=`One way to play ${symText(target)}`;
   $('chips').innerHTML=ev.per.map(p=>`<span class="r-${p.role}">${p.spell.name}<em>${p.label==='R'?'root':p.label}</em></span>`).join('');

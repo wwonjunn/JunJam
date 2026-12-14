@@ -260,7 +260,7 @@ function sysRound(){ const R=VC; R.rt0=performance.now(); if(R.clock&&!R.lv.bpm&
   { const pc=R.deck[R.i-1]; if(c&&R.lv.prog&&c.j===0&&pc&&pc.key!==c.key&&!c.mem&&!c.watch&&!R.band) sysMsg(`New key: ${keyName(c.key,0)}.`,''); }
   if(c&&c.mem&&c.j===0) sysMsg('Your turn: the same again from memory, then other keys. Hold what you can, slide the rest. No clock.','');
   if(c&&c.catchup){ sysShow(); R.shown=false; sysMsg('Catch-up: here it is on the keys. This one doesn\'t count, so get back in.',''); }
-  if(c&&c.show){ sysShow(); R.shown=false; const tt=sysT([],[],c.rpc,c.qid), how=typeof buildText==='function'&&tt.q.ct?`${symText(tt)} is ${buildText(tt)}. `:'';
+  if(c&&c.show){ sysShow(); R.shown=false; const tt=sysT([],[],c.rpc,c.qid), how=typeof buildText==='function'&&tt.q.ct&&!['maj','min'].includes(tt.q.id)?`${symText(tt)} is ${buildText(tt)}. `:'';   // (not for a plain triad: "F is F major")
     sysMsg((R.i===0?`Goal: ${R.lv.goal||''} `:'')+how+'Warm-up: copy the lit keys. Next time it\'s from memory.',''); } }
 /* Forced repetition: a chord you fumbled (a wrong try, the hint, or the bar going by) comes back. A chord type: three
    chords later, in another key. A progression: the whole progression again, in the same key, at the end. And the
