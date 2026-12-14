@@ -40,7 +40,7 @@ for(const lv of Object.values(T.LEVELS)) for(let i=0;i<40;i++){
   if(q.fromMidi && q.reveal && lv.gen!=='chord') ok(q.fromMidi(q.reveal.notes.slice(-1))===q.answer || lv.gen==='interval' && q.fromMidi([q.reveal.notes[1]])===q.answer || lv.gen==='degree','midi answer '+lv.id);
 }
 // intervals: playing the second note back gives the right answer
-for(let i=0;i<200;i++){ const lv=T.LEVELS[['i4','i5','i6'][i%3]]; const q=T.GEN.interval(lv.p,{}); const second=q.reveal.notes[1];
+for(let i=0;i<200;i++){ const lv=T.LEVELS[['iv8','iv9','ivB','iv4'][i%4]]; /* up, down, either, together */ const q=T.GEN.interval(lv.p,{}); const second=q.reveal.notes[1];
   ok(q.fromMidi([second])===q.answer,`interval midi ${lv.id} ans ${q.answer} notes ${q.reveal.notes}`); }
 // licks: short, playable in every key, chords valid, The Lick spelled right in D
 const ALL=[...T.LICKS,...T.SOLO_LICKS];
