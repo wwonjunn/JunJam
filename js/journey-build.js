@@ -192,7 +192,7 @@ function jbReleased(){ const B=BUILD; if(!B.active||B.done||!B.peak) return; con
    never brings anything new: the notes in it are met on their own first (tests/prereq.test.js checks it). */
 function jEarAtoms(q,lv){ const g=lv.gen;
   if(g==='degree') return [`deg${lv.p&&lv.p.minor?'m':''}:${q.answer}`];
-  if(g==='melody') return q.mel.map(m=>'deg:'+mod12(m-q.keyPc));
+  if(g==='melody') return q.mel.map(m=>`deg${lv.p&&lv.p.minor?'m':''}:`+mod12(m-q.keyPc));
   if(g==='bass') return String(q.answer).split('-').map(f=>'fn:'+f);
   if(g==='over') return [String(q.item)];
   return [g+':'+q.answer]; }

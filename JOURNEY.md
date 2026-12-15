@@ -206,7 +206,7 @@ So now (2026-12-14):
 
 - **Major and minor triads are taken as known. Everything past them is taught in a Build step** (js/journey-build.js)
   right before the first step that asks for it: 34 chord types and inversions, 45 voicings (a system's layout of a
-  chord), 65 steps (14 teach a chord and its voicing together, where they first come in together). 455 became 520.
+  chord), 65 steps (14 teach a chord and its voicing together, where they first come in together). 455 became 520, then 525 with the melody steps above.
 - **The Build game**: no clock, no lives. (1) See and hear it: the chord lit, the triad you know in one colour, the new
   notes in another, and the recipe ("Fmaj7 = F major + E (7)"). (2) Build it in another key: only what you know is lit;
   a wrong note is named ("E♭ is a half step off. The 7 of Fmaj7 is E: a half step below the root"). A voicing goes one
@@ -225,7 +225,12 @@ So now (2026-12-14):
   the chromatic ones wait for 8.15, after 8.4.
 - **Lines**: a line of 8 notes or more is played once guided, then once more in the same key from memory (no lights,
   notes hidden, nothing at stake) before it moves to new keys.
-- **tests/prereq.test.js** walks all 520 steps and everything each can ask (Drop chords, inversions and progressions,
+- **Melodies by ear keep growing past Unit 2, from real licks**: after 2.54 the path had only 4.13 and 8.15, so five
+  steps came in, each next to the Lines it draws from: 3.17 the 2 and the 4 in a minor key (every minor lick needs them),
+  3.30 minor licks, three notes; 5.13 licks with ♭7, ♭3 or ♭6 in them; 6.29 minor licks, four and five notes; 7.39 always
+  five notes, the step to 8.15's six. A lick is now heard in its own key: its home is the chord it comes home to (a V–I
+  lick is written from the V), minor licks in a minor key after a minor cadence, and the notes are spelt in the key.
+- **tests/prereq.test.js** walks all 525 steps and everything each can ask (Drop chords, inversions and progressions,
   Ears steps answered by playing a chord, Threads voicings sampled from their decks, every chart and boss tune after
   the reduction) and fails on anything no earlier Build step taught; and every ear step's sounds, which must each come in a step about
   them (never inside a phrase, at most three at once). It replaces reading the list by eye.

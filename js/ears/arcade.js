@@ -74,13 +74,28 @@ ARC_MEL.levels.forEach((l,i)=>Object.assign(l,{world:ARC_MEL,index:i}));
 const arcWorld=id=>id==='melody'?ARC_MEL:WORLDS.find(w=>w.id===id);
 const arcLv=id=>LEVELS[id]||ARC_MEL.levels.find(l=>l.id===id)||(String(id).startsWith('pick:')?arcPickLevel(id.slice(5)):undefined);
 // A piece of a real lick: len notes in a row, no wider than an octave and a bit; licks you've starred come up half the time
-function melLickPiece(len,degs=null){   // degs: only pieces whose every note is one of these (degrees of the key), for a Journey step before the notes between are taught
+/* A lick's home: the notes are written above a chord root or a reference (see js/lines/licks.js), so to hear one as a
+   melody in a key, find the chord it comes home to. On one chord: that chord. Across chords: a home chord at the
+   reference, else the last chord (V–I licks are written from the V). Minor when that chord is a minor one; none for a
+   lick on a diminished chord alone. */
+const LK_MINOR=new Set(['min','min6','min7','mmaj7','min9','min11','madd9']), LK_MAJOR=new Set(['maj','maj7','six','maj9','add9','six9','sus2','sus4']);
+function lickHome(l){ const qa=c=>Array.isArray(c)?c[0]:c;
+  if(l.over) return ['dim','dim7','hdim'].includes(l.over)?null:{t:0,minor:LK_MINOR.has(l.over)};
+  if(!l.ch||!l.ch.length) return {t:0,minor:false};
+  const c0=l.ch.find(c=>c[1]===0&&(LK_MINOR.has(qa(c[2]))||LK_MAJOR.has(qa(c[2]))));
+  if(c0) return {t:0,minor:LK_MINOR.has(qa(c0[2]))};
+  const z=l.ch[l.ch.length-1]; return {t:z[1],minor:LK_MINOR.has(qa(z[2]))}; }
+// o.degs: only pieces whose every note is one of these (degrees of the key), for a Journey step before the notes
+// between are taught; o.need: at least one of these in it; o.minor: minor-key licks, heard in a minor key
+function melLickPiece(len,o={}){
   if(typeof allLicks!=='function') return null;
-  const pool=allLicks().filter(l=>l.notes&&l.notes.length>=len&&(l.diff||1)<=(len>=5?3:2)), known=pool.filter(l=>LDATA.stars[l.id]);
-  for(let n=0;n<(degs?400:30);n++){ const src=known.length>=3&&Math.random()<0.5?known:pool, l=pickOne(src); if(!l) return null;
-    const i=rint(0,l.notes.length-len), seg=l.notes.slice(i,i+len), semis=seg.map(x=>x[0]);
+  const {degs=null,need=null,minor=false}=o;
+  const pool=allLicks().filter(l=>{ const h=l.notes&&l.notes.length>=len&&(l.diff||1)<=(len>=5?3:2)&&lickHome(l); return h&&h.minor===minor; }), known=pool.filter(l=>LDATA.stars[l.id]);
+  for(let n=0;n<(degs||need?600:30);n++){ const src=known.length>=3&&Math.random()<0.5?known:pool, l=pickOne(src); if(!l) return null;
+    const t=lickHome(l).t, i=rint(0,l.notes.length-len), seg=l.notes.slice(i,i+len), semis=seg.map(x=>x[0]-t);
     if(Math.max(...semis)-Math.min(...semis)>14||semis.some((x,k)=>k&&x===semis[k-1])) continue;
     if(degs&&!semis.every(x=>degs.includes(mod12(x)))) continue;
+    if(need&&!semis.some(x=>need.includes(mod12(x)))) continue;
     return {lick:l,semis,durs:seg.map(x=>x[1])}; }
   return null;
 }
@@ -88,12 +103,12 @@ GEN.melody=function(p,ctx,force){
   // a new key each time; Devil (p.hold) keeps one key for that many calls, with the cadence only when it changes
   if(!(p.hold&&ctx.key!=null&&(ctx.held=(ctx.held||0)+1)%p.hold)){ let pc,n=0; do{ pc=pickKeyPc(); n++; } while(ctx.key&&pc===mod12(ctx.key)&&n<20); ctx.key=55+mod12(pc-55); }
   const cadNow=!p.hold||ctx.cadKey!==ctx.key; ctx.cadKey=ctx.key;
-  const T=ctx.key, len=Array.isArray(p.len)?rint(p.len[0],p.len[1]):p.len, cad=pickCadence(false,ctx);
+  const T=ctx.key, len=Array.isArray(p.len)?rint(p.len[0],p.len[1]):p.len, mi=!!p.minor, cad=pickCadence(mi,ctx);
   let mel, gaps=null, from=null;
   if(force&&force.answer){ const [t0,ns,gs]=force.answer.split(':'); mel=ns.split(',').map(n=>+n-(+t0)+T); if(gs) gaps=gs.split(',').map(Number); }   // a missed melody, back again in the new key
-  else if(p.pool==='lick'&&(from=melLickPiece(len,p.degs))){ let base=T+from.semis[0]; while(base+Math.min(...from.semis)-from.semis[0]<55) base+=12; while(base+Math.max(...from.semis)-from.semis[0]>81) base-=12;
+  else if(p.pool==='lick'&&(from=melLickPiece(len,{degs:p.degs,need:p.need,minor:mi}))){ let base=T+from.semis[0]; while(base+Math.min(...from.semis)-from.semis[0]<55) base+=12; while(base+Math.max(...from.semis)-from.semis[0]>81) base-=12;
     mel=from.semis.map(x=>base+x-from.semis[0]); gaps=from.durs.map(d=>Math.max(0.2,Math.min(0.9,d*0.55))); }   // its own rhythm, at about 110 bpm
-  else { const sc=p.pool==='penta'||p.pool==='pull'?[0,2,4,7,9]:MAJOR, N=sc.length, at=i=>T+sc[((i%N)+N)%N]+12*Math.floor(i/N);
+  else { const sc=mi?(p.degs||[0,2,3,5,7,8,10]):p.pool==='penta'||p.pool==='pull'?[0,2,4,7,9]:MAJOR, N=sc.length, at=i=>T+sc[((i%N)+N)%N]+12*Math.floor(i/N);
     const body=p.pool==='pull'?len-1:len;
     let ix;
     if(p.home&&len===2){ const d=pickOne([1,2,3,4]), h=pickOne([0,N]); ix=Math.random()<0.5?[h,d]:[d,h]; }   // one of the two is home: only one note to find
@@ -104,14 +119,14 @@ GEN.melody=function(p,ctx,force){
     if(p.pool==='pull'){ // the last note pulls: 7 up to 1, or 4 down to 3, from wherever the phrase got to
       const last=mel[mel.length-1], up=Math.random()<0.5, tgt=up?12:4, src=up?11:5;
       let t=T+tgt; while(t<last-6) t+=12; while(t>last+6) t-=12; mel[mel.length-1]=t-tgt+src; mel.push(t-tgt+tgt); } }
-  const ans=`${T}:${mel.join(',')}${gaps?':'+gaps.map(g=>+g.toFixed(2)).join(','):''}`, key=pcName(T,false)+' major', names=mel.map(m=>pcName(m,false)).join(' '), degs=mel.map(m=>DEG_LABEL[mod12(m-T)]).join(' ');
+  const ans=`${T}:${mel.join(',')}${gaps?':'+gaps.map(g=>+g.toFixed(2)).join(','):''}`, key=pcName(T,mi)+(mi?' minor':' major'), kr=defaultRoot(mod12(T),mi), spelt={home:rootName(kr),notes:mel.map(m=>{ const n=spellNote(m,kr,{lab:DEG_LABEL}).name; return typeof sayName==='function'?sayName(n,m):n; })}, names=spelt.notes.join(' ')   /* spelt in the key: C♯ in A major, not D♭ */, degs=mel.map(m=>DEG_LABEL[mod12(m-T)]).join(' ');
   // In the Journey each note rings about as long as the one-note steps' note, so it can be placed against home before
   // the next one comes (the arcade's 0.45 s a note asked for two new things at once: a second note, and less time for
   // each); at Gentle home sounds on its own after the key, then stays softly underneath the phrase
   const jr=typeof JR!=='undefined'&&JR&&!JR.ended&&JR.fmt==='ears', gentle=jr&&JR.tier===1, step=jr&&!gaps?0.9:0.45, drone=T-12;
   const run=(bus,t,slow=1)=>{ let at=t; mel.forEach((m,i)=>{ const g=(gaps?gaps[i]:step)*slow; tone(m,at,Math.max(0.18,g*0.93),96,'epiano',bus); at+=g; }); if(gentle) tone(drone,t,at-t,40,'epiano',bus); return at+0.2; };
-  const q={prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.pool||'major'}:${len}`,keyPc:mod12(T),mel,
-    play:(bus,t)=>{ let e=cadNow?cadence(bus,t,T,false,'epiano',cad,jr?0.75:1)+(jr?0.55:0):t; q.at=jr?{key:t}:null;
+  const q={prompt:'Play the melody back',sub:`Key of ${key}.`,options:[{id:ans,label:names}],answer:ans,item:`mel:${p.pool||'major'}${mi?'m':''}:${len}`,keyPc:mod12(T),mel,spelt,
+    play:(bus,t)=>{ let e=cadNow?cadence(bus,t,T,mi,'epiano',cad,jr?0.75:1)+(jr?0.55:0):t; q.at=jr?{key:t}:null;
       if(gentle){ q.at.home=e; tone(drone,e,0.9,90,'epiano',bus); e+=1.3; } if(q.at) q.at.line=e; return run(bus,e); },
     compare:(pk,bus,t)=>run(bus,t,1.2),
     reveal:{notes:mel,text:`${names}: ${degs} in ${key}.${from?` From ${from.lick.name}${from.lick.artist?` (${from.lick.artist})`:''}, in Lines.`:''}`}};
@@ -263,7 +278,7 @@ function arcRef(q){
     return {pc:mod12(first),label:`First note ${pcName(first,false)}`,midi:first}; }
   if(q.gen==='chord'||q.gen==='inversion') return {pc:q.keyPc,label:`Root ${pcName(q.keyPc,false)}`};
   if(q.gen==='over') return {pc:q.keyPc,label:`Over ${q.chordName}`};
-  if(q.gen==='melody') return ARC.kind==='journey'&&!(q.lv&&q.lv.p.first)?{pc:q.keyPc,label:`Home ${pcName(q.keyPc,false)}`}:{pc:q.keyPc,label:`First note ${pcName(q.mel[0],false)}`,midi:q.mel[0],given:true};   // in the Journey every note is a degree, heard against home (lit), as in the one-note steps (given the first note, the jump alone answers it, so that's a later step of its own: p.first)
+  if(q.gen==='melody') return ARC.kind==='journey'&&!(q.lv&&q.lv.p.first)?{pc:q.keyPc,label:`Home ${q.spelt?q.spelt.home:pcName(q.keyPc,false)}`}:{pc:q.keyPc,label:`First note ${q.spelt?q.spelt.notes[0]:pcName(q.mel[0],false)}`,midi:q.mel[0],given:true};   // in the Journey every note is a degree, heard against home (lit), as in the one-note steps (given the first note, the jump alone answers it, so that's a later step of its own: p.first)
   return null;
 }
 const arcLevel=()=>ARC.kind==='world'?arcRungs(ARC.world)[ARC.rung]:ARC.q?ARC.q.lv:ARC.pool[0];
