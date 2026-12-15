@@ -112,9 +112,11 @@ GEN.melody=function(p,ctx,force){
     const body=p.pool==='pull'?len-1:len;
     let ix;
     if(p.home&&len===2){ const d=pickOne([1,2,3,4]), h=pickOne([0,N]); ix=Math.random()<0.5?[h,d]:[d,h]; }   // one of the two is home: only one note to find
-    else { let idx=pickOne(p.pool==='major'?[0,2,4]:[0,1,2,3,4])+(Math.random()<0.25?N:0); ix=[idx];
-    for(let k=1;k<body;k++){ const r=Math.random(), size=r<0.65?1:r<0.9||!p.leap?2:3; let dir=Math.random()<0.5?-1:1;
-      if(idx+dir*size<-2||idx+dir*size>N*2-1) dir=-dir; idx+=dir*size; ix.push(idx); } }
+    else { /* every note picked on its own from the scale, so any combination can come up, repeats too; each is placed in the
+         octave nearest the note before (the closest move), or with leaps (p.leap) now and then in another one */
+      const lo=-2, hi=2*N-1; let idx=rint(0,N-1)+(Math.random()<0.25?N:0); ix=[idx];
+      for(let k=1;k<body;k++){ const d=rint(0,N-1), pa=at(idx), c=[-1,0,1,2].map(o=>d+o*N).filter(i=>i>=lo&&i<=hi).sort((x,y)=>Math.abs(at(x)-pa)-Math.abs(at(y)-pa));
+        idx=p.leap&&c.length>1&&Math.random()<0.35?pickOne(c.slice(1)):c[0]; ix.push(idx); } }
     mel=ix.map(at);
     if(p.pool==='pull'){ // the last note pulls: 7 up to 1, or 4 down to 3, from wherever the phrase got to
       const last=mel[mel.length-1], up=Math.random()<0.5, tgt=up?12:4, src=up?11:5;
